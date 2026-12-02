@@ -217,6 +217,15 @@ func (s *Server) runPool(ctx context.Context, now func() time.Time) error {
 		return err
 	}
 	pool := count.Result(started)
+	// each announced sale's end, from the bookings around it (owner, 2026-12-02; about 200 requests a sale): kept with what
+	// it has if it fails
+	ends, err := api42.SaleEnds(ctx, s.API, s.Lim.Apps(), gate, pool)
+	if err != nil {
+		slog.Warn("sale ends", "error", err.Error())
+	}
+	if len(ends) > 0 {
+		pool["sale_ends"] = ends
+	}
 	pool["generated_at"], pool["requests"], pool["seconds"] = started.UTC().Format(time.RFC3339), requests.Load(), int(now().Sub(started).Seconds())
 	b := s.campus.Load()
 	var res map[string]any

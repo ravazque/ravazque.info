@@ -217,11 +217,11 @@ test("the Holy graph page is the graph alone: no section title, the switch and k
 });
 
 
-test("a project 1 to 4 people did (policy v8): its slices and its whole tip with who did it, its share in the middle", () => {
+test("a project 1 to 4 people did (policy v8): its slices and its whole tip with who did it, \"< 5\" in the middle", () => {
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 2, passed: 1, failed: 1, first_try: 1, attempts: 3, failed_attempts: 2,
     logins: ["peer01", "peer02"], reasons: { norme: 2 } }]);
   const b = donutOf(html, "B");
-  expect(b).toContain(">50%</text>");
+  expect(b).toContain(">&lt; 5</text>");
   expect([...b.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "pass", "failed"]);
   const lines = b.match(/data-tip="([^"]*)"/)![1].split("\n");
   expect(lines.slice(0, 4)).toEqual(["B", "2 signed up, 3 attempts", "Who did it: peer01, peer02", "---"]);
@@ -280,4 +280,18 @@ test("a bigger project names an outcome of 1 to 4 people, and its ring shows who
   expect(tip).toContain("10% still on it · Alumni, who can still do it · 1 · peer11");
   expect(tip).toContain("80% still on it · 8");
   expect(tip).not.toContain("< 5");
+});
+
+test("a small project's ring says < 5 in the middle, its tip every figure with names, the reasons too; a ring with no colour keeps its outline (owner, 2026-12-02)", () => {
+  const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 3, passed: 0, failed: 3, in_progress: 0, attempts: 3, failed_attempts: 3,
+    logins: ["peer01", "peer02", "peer03"], reasons: { cheat: 3 }, who: { failed: ["peer01", "peer02", "peer03"] }, who_reasons: { cheat: ["peer01", "peer02", "peer03"] } },
+    { slug: "cc1", name: "cc1", milestone: "outer-core", registered: 6, passed: 0, failed: 0, in_progress: 0, frozen: 0, closed: 6 }]);
+  const b = donutOf(html, "B");
+  expect(b).toContain(">&lt; 5</text>");
+  expect(b).toContain('class="dn-failed"'); // the red ring
+  const tip = b.match(/data-tip="([^"]*)"/)![1];
+  expect(tip).toContain("100% failed, never passed · 3 · peer01, peer02, peer03");
+  expect(tip).toMatch(/Cheat: 3 · peer01, peer02, peer03/);
+  expect(tip).not.toContain("&lt; 5");
+  expect(donutOf(html, "cc1")).toContain("dn-edge"); // all of it the empty track: outlined, not a missing figure
 });

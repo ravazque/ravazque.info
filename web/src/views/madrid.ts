@@ -113,7 +113,21 @@ function poolSection(pg: Page, P: any): Section | null {
     block("pool-week", `<div class="table-wrap">${week}</div>`, f.t("pool.week"), f.t("pool.week_note")),
     `<div class="block" data-panel="pool-weeks"><div class="block-head"><h3>${esc(f.t("pool.weeks"))} ${info(f.t("pool.weeks_note"))}</h3>`
       + `${legend([[f.t("pool.given"), S2], [f.t("pool.refunded"), S2_SOFT]])}</div>${chart}</div>`)
-    + block("pool-sales", `<div class="table-wrap">${sales}</div>`, f.t("pool.sales"), f.t("pool.sales_note"))) };
+    + block("pool-sales", `<div class="table-wrap">${sales}</div>`, f.t("pool.sales"), f.t("pool.sales_note"))
+    + saleEnds(pg, P.sale_ends)) };
+}
+
+/** Each announced sale's start and its end told two ways, with how many cases back it (owner, 2026-12-02; core.SaleEnd):
+ * the last booking that still paid its corrector double, and the last day evaluations under an hour paid double. */
+function saleEnds(pg: Page, ends: any[] | undefined): string {
+  if (!ends?.length) return "";
+  const f = pg.f, when = (s: string) => `${f.day(s.slice(0, 10))} ${s.slice(11, 16)}`;
+  const items = ends.map((e) => `<li><b>${esc(f.t("pool.end_start", { start: when(e.start) }))}</b>`
+    + (e.ongoing ? `<span>${esc(f.t("pool.end_going"))}</span>`
+      : `<span>${esc(e.booked_end ? f.t("pool.end_booked", { end: when(e.booked_end) }) : f.t("pool.end_unknown"))}</span>`
+        + (e.short_end ? `<span class="note">${esc(f.t("pool.end_short", { day: f.day(e.short_end), n: f.num(e.short_n) }))}</span>` : "")
+        + `<span class="note">${esc(f.t("pool.end_samples", { n: f.num(e.samples || 0), refunds: e.refund_end ? f.day(e.refund_end) : "–" }))}</span>`) + "</li>").join("");
+  return block("pool-ends", `<ul class="pool-ends">${items}</ul>`, f.t("pool.ends"), f.t("pool.ends_note"));
 }
 
 type Exam = { slug: string; name: string; registered?: Count; passed?: Count; attempts?: Count; failed_attempts?: Count; first_try?: Count; tries?: Count[]; median_days?: number | null };

@@ -6,7 +6,7 @@ import { esc, pct, tipAttr } from "./h";
 export const S1 = "var(--accent-data)", S2 = "var(--slate)";
 // the colour rule (owner, 2026-12-01): yours in the accent, others in slate, a second series of either in its soft shade;
 // marks and flags alone in green, deep green and red
-export const S1_SOFT = "color-mix(in oklab, var(--accent-data) 45%, var(--ground))", S2_SOFT = "color-mix(in oklab, var(--slate) 45%, var(--ground))";
+export const S1_SOFT = "var(--accent-soft)" /* v2.css: lighter than the accent in both themes */, S2_SOFT = "color-mix(in oklab, var(--slate) 45%, var(--ground))";
 // outcomes never follow the theme (owner, 2026-11-25): passed in 42 blue, Outstanding a deeper one, failed red, in progress a pale
 // passed; the theme only paints series that only count (S1)
 export const GOOD = "var(--ok)", BAD = "var(--critical)", NEUTRAL = "color-mix(in oklab, var(--control) 45%, var(--ground))" /* in progress: a grey, green is only OK and passed */, OUTSTANDING = "var(--ok-deep)";

@@ -41,8 +41,11 @@ export function donut(slices: Slice[], middle: string, name: string, under: stri
     at = b;
     return `<path class="dn-${s.cls}" d="${arc(0, 0, r, a + 0.004, Math.max(a + 0.004, b - 0.004))}"/>`;
   }).join("") : "";
-  // nothing to show: the ring's outline alone
-  const ring = parts ? `<path class="dn-track" d="${arc(0, 0, r, 0, 1)}"/>${parts}` : `<circle class="dn-edge" r="${r + 5}"/><circle class="dn-edge" r="${r - 5}"/>`;
+  // nothing to show: the ring's outline alone; a ring with no colour at all (everyone in the empty track) keeps the outline
+  // too, so it doesn't read as a figure cut or missing (owner, 2026-12-02)
+  const edge = `<circle class="dn-edge" r="${r + 5}"/><circle class="dn-edge" r="${r - 5}"/>`;
+  const coloured = slices.some((s) => s.value > 0 && s.cls !== "none");
+  const ring = parts ? `<path class="dn-track" d="${arc(0, 0, r, 0, 1)}"/>${parts}${coloured ? "" : edge}` : edge;
   return `<li class="donut${parts ? "" : " empty"}"${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(tip)}">${ring}`
     + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name)}</b><span>${esc(under)}</span></li>`;
 }

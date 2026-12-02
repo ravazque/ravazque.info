@@ -631,6 +631,11 @@ func pool(out string) error {
 		return err
 	}
 	res := count.Result(started)
+	if ends, err := api42.SaleEnds(context.Background(), c, len(apps), gate, res); err != nil { // each sale's end, from its bookings
+		fmt.Fprintln(os.Stderr, "pool: sale ends:", err)
+	} else if len(ends) > 0 {
+		res["sale_ends"] = ends
+	}
 	res["days"] = count.Days() // every day, to study the hucha; the site keeps only the summary
 	res["generated_at"], res["requests"], res["seconds"] = started.UTC().Format(time.RFC3339), n.Load(), int(time.Since(started).Seconds())
 	b, err := json.Marshal(res)

@@ -181,10 +181,13 @@ func TestCampusProjectOutcomesAndReasons(t *testing.T) {
 		t.Fatalf("passes %v", p)
 	}
 	r := p["reasons"].(map[string]any)
-	// one of each: every reason is under 5, so null; the reasons are still listed
+	// one of each: exact since 2026-12-02 (policy v10), each with the one person it covers named under who_reasons
 	for _, k := range []string{"norme", "cheat", "eval_marks", "auto_grading", "no_evaluation"} {
-		if v, ok := r[k]; !ok || v != nil {
+		if v, ok := r[k]; !ok || v != 1.0 {
 			t.Fatalf("reason %s = %v in %v", k, v, r)
+		}
+		if names, _ := p["who_reasons"].(map[string]any)[k].([]any); len(names) != 1 {
+			t.Fatalf("reason %s names %v", k, p["who_reasons"])
 		}
 	}
 	if r["leaks"] != 0.0 {
@@ -770,13 +773,13 @@ func TestCheckCampusStatsWho(t *testing.T) {
 		return []byte(`{"generated_at":"2026-11-25T17:00:00Z","people":{"total":10},"funnel":{},"projects":[` + rows + `]}`)
 	}
 	for _, ok := range []string{`{"slug":"t","registered":10,"passed":2,"in_progress":8,"who":{"passed":["peer09","peer10"]}}`,
-		`{"slug":"t","registered":10,"passed":null,"in_progress":8,"who":{"passed":["peer09","peer10"]}}`} { // exact, or hidden as before
+		`{"slug":"t","registered":10,"passed":null,"in_progress":8,"who":{"passed":["peer09","peer10"]}}`,                                                                                // exact, or hidden as before
+		`{"slug":"t","registered":3,"passed":1,"failed":2,"reasons":{"cheat":2},"who":{"passed":["peer01"],"failed":["peer02","peer03"]},"who_reasons":{"cheat":["peer02","peer03"]}}`} { // a small project too
 		if err := CheckCampusStats(count(ok)); err != nil {
 			t.Fatalf("refused %s: %v", ok, err)
 		}
 	}
 	for name, rows := range map[string]string{
-		"a small project": `{"slug":"t","registered":3,"passed":null,"who":{"passed":["peer01"]}}`,
 		"a figure of 5+":  `{"slug":"t","registered":10,"passed":8,"who":{"passed":["peer01"]}}`,
 		"more names than": `{"slug":"t","registered":10,"passed":1,"who":{"passed":["peer01","peer02"]}}`,
 		"five names":      `{"slug":"t","registered":10,"passed":null,"who":{"passed":["a","b","c","d","e"]}}`,
@@ -790,5 +793,30 @@ func TestCheckCampusStatsWho(t *testing.T) {
 	out := string(DropLogins(count(`{"slug":"t","registered":10,"passed":null,"failed":null,"who":{"passed":["peer09","peer10"],"failed":["peer10"]}}`), []string{"peer10"}))
 	if !strings.Contains(out, `"who":{"passed":["peer09"]}`) {
 		t.Fatalf("the opted-out go from who too: %s", out)
+	}
+}
+
+// Owner, 2026-12-02 (policy v10): a project's figures are all exact, and any of them that covers 1 to 4 people names them,
+// the reasons attempts failed too (a team of three failed for cheating: their logins beside "cheat"), small projects too.
+func TestCampusEveryFigureExactAndFewNamedReasonsToo(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	c.People(many(900001, 3, "Cadet", "2025-09-01T08:00:00Z", "2027-01-01T00:00:00Z", true))
+	var pus, evs []any
+	for i := range 3 {
+		pus = append(pus, projectUser(820000+i, 900001+i, "42cursus-get_next_line", "finished", false, 0.0, "2025-10-01T00:00:00Z", "2025-10-05T00:00:00Z",
+			tm{300 + i, 0.0, false, "finished", "2025-10-01T00:00:00Z"}))
+		evs = append(evs, evaluation(300+i, "Cheat", false, -42.0))
+	}
+	c.Attempts(append(handedIn(uidRange(900001, 3)...), pus...))
+	c.Evaluations(evs)
+	row := projectRow(t, campusResult(t, c), "42cursus-get_next_line")
+	if row["registered"] != 3.0 || row["failed"] != 3.0 || row["failed_attempts"] != 3.0 {
+		t.Fatalf("row %v", row)
+	}
+	if got := fmt.Sprint(row["who"]); got != "map[failed:[peer01 peer02 peer03]]" {
+		t.Fatalf("who %s", got)
+	}
+	if got := fmt.Sprint(row["who_reasons"]); got != "map[cheat:[peer01 peer02 peer03]]" {
+		t.Fatalf("who_reasons %s", got)
 	}
 }

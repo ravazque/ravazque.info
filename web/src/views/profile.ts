@@ -179,7 +179,7 @@ export function activity(pg: Page): Section[] {
 export const WIDGETS: [PageKey, string, string, "fold"?][] = [
   ["home", "activity", "activity.title"],
   ["projects", "pace", "nav.pace", "fold"], ["projects", "skills", "extras.skills_title"], ["projects", "projects-table", "nav.projects_table"],
-  ["projects", "exams", "nav.exams"], ["projects", "domains", "domains.title"], ["projects", "timeline", "nav.projects"],
+  ["projects", "exams", "nav.exams"], ["projects", "domains", "domains.title"], // Projects and retries: dev only (2026-12-02), not a widget
   ["evaluations", "community", "community.title"], ["evaluations", "by-group", "stats.group_section"], ["evaluations", "over-time", "over_time.title", "fold"],
   ["evaluations", "when", "nav.when", "fold"], ["evaluations", "feedback", "nav.feedback"], ["evaluations", "points", "nav.points", "fold"],
   ["evaluations", "cancelled", "cancel.title"], ["evaluations", "log", "nav.log"],

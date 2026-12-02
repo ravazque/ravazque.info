@@ -145,7 +145,7 @@ const (
 	poolGap    = 3
 	poolSale   = 300.0
 	poolOpen   = 40.0
-	poolCycles = 6  // the capacity: the median of the last cycles
+	poolCycles = 2  // the capacity and a sale's drain: the last two cycles only (owner, 2026-12-02: sales before them could be stretched by giving points during them; the one going on is cut)
 	poolRate   = 28 // days the pace is measured over
 )
 

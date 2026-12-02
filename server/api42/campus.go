@@ -247,3 +247,80 @@ feed:
 		return ctx.Err()
 	}
 }
+
+// SaleSamples reads what tells a sale's end (owner, 2026-12-02): the evaluations booked at 42 Madrid between from and to
+// (Cursus, the booking time and the evaluation's length), then each one's corrector's points of those days and six more
+// (a long one booked before the end is paid later), joined by evaluation. Ids and logins only while it reads: the
+// samples carry times, lengths and points.
+func SaleSamples(ctx context.Context, c *Client, workers int, gate func(context.Context) error, from, to time.Time) ([]core.SaleSample, error) {
+	ctx = Patient(ctx)
+	type booking struct {
+		at       time.Time
+		duration float64
+	}
+	var mu sync.Mutex
+	booked, correctors := map[int]booking{}, map[int]bool{}
+	span := from.UTC().Format(time.RFC3339) + "," + to.UTC().Format(time.RFC3339)
+	err := c.Pages(ctx, "/v2/scale_teams", url.Values{"filter[campus_id]": {strconv.Itoa(MadridCampus)}, "filter[cursus_id]": {strconv.Itoa(core.MainCursus)},
+		"range[created_at]": {span}}, workers, gate, func(batch []any) {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, x := range batch {
+			st, _ := x.(map[string]any)
+			corrector, _ := st["corrector"].(map[string]any) // "invisible" for one not yet held: no points to read
+			if st == nil || corrector == nil {
+				continue
+			}
+			booked[int(core.Num(st, "id"))] = booking{core.TS(core.Str(st, "created_at")), core.Num(core.Obj(st, "scale"), "duration")}
+			correctors[int(core.Num(corrector, "id"))] = true
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	var out []core.SaleSample
+	paid := from.UTC().Format(time.RFC3339) + "," + to.AddDate(0, 0, 6).UTC().Format(time.RFC3339)
+	for id := range correctors {
+		err := c.Pages(ctx, "/v2/users/"+strconv.Itoa(id)+"/correction_point_historics", url.Values{"filter[reason]": {core.PoolEarning}, "range[created_at]": {paid}},
+			1, gate, func(batch []any) {
+				for _, x := range batch {
+					r, _ := x.(map[string]any)
+					if b, ok := booked[int(core.Num(r, "scale_team_id"))]; ok {
+						out = append(out, core.SaleSample{Booked: b.at, Earned: core.TS(core.Str(r, "created_at")), Duration: b.duration, Sum: core.Num(r, "sum")})
+					}
+				}
+			})
+		var e *Error
+		if errors.As(err, &e) && (e.Status == 403 || e.Status == 404) {
+			continue // an account closed since
+		} else if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// SaleEnds: each announced sale (core.PoolStarts) with its end told two ways from the bookings around its last refund
+// day (core.SaleEnd), newest first; the one going on says so. On an error it gives what it has with the error.
+func SaleEnds(ctx context.Context, c *Client, workers int, gate func(context.Context) error, pool map[string]any) ([]any, error) {
+	var out []any
+	for _, w := range core.SaleWindows(pool, core.PoolStarts()) {
+		e := map[string]any{"start": w.Start, "ongoing": w.Ongoing}
+		if !w.Ongoing {
+			end, err := time.ParseInLocation("2006-01-02", w.RefundEnd, core.Madrid)
+			if err != nil {
+				continue
+			}
+			samples, err := SaleSamples(ctx, c, workers, gate, end.AddDate(0, 0, -3), end.AddDate(0, 0, 4))
+			if err != nil {
+				return out, err
+			}
+			e["refund_end"] = w.RefundEnd
+			for k, v := range core.SaleEnd(samples) {
+				e[k] = v
+			}
+		}
+		out = append(out, e)
+	}
+	return out, nil
+}

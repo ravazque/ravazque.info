@@ -1,5 +1,5 @@
 // Projects: your level and pace, skills, every project and attempt, exams, technical domains and the timeline.
-import { BAD, GOOD, NEUTRAL, S1, S2, type GanttItem, type SeatRow, empty, gantt, hbars, legend, lines, seatbars, vbars } from "../lib/charts";
+import { BAD, GOOD, NEUTRAL, S1, S2, type GanttItem, type SeatRow, empty, gantt, legend, lines, seatbars, vbars } from "../lib/charts";
 import { radar, radarTop, type Skill } from "../lib/graphs";
 import { ARROW, badge, esc, tipAttr } from "../lib/h";
 import { pyRound } from "../fmt";
@@ -199,8 +199,11 @@ export function projects(pg: Page, stats: any = null): Section[] {
   let skills = empty(f.t("empty.period"));
   if (items.length) {
     const graded = items.filter((s: any) => s.level > 0);
-    const bars = hbars(f, graded.map((s: any) => s.name), [[f.t("extras.level"), graded.map((s: any) => s.level), S1]],
-      { label: f.t("extras.skills_title"), end: (_i, v) => f.level(v), big: true });
+    // rows of squares on the radar's scale, twenty for its top, as Technical domains and the .io draw them (owner, 2026-12-02)
+    const top = radarTop(items);
+    const bars = seatbars([...graded].sort((x: any, y: any) => y.level - x.level).map((s: any) => ({ label: s.name, n: Math.min(20, Math.round((20 * s.level) / top)),
+      end: f.level(s.level), note: "", tip: `${s.name}\n${f.t("domains.level_tip", { level: f.level(s.level), pct: f.num(Math.round((100 * s.level) / top)), top: f.num(top) })}` })),
+      { label: f.t("extras.skills_title"), of: 20 });
     skills = `<div class="radar-pair" data-show="${show}"><div class="radar-fig">${radar(f, items, f.t("extras.skills_title"))}</div><div class="radar-bars">${bars}</div></div>`;
   }
   const sw = items.length ? pg.seg("skills", [["radar", f.t("skills.radar")], ["bars", f.t("skills.bars")]], show, f.t("skills.view"), "skills", "phone-only title-line") : "";
@@ -317,7 +320,8 @@ export function projects(pg: Page, stats: any = null): Section[] {
     blocks.push(`<div class="block" data-panel="timeline"><div class="block-head"><h3>${esc(f.t("projects.timeline_title"))}</h3>${key}</div>`
       + `${gantt(f, groups, { label: f.t("projects.timeline_aria"), emptyText: f.t("empty.period") })}</div>`);
   }
-  out.push({ id: "timeline", nav: f.t(pg.dev ? "nav.projects" : "projects.title"), html: section("timeline", f.t("projects.title"), cols(...blocks, ...cumulative)) });
+  // Projects and retries: dev only, hidden in production (owner, 2026-12-02)
+  if (pg.dev) out.push({ id: "timeline", nav: f.t("nav.projects"), html: section("timeline", f.t("projects.title"), cols(...blocks, ...cumulative)) });
   return out;
 }
 

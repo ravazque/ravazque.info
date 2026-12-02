@@ -214,14 +214,13 @@ test("Technical domains: Skills or RNCP, RNCP first when there is any; RNCP a sq
   expect(html(web)).not.toContain("csv-bottom"); // phones: no Preview (owner, 2026-11-25)
 });
 
-test("the attempts line shows in dev only; ravazque.info has the two cumulative charts alone", () => {
+test("Projects and retries shows in dev only, hidden in production (owner, 2026-12-02)", () => {
   const f = new Fmt("en");
   const all = [at("Libft", "rank-00", [[1, 2]])];
   const D = { projects: all, extras: { cursus: [], skills: [] }, insights: {}, summary: {}, given: [], received: [] };
-  const html = (dev: boolean) => projects(new Page(f, { period: "student", report: D, all_projects: all, derive: {} } as any, "projects", {}, dev)).find((s) => s.id === "timeline")!.html;
-  expect(html(true)).toContain('data-panel="timeline"');
-  expect(html(false)).not.toContain('data-panel="timeline"');
-  expect(html(false)).toContain('data-panel="cum-validated"');
+  const secs = (dev: boolean) => projects(new Page(f, { period: "student", report: D, all_projects: all, derive: {} } as any, "projects", {}, dev));
+  expect(secs(true).find((s) => s.id === "timeline")!.html).toContain('data-panel="timeline"');
+  expect(secs(false).find((s) => s.id === "timeline")).toBeUndefined();
 });
 
 test("Pace for a transcender: how long the Common Core took, and how far the alumni estimate is", () => {
@@ -285,4 +284,13 @@ test("the Common Core projects whose skills no transcript has given yet, per tra
   expect(c).not.toContain("Libft");
   expect([...c, ...python].some((n) => /exam/i.test(n))).toBe(false); // exams have no skills
   expect(new Set(c).size).toBe(c.length);
+});
+
+test("the skills' bars are rows of squares on the radar's scale, as Technical domains and the .io draw them (owner, 2026-12-02)", () => {
+  const pg = new Page(new Fmt("en"), { period: "student", report: { extras: { skills: [{ name: "Rigor", level: 10 }, { name: "Unix", level: 5 }, { name: "Web", level: 0 }] }, projects: [] }, all_projects: [] } as any, "projects", {});
+  const html = projects(pg).find((s) => s.id === "skills")!.html;
+  expect(html).toContain('class="seatbars"');
+  expect(html).not.toContain('class="hbars');
+  const rows = [...html.matchAll(/<li><span class="sb-label"[^>]*>([^<]+)<\/span><span class="seats"[^>]*>((?:<i[^>]*><\/i>)+)<\/span>/g)].map((m) => [m[1], (m[2].match(/class="on"/g) || []).length]);
+  expect(rows).toEqual([["Rigor", 20], ["Unix", 10]]); // the radar's top (10) is twenty squares; a skill at 0 has no row
 });

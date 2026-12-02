@@ -104,3 +104,16 @@ test("42 Madrid shows the four coalitions' standing, live, with or without a wee
   expect(c.html).not.toContain('class="mine"');
   expect(summaryPage(pageOf("madrid"), { coalitions }).map((s) => s.id)).toContain("coalitions");
 });
+
+test("each sale's start and end, told two ways with how many cases back it; the one going on says so (owner, 2026-12-02)", () => {
+  const f = new Fmt("en");
+  const pool = { state: "sale", sale: { start: "2026-11-22", end: "2026-12-02", full: "2026-11-20", refunded: 600 }, week: [], weeks: [], sales: [],
+    sale_ends: [{ start: "2026-11-22 12:37", ongoing: true },
+      { start: "2026-09-06 21:51", ongoing: false, refund_end: "2026-10-04", booked_end: "2026-10-04 18:12", short_end: "2026-10-04", short_n: 37, samples: 412 }] };
+  const html = summaryPage(pageOf("madrid"), { ...base, weeks: [], pool }).map((s) => s.html).join("");
+  expect(html).toContain('data-panel="pool-ends"');
+  expect(html).toContain(f.day("2026-11-22"));
+  expect(html).toContain("18:12");
+  expect(html).toContain("37");
+  expect(html).toContain("412");
+});

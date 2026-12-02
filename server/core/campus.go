@@ -323,6 +323,7 @@ type projectAcc struct {
 	reasons                                                 map[string]int
 	logins                                                  []string
 	who                                                     map[string][]string // an outcome's logins, by its count's key
+	whoReasons                                              map[string][]string // a failure reason's logins
 }
 
 // Result is the count's anonymous totals.
@@ -366,7 +367,7 @@ func (c *CampusCount) Result() map[string]any {
 			} else if !ok {
 				ms, track = "outer-core", "outer"
 			}
-			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}, who: map[string][]string{}}
+			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}, who: map[string][]string{}, whoReasons: map[string][]string{}}
 			projects[a.slug] = p
 		}
 		names[a.slug] = a.name
@@ -445,8 +446,12 @@ func (c *CampusCount) Result() map[string]any {
 		for _, t := range a.teams {
 			p.outstanding += c.flags[t.id].out
 			if t.failed() {
-				p.reasons[c.reason(a.slug, t)]++
+				r := c.reason(a.slug, t)
+				p.reasons[r]++
 				p.failedTeams++
+				if !who.erased && !slices.Contains(p.whoReasons[r], who.login) {
+					p.whoReasons[r] = append(p.whoReasons[r], who.login)
+				}
 			}
 		}
 	}
@@ -587,15 +592,13 @@ func (c *CampusCount) Result() map[string]any {
 	for _, p := range rows {
 		// a project 1 to 4 people signed up for names them and keeps its figures as they are (owner, 2026-11-26; policy v8)
 		few := p.registered > 0 && p.registered < 5
-		cnt, med := kAnon, campusMedian
-		if few {
-			cnt = func(n int) any { return n }
-			med = func(xs []float64) any {
-				if len(xs) == 0 {
-					return nil
-				}
-				return pyRound(median(xs), 1)
+		// every figure of a project exact, and any of 1 to 4 people named (owner, 2026-12-02; policy v10)
+		cnt := func(n int) any { return n }
+		med := func(xs []float64) any {
+			if len(xs) == 0 {
+				return nil
 			}
+			return pyRound(median(xs), 1)
 		}
 		// where everyone who signed up stands is exact whatever the size (owner, 2026-12-02; policy v10): an outcome of 1 to 4
 		// people names them below; the rest (reasons, tries, Outstandings, medians) keeps hiding what is under 5
@@ -618,7 +621,7 @@ func (c *CampusCount) Result() map[string]any {
 		if few && len(p.logins) > 0 {
 			row["logins"] = slices.Sorted(slices.Values(p.logins))
 		}
-		if !few { // a bigger project: an outcome of 1 to 4 people names them (owner, 2026-12-02; policy v10)
+		{ // an outcome of 1 to 4 people names them, in a small project too (owner, 2026-12-02; policy v10)
 			counts := map[string]int{"passed": p.passed, "failed": p.failed, "lost_blackhole": p.lost, "in_progress": p.open, "in_progress_alumni": p.openAlumni,
 				"frozen": p.frozen, "closed": p.closed, "closed_unmarked": p.unmarked}
 			whoOut := map[string]any{}
@@ -629,6 +632,15 @@ func (c *CampusCount) Result() map[string]any {
 			}
 			if len(whoOut) > 0 {
 				row["who"] = whoOut
+			}
+			whyOut := map[string]any{} // and a reason attempts failed for (a negative flag among them)
+			for r, n := range p.reasons {
+				if l := p.whoReasons[r]; n >= 1 && n <= 4 && len(l) > 0 {
+					whyOut[r] = slices.Sorted(slices.Values(l))
+				}
+			}
+			if len(whyOut) > 0 {
+				row["who_reasons"] = whyOut
 			}
 		}
 		projOut = append(projOut, row)

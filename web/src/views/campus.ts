@@ -1,6 +1,6 @@
 // Campus: your rhythm, the seat plan with every computer, the days, every session and where evaluations happen (the
 // campuses you have been to are on Profile, under Activity).
-import { S1, S2, legend, vbars } from "../lib/charts";
+import { S1, S1_SOFT, legend, vbars } from "../lib/charts";
 import { ACCENT, calendar, heat, seatPlan } from "../lib/graphs";
 import { esc } from "../lib/h";
 import { table } from "../lib/table";
@@ -144,7 +144,7 @@ function where(pg: Page): Section {
   const clus = (h: string | null) => (h && h.startsWith("c") && h.includes("r") ? h.split("r")[0] : h || "not logged");
   const count = (xs: (string | null)[]) => { const o: Record<string, number> = {}; for (const x of xs) o[clus(x)] = (o[clus(x)] || 0) + 1; return o; };
   const series: [string, Record<string, number>, string][] = [[f.t("where.s_you"), recv ? PL.received_my_cluster : PL.given_my_cluster, S1]];
-  if (pg.seats) series.push([f.t(recv ? "where.s_corrector" : "where.s_evaluated"), count(theirs), S2]); // its key even with no bars: both charts read alike
+  if (pg.seats) series.push([f.t(recv ? "where.s_corrector" : "where.s_evaluated"), count(theirs), S1_SOFT]); // two tones of the accent (owner, 2026-12-02) // its key even with no bars: both charts read alike
   const ckeys = [...new Set(series.flatMap(([, v]) => Object.keys(v)))].sort((a, b) => Number(a === "not logged") - Number(b === "not logged") || a.localeCompare(b));
   const lab = (k: string) => (k === "not logged" ? f.t("log.not_logged") : k);
   // group evaluations happen at the leader's computer: how many of the received ones you led

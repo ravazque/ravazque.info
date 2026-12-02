@@ -125,7 +125,8 @@ func TestPoolSummarySummerAndSaleEnd(t *testing.T) {
 	add("2025-12-04", 0, 20)   // today, still going
 	s := PoolSummary(days, time.Date(2025, 12, 4, 12, 0, 0, 0, Madrid))
 	got := fmt.Sprintf("%v %v %v", s["state"], s["capacity"], s["sale"])
-	want := "sale map[cycles:3 high:900 low:700 median:800] map[drain:map[high:600 low:500 median:500] end:2025-12-04 eta_end:map[early:2025-12-05 end:2025-12-05 late:2025-12-06] full:2025-11-29 refunded:320 start:2025-12-01]"
+	// the last two cycles only (owner, 2026-12-02: earlier sales could be stretched by giving points during them)
+	want := "sale map[cycles:2 high:900 low:700 median:800] map[drain:map[high:600 low:500 median:550] end:2025-12-04 eta_end:map[early:2025-12-05 end:2025-12-06 late:2025-12-06] full:2025-11-29 refunded:320 start:2025-12-01]"
 	if got != want {
 		t.Fatalf("summary =\n%s\nwant\n%s", got, want)
 	}

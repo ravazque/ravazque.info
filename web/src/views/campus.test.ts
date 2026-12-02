@@ -36,6 +36,9 @@ test("Where · evaluations draws received and given apart, side by side (no swit
   const view = { period: "all", report: all, derive: {}, layout: doc.layout, all_projects: all.projects, all_cursus: all.extras.cursus, seat_days: 60 } as any;
   const html = campus(new Page(f, view, "campus", {})).find((s) => s.id === "where")!.html;
   expect(html.match(/data-panel="where-clusters"/g)?.length).toBe(2);
+  // two series in two tones of the accent, the other side in the soft one (owner, 2026-12-02): never slate here
+  expect(html).toContain("var(--accent-soft)");
+  expect(html).not.toContain("var(--slate)");
   expect(html.indexOf(f.t("where.title_received"))).toBeGreaterThan(0);
   expect(html.indexOf(f.t("where.title_given"))).toBeGreaterThan(html.indexOf(f.t("where.title_received")));
   expect(html).not.toContain('class="seg"');

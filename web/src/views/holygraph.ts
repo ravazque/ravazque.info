@@ -191,7 +191,7 @@ type Count = number | null | undefined;
 type Row = { registered?: Count; passed?: Count; failed?: Count; lost_blackhole?: Count; first_try?: Count; median_days?: number | null; median_mark?: number | null; reasons?: Record<string, number | null>;
   in_progress?: Count; in_progress_alumni?: Count; frozen?: Count; closed?: Count; abandoned?: Count; closed_unmarked?: Count; attempts?: Count; failed_attempts?: Count; bonus?: Count; max?: Count; outstanding?: Count; outstanding_3?: Count;
   logins?: string[]; // logins: only a project 1 to 4 people signed up for, with its exact figures (core/campus.go, policy v8)
-  who?: Record<string, string[]> }; // who: in a bigger project, the logins of an outcome of 1 to 4 people, by its count's key (policy v10)
+  who?: Record<string, string[]>; who_reasons?: Record<string, string[]> }; // the logins of an outcome, or a failure reason, of 1 to 4 people (policy v10)
 /** The reasons an attempt fails that are a negative flag, and those that aren't (core/campus.go reasonOrder). */
 const FLAGGED = ["cheat", "forbidden_function", "norme", "leaks", "crash", "invalid_compilation", "empty_work", "incomplete_work", "cant_explain", "other_flag"];
 const UNFLAGGED = ["eval_marks", "auto_grading", "exam", "no_evaluation"];
@@ -214,7 +214,7 @@ function projectDonut(pg: Page, name: string, r: Row | undefined, under: string)
   const failed = outcome(r, "failed"), open = outcome(r, "in_progress") + outcome(r, "in_progress_alumni");
   const rest = Math.max(0, reg - passed - failed - open);
   return donut([{ cls: "out", value: out, label: "" }, { cls: "pass", value: passed - out, label: "" }, { cls: "failed", value: failed, label: "" },
-    { cls: "open", value: open, label: "" }, { cls: "none", value: rest, label: "" }], reg ? `${Math.round((100 * passed) / reg)}%` : "–", name, under, donutTip(pg, name, r));
+    { cls: "open", value: open, label: "" }, { cls: "none", value: rest, label: "" }], reg < 5 ? f.t("holy.under5") : `${Math.round((100 * passed) / reg)}%`, name, under, donutTip(pg, name, r)); // fewer than 5 signed up: "< 5" outside, every figure in the tip
 }
 
 /** Everything the count knows of a project, worst to best (owner, 2026-11-25): out of days, failed attempts by flag and
@@ -223,7 +223,8 @@ function projectDonut(pg: Page, name: string, r: Row | undefined, under: string)
 function donutTip(pg: Page, name: string, r: Row): string {
   const f = pg.f, n = (v: Count) => (v === null ? f.t("holy.under5") : f.num(v ?? 0));
   const has = (v: Count) => v !== undefined, some = (v: Count) => v === null || (v ?? 0) > 0;
-  const reasons = (keys: string[], key: string) => keys.filter((k) => some(r.reasons?.[k])).map((k) => f.t(key, { why: f.t(`holy.reason.${k}`), n: n(r.reasons![k]) }));
+  const reasons = (keys: string[], key: string) => keys.filter((k) => some(r.reasons?.[k])).map((k) => f.t(key, { why: f.t(`holy.reason.${k}`), n: n(r.reasons![k]) })
+    + (r.who_reasons?.[k]?.length ? ` · ${r.who_reasons[k].join(", ")}` : "")); // 1 to 4: who (policy v10)
   // where everyone who signed up stands, as shares first: "75% passed · 120"; a figure under 5 says so, with no share
   // a hidden outcome of a bigger project names its 1 to 4 people (policy v10)
   const COUNT: Record<string, string> = { passed: "passed", failed: "failed", lost: "lost_blackhole", open: "in_progress", open_alumni: "in_progress_alumni", frozen: "frozen", closed: "closed", unmarked: "closed_unmarked" };

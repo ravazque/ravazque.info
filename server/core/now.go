@@ -19,6 +19,9 @@ const (
 
 const earning = "Earning after defense"
 
+// PoolEarning: the reason of a corrector's points for an evaluation (2 during a sale, 1 otherwise).
+const PoolEarning = earning
+
 // Now builds the summary from ExtractNow's lists; bloc (the Madrid coalitions, may be nil) gives the coalition's place.
 func Now(d Raw, bloc Raw, now time.Time) *OMap {
 	u := Obj(d, "user")

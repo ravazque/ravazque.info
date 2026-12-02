@@ -194,8 +194,8 @@ func CheckCampusStats(raw []byte) error {
 					}
 					continue
 				}
-				if k == "who" {
-					if err := checkWho(t, y); err != nil {
+				if k == "who" || k == "who_reasons" {
+					if err := checkWho(t, y, k == "who_reasons"); err != nil {
 						return err
 					}
 					continue
@@ -242,19 +242,25 @@ func checkLogins(row map[string]any, v any) error {
 var whoKeys = map[string]bool{"passed": true, "failed": true, "lost_blackhole": true, "in_progress": true, "in_progress_alumni": true,
 	"frozen": true, "closed": true, "closed_unmarked": true}
 
-// checkWho: a row 5 or more signed up for may name, under who, the 1 to 4 people of an outcome whose figure it hides.
-func checkWho(row map[string]any, v any) error {
+// checkWho: a project row names, under who, the 1 to 4 people of an outcome, and under who_reasons those of a reason its
+// attempts failed for (policy v10): a figure of 1 to 4 (or hidden, in a count made before figures were exact), no more
+// names than it counts.
+func checkWho(row map[string]any, v any, reasons bool) error {
 	m, ok := v.(map[string]any)
 	n, isNum := row["registered"].(float64)
-	if !ok || !isNum || n < 5 || Str(row, "slug") == "" || len(m) == 0 {
-		return errors.New("who outside a project of 5 or more people")
+	if !ok || !isNum || n < 1 || Str(row, "slug") == "" || len(m) == 0 {
+		return errors.New("who outside a project row")
 	}
+	figures, _ := row["reasons"].(map[string]any)
 	for k, x := range m {
 		list, isList := x.([]any)
-		// the outcome's figure: 1 to 4, or hidden in a count made before figures were exact (2026-12-02)
-		c, num := row[k].(float64)
-		if _, has := row[k]; !whoKeys[k] || !isList || len(list) == 0 || len(list) > 4 || !has || (num && (c < 1 || c > 4 || float64(len(list)) > c)) || (!num && row[k] != nil) {
-			return errors.New("who names an outcome it may not")
+		fig, has := row[k]
+		if reasons {
+			fig, has = figures[k]
+		}
+		c, num := fig.(float64)
+		if (!reasons && !whoKeys[k]) || !isList || len(list) == 0 || len(list) > 4 || !has || (num && (c < 1 || c > 4 || float64(len(list)) > c)) || (!num && fig != nil) {
+			return errors.New("who names a figure it may not")
 		}
 		for _, l := range list {
 			if s, _ := l.(string); !loginPattern.MatchString(s) {
@@ -284,7 +290,11 @@ func DropLogins(raw []byte, optout []string) []byte {
 		if row == nil {
 			continue
 		}
-		if who, ok := row["who"].(map[string]any); ok { // an outcome's names (policy v10)
+		for _, key := range []string{"who", "who_reasons"} { // an outcome's or a reason's names (policy v10)
+			who, ok := row[key].(map[string]any)
+			if !ok {
+				continue
+			}
 			for k := range who {
 				var keep []any
 				for _, l := range List(who, k) {
@@ -297,7 +307,7 @@ func DropLogins(raw []byte, optout []string) []byte {
 				}
 			}
 			if len(who) == 0 {
-				delete(row, "who")
+				delete(row, key)
 			}
 		}
 		if row["logins"] == nil {

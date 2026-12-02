@@ -304,3 +304,38 @@ func TestPatientJobsRideOutDroppedConnections(t *testing.T) {
 		t.Fatalf("waited %v in all", waited)
 	}
 }
+
+// A sale's end (owner, 2026-12-02): the evaluations booked at 42 Madrid around it, joined with what their correctors
+// were paid for them; only booking, payment time, length and points come out.
+func TestSaleSamplesJoinBookingsWithTheirPoints(t *testing.T) {
+	var asked []string
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/oauth/token":
+			tokenOK(w, "T")
+		case r.URL.Path == "/v2/scale_teams":
+			asked = append(asked, r.URL.Query().Get("range[created_at]"))
+			if r.URL.Query().Get("page[number]") != "1" && r.URL.Query().Get("page[number]") != "" {
+				w.Write([]byte(`[]`))
+				return
+			}
+			w.Write([]byte(`[{"id":1,"created_at":"2026-10-04T16:12:00.000Z","scale":{"duration":5400},"corrector":{"id":900001,"login":"peer01"}},
+				{"id":2,"created_at":"2026-10-04T16:30:00.000Z","scale":{"duration":1800},"corrector":{"id":900002,"login":"peer02"}},
+				{"id":3,"created_at":"2026-10-04T17:00:00.000Z","scale":{"duration":900},"corrector":"invisible"}]`))
+		case r.URL.Path == "/v2/users/900001/correction_point_historics":
+			w.Write([]byte(`[{"scale_team_id":1,"sum":2,"created_at":"2026-10-09T13:00:00.000Z","reason":"Earning after defense"}]`))
+		case r.URL.Path == "/v2/users/900002/correction_point_historics":
+			w.Write([]byte(`[{"scale_team_id":2,"sum":1,"created_at":"2026-10-04T17:30:00.000Z","reason":"Earning after defense"},{"scale_team_id":99,"sum":1,"created_at":"2026-10-05T10:00:00.000Z"}]`))
+		default:
+			w.Write([]byte(`[]`))
+		}
+	})
+	from := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
+	got, err := SaleSamples(context.Background(), c, 1, func(context.Context) error { return nil }, from, from.AddDate(0, 0, 6))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[0].Sum+got[1].Sum != 3 || len(asked) == 0 || !strings.HasPrefix(asked[0], "2026-10-01") {
+		t.Fatalf("samples %+v asked %v", got, asked)
+	}
+}
