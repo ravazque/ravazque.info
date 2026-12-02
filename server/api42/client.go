@@ -142,8 +142,27 @@ func (c *Client) appToken(ctx context.Context, app int, refresh bool) (string, e
 	return v, nil
 }
 
+type patientKey struct{}
+
+// patience: how long a long job (Patient) keeps asking again through a dropped connection.
+const patience = 5 * time.Minute
+
+// Patient marks a long job's context (the weekly counts, hours of requests): a dropped connection or a cut answer is
+// asked again for up to patience, waits growing to 30 s, instead of the few seconds an ordinary request gets (owner,
+// 2026-12-02: a count died on one wifi blip after more than an hour).
+func Patient(ctx context.Context) context.Context { return context.WithValue(ctx, patientKey{}, true) }
+
 func (c *Client) do(ctx context.Context, path string, params url.Values, userToken string) (*http.Response, []byte, error) {
-	reauthed := false
+	reauthed, netTries, netWaited := false, 0, time.Duration(0)
+	// a long job rides out the network: the try is not spent while its patience lasts
+	rideOut := func() (bool, error) {
+		if ctx.Value(patientKey{}) == nil || netWaited >= patience {
+			return false, nil
+		}
+		d := min(time.Duration(1<<min(netTries, 5))*time.Second, 30*time.Second)
+		netTries, netWaited = netTries+1, netWaited+d
+		return true, c.sleep(ctx, d)
+	}
 	for attempt := 0; attempt <= retries; attempt++ {
 		pin := -1
 		if userToken != "" {
@@ -171,6 +190,13 @@ func (c *Client) do(ctx context.Context, path string, params url.Values, userTok
 			if ctx.Err() != nil {
 				return nil, nil, ctx.Err()
 			}
+			if again, err := rideOut(); again {
+				if err != nil {
+					return nil, nil, err
+				}
+				attempt--
+				continue
+			}
 			if attempt == retries {
 				return nil, nil, &Error{0, path}
 			}
@@ -184,6 +210,13 @@ func (c *Client) do(ctx context.Context, path string, params url.Values, userTok
 		c.lim.Record(r.Header, app)
 		switch {
 		case err != nil:
+			if again, err := rideOut(); again {
+				if err != nil {
+					return nil, nil, err
+				}
+				attempt--
+				continue
+			}
 			if attempt == retries {
 				return nil, nil, &Error{0, path}
 			}

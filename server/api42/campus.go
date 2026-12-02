@@ -140,6 +140,7 @@ func lists(ctx context.Context, c *Client, workers int, gate func(context.Contex
 // Campus reads the three campus-wide lists of 42 Madrid's 42cursus (enrolments, project attempts, evaluations) at once
 // and folds them into count: ~1,770 requests in all (2026-11-25).
 func Campus(ctx context.Context, c *Client, count *core.CampusCount, workers int, gate func(context.Context) error) error {
+	ctx = Patient(ctx) // hours of requests: a dropped connection is waited out
 	campus, cursus := strconv.Itoa(MadridCampus), strconv.Itoa(core.MainCursus)
 	return lists(ctx, c, workers, gate, []list{
 		{"/v2/cursus/" + cursus + "/cursus_users", url.Values{"filter[campus_id]": {campus}}, count.People},
@@ -152,6 +153,7 @@ func Campus(ctx context.Context, c *Client, count *core.CampusCount, workers int
 // through, the project filter doesn't), then everyone who did it, their attempts and the Piscine's evaluations:
 // ~2,700 requests (2026-11-25: 48 + 844 + 1,808).
 func Piscine(ctx context.Context, c *Client, count *core.PiscineCount, workers int, gate func(context.Context) error) error {
+	ctx = Patient(ctx) // hours of requests: a dropped connection is waited out
 	campus, cursus := strconv.Itoa(MadridCampus), strconv.Itoa(core.PiscineCursus)
 	var ids []string
 	err := c.Pages(ctx, "/v2/cursus/"+cursus+"/projects", nil, 1, gate, func(batch []any) {
@@ -197,6 +199,7 @@ func PiscineEnded(ctx context.Context, c *Client, gate func(context.Context) err
 // Pool reads everyone in 42 Madrid's 42cursus, then each one's pool rows (gifts to the evaluation points pool and
 // refunds during its sales; both reasons in one filter): one request per person, ~2,600 in all.
 func Pool(ctx context.Context, c *Client, count *core.PoolCount, workers int, gate func(context.Context) error) error {
+	ctx = Patient(ctx) // hours of requests: a dropped connection is waited out
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	if err := c.Pages(ctx, "/v2/cursus/"+strconv.Itoa(core.MainCursus)+"/cursus_users", url.Values{"filter[campus_id]": {strconv.Itoa(MadridCampus)}}, workers, gate, count.People); err != nil {

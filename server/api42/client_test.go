@@ -267,3 +267,40 @@ func TestDefaultClientDropsDeadConnections(t *testing.T) {
 		t.Fatalf("transport %#v, timeout %v", c.hc.Transport, c.hc.Timeout)
 	}
 }
+
+// A long job (the weekly counts) rides out a dropped connection for minutes, not seconds (owner, 2026-12-02: a count
+// died on one wifi blip after more than an hour); an ordinary request still gives up after a few tries.
+func TestPatientJobsRideOutDroppedConnections(t *testing.T) {
+	var dropped atomic.Int64
+	h := func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/oauth/token" {
+			tokenOK(w, "T")
+			return
+		}
+		if dropped.Add(1) <= 10 { // the connection drops before any answer
+			conn, _, _ := w.(http.Hijacker).Hijack()
+			conn.Close()
+			return
+		}
+		w.Write([]byte(`{"ok":true}`))
+	}
+	c, _ := newTestClient(t, h)
+	if _, err := c.Get(context.Background(), "/v2/x", nil); err == nil {
+		t.Fatal("an ordinary request gave up only after the connection came back")
+	}
+	dropped.Store(0)
+	var waited time.Duration
+	c.sleep = func(ctx context.Context, d time.Duration) error {
+		if d > 30*time.Second {
+			t.Fatalf("one wait of %v", d)
+		}
+		waited += d
+		return nil
+	}
+	if _, err := c.Get(Patient(context.Background()), "/v2/x", nil); err != nil {
+		t.Fatalf("a long job gave up: %v", err)
+	}
+	if waited > 5*time.Minute {
+		t.Fatalf("waited %v in all", waited)
+	}
+}
