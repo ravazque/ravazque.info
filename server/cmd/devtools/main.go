@@ -547,6 +547,15 @@ func client42() (*api42.Client, error) {
 	return api42.New(keys, "", app.NewLimiter(len(apps), time.Now, nil), nil), nil
 }
 
+// campusReserve: the requests per app and hour a count leaves for people signing in (CAMPUS_RESERVE, default 400 as the
+// server's own count keeps; the owner ran the pool with 160 on 2026-12-02).
+func campusReserve() int {
+	if v, err := strconv.Atoi(os.Getenv("CAMPUS_RESERVE")); err == nil && v >= 0 {
+		return v
+	}
+	return 400
+}
+
 // campus runs the campus count (as the server does every week: totals only, same pace and reserve) and writes it to
 // out, where make dev serves it from (CAMPUS_STATS). ~1,770 requests (2026-11-25).
 func campus(out string) error {
@@ -566,8 +575,8 @@ func campus(out string) error {
 	defer tick.Stop()
 	n := 0
 	gate := func(ctx context.Context) error {
-		for !lim.Spare(400) {
-			fmt.Fprintln(os.Stderr, "campus: every app under 400 requests left this hour, waiting")
+		for !lim.Spare(campusReserve()) {
+			fmt.Fprintf(os.Stderr, "campus: every app under %d requests left this hour, waiting\n", campusReserve())
 			time.Sleep(time.Until(time.Now().Truncate(time.Hour).Add(time.Hour)))
 		}
 		<-tick.C
@@ -617,8 +626,8 @@ func pool(out string) error {
 	defer tick.Stop()
 	var n atomic.Int64
 	gate := func(ctx context.Context) error {
-		for !lim.Spare(400) {
-			fmt.Fprintln(os.Stderr, "pool: every app under 400 requests left this hour, waiting")
+		for !lim.Spare(campusReserve()) {
+			fmt.Fprintf(os.Stderr, "pool: every app under %d requests left this hour, waiting\n", campusReserve())
 			time.Sleep(time.Until(time.Now().Truncate(time.Hour).Add(time.Hour)))
 		}
 		<-tick.C
