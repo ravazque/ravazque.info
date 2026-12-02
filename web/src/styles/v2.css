@@ -996,8 +996,14 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 /* Two blocks side by side end on one base line (owner, 2026-12-02): a block is a column, and its bar or line chart takes the
    height its neighbour leaves, never less than its own; the plot grows upward with its marks at the same even steps
    (their places are shares of the plot's height) */
-:where(body:not(.site)) .cols > .block { display: flex; flex-direction: column; }
+/* only a block with a chart is a column: a list that scrolls in its own block (All points) keeps its height */
+:where(body:not(.site)) .cols > .block:has(> :is(.vchart, .lchart)) { display: flex; flex-direction: column; }
 :where(body:not(.site)) .cols > .block > :is(.vchart, .lchart) { flex: 1 1 auto; display: flex; flex-direction: column; }
+/* beside a chart, a block without one leaves under its last line the room of the chart's month labels, so its base is the
+   chart's axis line (Points by source beside Points per month) */
+@media (min-width: 1280px) { /* where ui.css puts such blocks side by side; stacked on smaller screens, no gap */
+  :where(body:not(.site)) .cols:has(> .block > :is(.vchart, .lchart)) > .block:not(:has(> :is(.vchart, .lchart)))::after { content: ""; display: block; height: calc(12px + 1lh); font-size: var(--c-chart-font-size); }
+}
 /* a zero basis keeps the plot's height definite, so its bars' heights in % still resolve */
 :where(body:not(.site)) .cols > .block > :is(.vchart, .lchart) > .ch-plot { flex: 1 1 0; height: auto; min-height: var(--c-chart-height); }
 
