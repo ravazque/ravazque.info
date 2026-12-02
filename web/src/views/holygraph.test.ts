@@ -122,7 +122,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
   expect(lines[rules[2] + 1]).toBe("# How they passed");
   for (const s of ["first try: 99", "3 Outstandings: 40", "Outstandings given: 210"]) expect(lines.slice(rules[2]).some((l) => l.includes(s))).toBe(true);
   expect(tip).not.toContain("Cheat"); // nothing to say: no line
-  expect(tip).not.toContain("without a mark"); // 0: no line
+  expect(tip).toContain("0% closed without a mark · 0"); // 0 has its line too: every tip reads the same (owner, 2026-12-02)
 });
 
 test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
@@ -266,7 +266,7 @@ test("open attempts by zone in a donut's tip: an Alumni still on an Outer projec
   const tip = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1];
   expect(tip).toContain("8% still on it · Alumni, who can still do it · 8");
   expect(tip).toContain("7% account closed · 7");
-  expect(tip).not.toContain("frozen");
+  expect(tip).toContain("0% frozen · 0"); // 0 has its line too
   expect(tip).not.toContain("Left unfinished");
 });
 
@@ -294,4 +294,14 @@ test("a small project's ring says < 5 in the middle, its tip every figure with n
   expect(tip).toMatch(/Cheat: 3 · peer01, peer02, peer03/);
   expect(tip).not.toContain("&lt; 5");
   expect(donutOf(html, "cc1")).toContain("dn-edge"); // all of it the empty track: outlined, not a missing figure
+});
+
+test("every tip reads the same whatever the size: each outcome line, 0 included, the failed attempts and how they passed always (owner, 2026-12-02)", () => {
+  const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 12, passed: 6, failed: 1, lost_blackhole: 0, in_progress: 5,
+    in_progress_alumni: 0, frozen: 0, closed: 0, closed_unmarked: 0, attempts: 10, failed_attempts: 1, first_try: 6, bonus: 2, max: 1, outstanding_3: 1, outstanding: 10,
+    median_days: 74.6, median_mark: 125, reasons: { empty_work: 1 }, who: { failed: ["peer01"], bonus: ["peer02", "peer03"] }, who_reasons: { empty_work: ["peer01"] } }]);
+  const lines = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1].split("\n");
+  for (const l of ["50% passed · 6", "8% failed, never passed · 1 · peer01", "0% ran out of days (black hole) · 0", "42% still on it · 5", "0% frozen · 0", "0% account closed · 0",
+    "# Failed attempts: 1", "· flag Empty work: 1 · peer01", "# How they passed", "Passed on the first try: 6"]) expect(lines).toContain(l);
+  expect(lines.join("\n")).not.toMatch(/[<>] ?5/);
 });

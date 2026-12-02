@@ -236,7 +236,7 @@ function donutTip(pg: Page, name: string, r: Row): string {
   const failing = [...reasons(FLAGGED, "holy.t.flag"), ...reasons(UNFLAGGED, "holy.t.noflag")];
   const passing = [
     has(r.first_try) && f.t("holy.t.first", { n: n(r.first_try) }),
-    some(r.bonus) && f.t("holy.t.bonus", { n: n(r.bonus), m: n(r.max) }),
+    has(r.bonus) && f.t("holy.t.bonus", { n: n(r.bonus), m: n(r.max) }),
     has(r.outstanding_3) && f.t("holy.t.out3", { n: n(r.outstanding_3) }),
     has(r.outstanding) && f.t("holy.t.out", { n: n(r.outstanding) }),
     r.median_days != null && f.t("holy.t.median", { days: f.num(r.median_days, Number.isInteger(r.median_days) ? 0 : 1), mark: r.median_mark != null ? f.num(r.median_mark) : "–" }),
@@ -246,8 +246,8 @@ function donutTip(pg: Page, name: string, r: Row): string {
     ...(r.logins?.length ? [f.t("holy.t.who", { who: r.logins.join(", ") })] : []), "---",
     share("passed", r.passed),
     ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", r.in_progress], ["open_alumni", r.in_progress_alumni], ["frozen", r.frozen], ["closed", r.closed], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
-      .filter(([, v]) => some(v)).map(([k, v]) => share(k, v)),
-    ...(some(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: n(r.failed_attempts) })}`, ...failing] : []),
+      .filter(([, v]) => has(v)).map(([k, v]) => share(k, v)), // every outcome the count has, 0 included: every tip reads the same (owner, 2026-12-02)
+    ...(has(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: n(r.failed_attempts) })}`, ...failing] : []),
     ...(passing.length ? ["---", `# ${f.t("holy.t.how_passed")}`, ...passing] : []),
   ];
   return [name, ...lines].join("\n");

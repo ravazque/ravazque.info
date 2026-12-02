@@ -784,7 +784,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .donut .dn-edge { fill: none; stroke: var(--control); stroke-width: 1.5; } /* nobody tried it: the ring's outline */
 :where(body:not(.site)) .dn-few { stroke: color-mix(in oklab, var(--control) 55%, var(--ground)); } /* 1 to 4 signed up: the ring, figures hidden */
 :where(body:not(.site)) .dn-open { stroke: color-mix(in oklab, var(--slate) 60%, var(--ground)); background: color-mix(in oklab, var(--slate) 60%, var(--ground)); } /* still on it (signed up) */
-:where(body:not(.site)) .dn-none { stroke: transparent; background: var(--seat-empty); } /* the rest (out of days, frozen, closed, closed without a mark): the empty track */
+:where(body:not(.site)) .dn-none { stroke: color-mix(in oklab, var(--slate) 22%, var(--ground)); background: color-mix(in oklab, var(--slate) 22%, var(--ground)); } /* the rest (out of days, frozen, closed, closed without a mark): a pale ring that keeps the figure whole; a project nobody tried has only the outline */
 :where(body:not(.site)) .donut:is(.empty, :has(.dn-few)) text { fill: var(--muted); font-weight: 600; }
 /* the editor's hand on each project: grab to move, the picked one outlined, the square on its edge to size it */
 :where(body:not(.site)) .hge-node { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; min-height: 56px; padding-bottom: 10px; }
