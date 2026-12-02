@@ -6,9 +6,11 @@ import { useRoute, useRouter } from "vue-router";
 import { HttpError, api, fmt, hasPin, loadPins, loadSession, moveWidget, pins, relabelStars, setWidget, settings, state, togglePin, untilQuarter, type Status } from "../state";
 import { VIEW_TTL, viewCache } from "../viewcache";
 import { closePops, dragScroll, hideTip, settle } from "../lib/behave";
-import { esc, initials } from "../lib/h";
+import { esc, initials, keywords, plain } from "../lib/h";
 import { parseCsv } from "../lib/table";
-import { CAMPUS_TABS, PATHS, Page, keptParams, onCampus, pagePeriod, type PageKey, type Section, type View } from "../views/page";
+import { CAMPUS_TABS, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
+import { lightView, nowPage } from "../views/now";
+import { offline } from "../offline";
 import { WIDGETS, profile as profileSections } from "../views/profile";
 import { portfolioCsv, projects, projectsCsv } from "../views/projects";
 import { evaluations } from "../views/evaluations";
@@ -33,27 +35,48 @@ let poll = 0;
 
 // the address, over the period and views this browser kept (keptParams)
 const params = computed(() => keptParams(Object.fromEntries(Object.entries(route.query).map(([k, v]) => [k, String(Array.isArray(v) ? v[0] : v ?? "")])), settings));
-const pg = computed(() => (view.value ? new Page(f.value, view.value, key.value, params.value, !!state.session?.dev) : null));
+// the simple profile (owner, 2026-11-29): your light summary and 42 Madrid's hourly figures, read at sign-in; the
+// whole history only when its button asks. make dev: the owner's "Test: back after an hour" drops the saved report and
+// shows it as at a first sign-in (a real light read).
+const nowData = shallowRef<{ now: any; refreshing: boolean; madrid: any } | null>(null);
+const simple = computed(() => !state.status?.has_report);
+const light = computed(() => lightView(nowData.value?.now));
+const busy = computed(() => ["queued", "running"].includes(state.status?.state || ""));
+// when the page's data was read: the report writes Madrid's time, the light summary an ISO instant
+const generatedAt = (g?: string) => (!g ? "–" : g.includes("T") ? f.value.stamp(Date.parse(g)) : f.value.dayTime(g));
+const pg = computed(() => {
+  const v = simple.value ? light.value : view.value;
+  return v ? new Page(f.value, v, key.value, params.value, !!state.session?.dev) : null;
+});
 
 // the weekly campus count, asked for once a Campus page or the Holy graph is opened
 const campusStats = shallowRef<any>(null);
+// 42 Madrid's four coalitions, live from the bloc (Summary only: the count's other readers never see them)
+const madridCoalitions = shallowRef<any>(null);
 // and the holy graph the owner drew in the editor, if any (none: the one built into the app)
 const holyDrawn = shallowRef<any>(null);
-// your exams beside 42 Madrid's: on Projects, and on Profile while its exams widget is there
-const examsPinned = computed(() => pins.widgets.some((w) => w.page === "projects" && w.id === "exams"));
-watch([key, examsPinned], ([k, pinned]) => {
+// your exams beside 42 Madrid's on Projects; on Profile, last week and the hucha
+watch(key, (k) => {
   const graph = onCampus(k) || k === "holygraph";
-  if (!graph && k !== "projects" && !(k === "home" && pinned)) return;
-  if (!campusStats.value) api<{ stats: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; }).catch(() => {});
+  if (!graph && k !== "projects" && k !== "home") return; // Profile: last week and the hucha beside you
+  if (!campusStats.value) api<{ stats: any; coalitions: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; madridCoalitions.value = r.coalitions; }).catch(() => {});
   if (graph) api<any>("/api/holygraph").then((g) => { holyDrawn.value = g || null; }).catch(() => {});
 }, { immediate: true });
-const sections = computed<Section[]>(() => {
+// a few titles' key words in the accent: [[marked]] in the texts, a span in the page, no mark in tips or the section index
+const sections = computed<Section[]>(() => drawn.value.map((s) => ({ ...s, html: keywords(s.html), nav: plain(s.nav) })));
+const drawn = computed<Section[]>(() => {
   if (!pg.value) return [];
+  if (simple.value && !simpleOk(key.value)) return []; // the light summary draws only its own pages (before the status lands too)
   const pv = pg.value;
-  if (key.value === "home") return profileSections(pv, pins.widgets, campusStats.value);
+  if (key.value === "home") {
+    if (offline) return profileSections(pv, pins.widgets, campusStats.value); // the offline export: a report, no summary
+    const next = nowPage(pv, nowData.value?.now, nowData.value?.madrid, campusStats.value,
+      { now: Date.now(), full: !simple.value, busy: busy.value });
+    return simple.value ? next : [...next, ...profileSections(pv, pins.widgets, campusStats.value)];
+  }
   return key.value === "projects" ? projects(pv, campusStats.value) : key.value === "evaluations" ? evaluations(pv)
     : key.value === "people" ? people(pv) : key.value === "campus" ? campus(pv) : key.value === "coalition" ? coalition(pv)
-    : key.value === "holygraph" ? holyPage(pv, campusStats.value, holyDrawn.value) : key.value === "madrid" ? summaryPage(pv, campusStats.value)
+    : key.value === "holygraph" ? holyPage(pv, campusStats.value, holyDrawn.value) : key.value === "madrid" ? summaryPage(pv, madridCoalitions.value ? { ...(campusStats.value || {}), coalitions: madridCoalitions.value } : campusStats.value)
     : key.value === "exams" ? examsPage(pv, campusStats.value) : key.value === "cc" ? campusProjectsPage(pv, campusStats.value, holyDrawn.value)
     : key.value === "piscine" ? campusPiscinePage(pv, campusStats.value, holyDrawn.value) : [];
 });
@@ -61,22 +84,22 @@ const sections = computed<Section[]>(() => {
 // the section index; on Profile: your card and every widget you keep (in their order: it follows as you add, move or
 // take one away)
 const toc = computed(() => key.value !== "home" ? sections.value.filter((s) => s.nav) : [
-  ...sections.value.filter((s) => s.id === "profile"),
-  ...pins.widgets.flatMap((w) => { const d = WIDGETS.find(([p, i]) => p === w.page && i === w.id); return d ? [{ id: w.id, nav: f.value.t(d[2]) }] : []; })]);
+  ...sections.value.filter((s) => ["next", "you-madrid", "holy-done", "profile"].includes(s.id)),
+  ...(simple.value ? [] : pins.widgets).flatMap((w) => { const d = WIDGETS.find(([p, i]) => p === w.page && i === w.id); return d ? [{ id: w.id, nav: plain(f.value.t(d[2])) }] : []; })]);
 const me = computed(() => state.session?.user);
 
 const title = computed(() => {
   if (onCampus(key.value)) return f.value.t("pages.madrid"); // 42 Madrid: one title, its parts as tabs under it
   if (key.value !== "home") return f.value.t(`pages.${key.value}`);
-  return f.value.t("profile.title");
+  return f.value.t("now.title");
 });
 const tabLabel = (k: PageKey) => f.value.t(k === "madrid" ? "campus.tab_madrid" : `pages.${k}`);
 watch([title, key, () => f.value], () => {
   document.title = `${onCampus(key.value) && key.value !== "madrid" ? `${tabLabel(key.value)} · ` : ""}${title.value} · ${f.value.t("site.name")}`;
 }, { immediate: true });
 
-async function status(kick = false): Promise<Status> {
-  const s = await api<Status>(`/api/me/status${kick ? "?kick=1" : ""}`);
+async function status(): Promise<Status> {
+  const s = await api<Status>("/api/me/status");
   state.status = s;
   return s;
 }
@@ -90,10 +113,11 @@ async function load() {
     let s = await status();
     if (s.state === "refused") return router.replace(`/refused?reason=${encodeURIComponent(s.message || "campus")}`);
     if (!s.consent) { screen.value = "consent"; return; }
-    if (!s.has_report && ["none", "done"].includes(s.state)) s = await status(true); // nothing kept on the server: the first extraction
-    if (!s.has_report) {
-      screen.value = "boot";
-      if (s.state !== "failed") poll = window.setTimeout(load, 2000);
+    fetchNow();
+    if (simple.value) { // the simple profile: drawn at once, your summary fills it as it lands
+      if (!simpleOk(key.value)) return router.replace(PATHS.home);
+      screen.value = "page";
+      if (busy.value) poll = window.setTimeout(watchSync, 2000);
       return;
     }
     await fetchView();
@@ -103,6 +127,23 @@ async function load() {
     if (e instanceof HttpError && e.status === 401) { state.session = null; return router.replace("/"); }
     throw e;
   }
+}
+
+/** Your light summary: asked again every few seconds while the server reads it (a failed read: once a minute). */
+let nowPoll = 0;
+async function fetchNow() {
+  clearTimeout(nowPoll);
+  if (offline) return;
+  const r = await api<{ now: any; refreshing: boolean; madrid: any }>("/api/me/now").catch(() => null);
+  if (r) nowData.value = r;
+  if (!r || r.refreshing || !r.now) nowPoll = window.setTimeout(fetchNow, r?.refreshing ? 2500 : 60_000);
+}
+
+/** The whole history, asked for from the simple profile: its progress shows in the band, the pages appear when it ends. */
+async function startFull() {
+  const s = await api<Status>("/api/me/refresh", { method: "POST" }).catch((e) => e?.body);
+  if (s?.state) state.status = { ...state.status!, ...s };
+  if (busy.value) poll = window.setTimeout(watchSync, 2000);
 }
 
 /** The period's view: kept in this tab for the hour (another page draws at once, no skeleton), asked again when `fresh`
@@ -165,7 +206,7 @@ function followCoalitions() {
 
 watch([key, () => params.value.period], () => { if (screen.value === "page") fetchView(); else load(); });
 load();
-onBeforeUnmount(() => { clearTimeout(poll); clearTimeout(live); });
+onBeforeUnmount(() => { clearTimeout(poll); clearTimeout(live); clearTimeout(nowPoll); });
 
 // the field being typed in survives the re-render its own input caused; a link's anchor is reached once drawn
 let typingIn: { form: string; name: string; start: number | null; end: number | null } | null = null;
@@ -467,6 +508,7 @@ function zoomClosed() {
 
 function onClick(ev: MouseEvent) {
   const el = ev.target as Element;
+  if (el.closest?.("[data-full]")) { startFull(); return; }
   const star = el.closest?.("[data-pin]") as HTMLElement | null;
   if (star) {
     const [page, id] = star.dataset.pin!.split(":");
@@ -685,7 +727,7 @@ const shownPeriod = computed(() => key.value === "coalition"
 </script>
 
 <template>
-  <AppHeader :page="key" :period="shownPeriod" :periods="periods" @refreshed="watchSync" />
+  <AppHeader :page="key" :period="shownPeriod" :periods="periods" :simple="simple" @refreshed="watchSync" />
   <main v-if="screen === 'page'" id="main" ref="main" :data-page="`web-${key}`" :class="{ 'holy-full': key === 'holygraph' }" @click="onClick" @input="onInput" @change="onInput" @submit.prevent
     @keydown="onKey" @dragstart="onDragStart" @dragover="onDragOver" @drop="onDrop" @dragend="onDragEnd">
     <h1 v-if="key === 'holygraph'" class="visually-hidden">{{ title }}</h1>
@@ -706,7 +748,7 @@ const shownPeriod = computed(() => key.value === "coalition"
       <SiteCredit />
       <nav class="foot-links"><RouterLink to="/about">{{ f.t("site.about") }}</RouterLink><RouterLink to="/privacy">{{ f.t("site.privacy") }}</RouterLink>
         <a v-if="state.session?.issues_url" :href="state.session.issues_url" rel="noopener" target="_blank">{{ f.t("site.issues") }}</a></nav>
-      <p class="foot-note">{{ f.t(view?.light && !view?.seat_days ? "footer.light" : "footer.full", { when: f.dayTime(view?.report.generated) }) }}</p>
+      <p class="foot-note">{{ f.t(pg?.v.light && !pg?.v.seat_days ? "footer.light" : "footer.full", { when: generatedAt(pg?.v.report.generated) }) }}</p>
     </footer>
   </main>
   <main v-else-if="screen === 'consent'" id="main" class="solo">

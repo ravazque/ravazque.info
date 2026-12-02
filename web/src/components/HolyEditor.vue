@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// make dev only, for the owner (the router holds this page in Vite's dev server alone; its texts live here, as DevLive's):
+// make dev only, for the owner (the router holds this page in Vite's dev server alone; its texts live here, as DevPanel's):
 // the holy graph's structure (both tracks' milestones, the Outer Core's branches), its drawing's numbers, and each project
 // by hand in the real drawing beside it (drag to move, the edge's square to size, a shape). Save keeps it on this server (the Holy graph page draws it at once); Download gives the file Server
 // stats imports in production; Built-in goes back to tools/holygraph/build.py's.

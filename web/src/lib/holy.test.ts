@@ -105,3 +105,9 @@ test("the owner's lines: a structural one taken away, one from a project to the 
   expect(seg(svg, "l3")).toBeNull();
   expect(svg).toMatch(/data-link="l1"[^>]*|data-from="cc1"[^>]*data-link="l1"/);
 });
+
+test("the milestone rings carry no number (owner, 2026-12-01)", () => {
+  const svg = cursusGraph(G, "c", look(), "C");
+  expect(svg).toContain('class="hg-ring');
+  expect(svg).not.toContain('class="hg-ml"');
+});

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Asked before acting: "Delete my data" and the owner's publish to the public site. A page of its own: what happens, what
-// goes and what stays (or never leaves), and two clear buttons. In make dev the owner sees it with ?preview=1 (DevLive):
+// goes and what stays (or never leaves), and two clear buttons. In make dev the owner sees it with ?preview=1 (DevPanel):
 // nothing is deleted or sent.
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";

@@ -2,9 +2,10 @@
 // week, the twelve before it, who is here) and Exams (how each exam of both tracks and of the Piscine goes, and you);
 // Projects and Piscine are holygraph.ts' campus figures. Every figure under 5 people says so; every tip says how it counts.
 import { esc, tipAttr } from "../lib/h";
-import { vbars, legend, S1, GOOD, BAD } from "../lib/charts";
+import { vbars, legend, S2, S2_SOFT, GOOD, BAD } from "../lib/charts";
 import { table, type Col } from "../lib/table";
 import { cohortsSection } from "./holygraph";
+import { standingsList } from "./coalition";
 import { type Page, type Section, cols, block, info, section } from "./page";
 
 type Count = number | null | undefined;
@@ -22,7 +23,10 @@ const when = (pg: Page, S: any) => `<p class="note">${esc(pg.f.t("campus.when", 
 /** Campus · Summary: last week in six figures, the twelve weeks before it, then who is here by start year. */
 export function summaryPage(pg: Page, S: any): Section[] {
   const f = pg.f;
-  if (!S?.generated_at) return none(pg, "week");
+  // the four coalitions, live (owner, 2026-12-01: moved here from your Coalition page), with or without a count
+  const coal: Section | null = S?.coalitions?.length ? { id: "coalitions", nav: f.t("standing.coalitions"),
+    html: section("coalitions", f.t("standing.coalitions"), cols(block("coalitions", standingsList(pg, S.coalitions)))) } : null;
+  if (!S?.generated_at) return [...none(pg, "week"), ...(coal ? [coal] : [])];
   const n = (v: Count) => (v === null ? f.t("holy.under5") : f.num(num(v)));
   const out: Section[] = [];
   const W = S.week;
@@ -49,7 +53,7 @@ export function summaryPage(pg: Page, S: any): Section[] {
     const labels = weeks.map((w) => f.day(w.from).replace(/ \d{4}$/, ""));
     const v = (k: string) => weeks.map((w) => num(w[k]));
     const tip = (w: any, lines: string[]) => [f.t("campus.t_week", { from: f.day(w.from) }), ...lines].join("\n");
-    const evals = vbars(f, labels, [[f.t("campus.w_evals"), v("evaluations"), S1]], { label: f.t("campus.trend_evals"), four: true,
+    const evals = vbars(f, labels, [[f.t("campus.w_evals"), v("evaluations"), S2]], { label: f.t("campus.trend_evals"), four: true,
       tips: weeks.map((w) => tip(w, [f.t("campus.t_evals_week", { n: n(w.evaluations) })])), emptyText: f.t("campus.none") });
     const projects = vbars(f, labels, [[f.t("campus.w_passed"), v("passed"), GOOD], [f.t("campus.w_failed"), v("failed"), BAD]], { label: f.t("campus.trend_projects"), four: true,
       tips: weeks.map((w) => tip(w, [f.t("campus.t_passed", { n: n(w.passed) }), f.t("campus.t_failed", { n: n(w.failed) })])), colTips: true, emptyText: f.t("campus.none") });
@@ -58,6 +62,9 @@ export function summaryPage(pg: Page, S: any): Section[] {
       `<div class="block" data-panel="trend-projects"><div class="block-head"><h3>${esc(f.t("campus.trend_projects"))} ${info(f.t("campus.trend_projects_note"))}</h3>`
         + `${legend([[f.t("campus.w_passed"), GOOD], [f.t("campus.w_failed"), BAD]])}</div>${projects}</div>`)) });
   }
+  const pool = poolSection(pg, S.pool);
+  if (pool) out.push(pool);
+  if (coal) out.push(coal);
   const p = S.people;
   if (p) out.push({ id: "people", nav: f.t("campus.people"), html: section("people", f.t("campus.people"),
     `<p class="hg-lead">${esc(f.t("holy.people_line", { total: n(p.total), active: n(p.by_state?.active), bh: n(p.by_state?.blackholed), tr: n(p.by_state?.transcender), al: n(p.by_state?.alumni) }))}</p>`
@@ -65,6 +72,48 @@ export function summaryPage(pg: Page, S: any): Section[] {
   const cohorts = cohortsSection(pg, S);
   if (cohorts) out.push(cohorts);
   return out;
+}
+
+/** The 42cursus' evaluation points pool (core.PoolSummary, read after Monday's count): how full it is by inference, when it
+ * fills, last week day by day, the 26 weeks before and the last sales. 42 shows none of it: every figure is an estimate. */
+function poolSection(pg: Page, P: any): Section | null {
+  if (!P?.state) return null;
+  const f = pg.f, C = P.capacity, pts = (v: number) => f.num(Math.round(v));
+  const lines: string[] = [];
+  let meter = "";
+  if (P.state === "sale") lines.push(f.t("pool.sale", { start: f.day(P.sale.start), full: f.day(P.sale.full), refunded: pts(P.sale.refunded) }));
+  const end = P.state === "sale" && P.sale.eta_end;
+  if (end) lines.push(f.t("pool.sale_end", { end: f.day(end.end), early: f.day(end.early), late: f.day(end.late), drain: pts(P.sale.drain.median), low: pts(P.sale.drain.low), high: pts(P.sale.drain.high) }));
+  else if (!C || P.net == null) lines.push(f.t("pool.no_capacity"));
+  else {
+    lines.push(f.t("pool.filling", { share: f.pct(P.net, C.median), net: pts(P.net), cap: pts(C.median), since: f.day(P.since) }));
+    lines.push(!P.eta ? f.t("pool.no_eta") : P.net >= C.median ? f.t("pool.eta_now")
+      : f.t("pool.eta", { rate: f.num(P.rate, 1), full: f.day(P.eta.full), early: f.day(P.eta.early), late: f.day(P.eta.late) }));
+    const label = f.t("pool.meter", { net: pts(P.net), cap: pts(C.median) });
+    meter = `<span class="meter" role="img" aria-label="${esc(label)}"${tipAttr(label)}><i style="width:${Math.min(100, (100 * Math.max(0, P.net)) / C.median).toFixed(1)}%"></i></span>`;
+  }
+  const head = `<p class="hg-lead">${esc(lines[0])}</p>${meter}${lines[1] ? `<p class="note">${esc(lines[1])}</p>` : ""}<p class="note">${esc(f.t("pool.how"))}</p>`;
+  const week = table(f, [
+    { k: "day", t: f.t("pool.c_day"), nw: true, f: (d: any) => esc(f.day(d.day)) },
+    { k: "donated", t: f.t("pool.given"), num: true, f: (d: any) => esc(pts(d.donated)) },
+    { k: "refunded", t: f.t("pool.refunded"), num: true, f: (d: any) => esc(pts(d.refunded)) },
+    { k: "sale", t: f.t("pool.on_sale"), f: (d: any) => (d.sale ? esc(f.t("pool.on_sale")) : "–") },
+  ], P.week || [], { label: f.t("pool.week") });
+  const weeks: any[] = P.weeks || [];
+  const chart = vbars(f, weeks.map((w) => f.day(w.from).replace(/ \d{4}$/, "")), [[f.t("pool.given"), weeks.map((w) => w.donated), S2], [f.t("pool.refunded"), weeks.map((w) => w.refunded), S2_SOFT]],
+    { label: f.t("pool.weeks"), fmt: pts, colTips: true, tips: weeks.map((w) => [f.t("campus.t_week", { from: f.day(w.from) }), `${f.t("pool.given")}: ${pts(w.donated)}`, `${f.t("pool.refunded")}: ${pts(w.refunded)}`].join("\n")), emptyText: f.t("campus.none") });
+  const sales = table(f, [
+    { k: "start", t: f.t("pool.c_start"), nw: true, f: (r: any) => esc(f.day(r.start)) },
+    { k: "end", t: f.t("pool.c_end"), nw: true, f: (r: any) => esc(f.day(r.end)) },
+    { k: "full", t: f.t("pool.c_full"), nw: true, f: (r: any) => esc(f.day(r.full)) },
+    { k: "filled", t: f.t("pool.c_filled"), num: true, f: (r: any) => esc(r.filled == null ? "–" : pts(r.filled)) },
+    { k: "refunded", t: f.t("pool.c_refunded"), num: true, f: (r: any) => esc(pts(r.refunded)) },
+  ], [...(P.sales || [])].reverse(), { label: f.t("pool.sales") });
+  return { id: "pool", nav: f.t("pool.title"), html: section("pool", f.t("pool.title"), head + cols(
+    block("pool-week", `<div class="table-wrap">${week}</div>`, f.t("pool.week"), f.t("pool.week_note")),
+    `<div class="block" data-panel="pool-weeks"><div class="block-head"><h3>${esc(f.t("pool.weeks"))} ${info(f.t("pool.weeks_note"))}</h3>`
+      + `${legend([[f.t("pool.given"), S2], [f.t("pool.refunded"), S2_SOFT]])}</div>${chart}</div>`)
+    + block("pool-sales", `<div class="table-wrap">${sales}</div>`, f.t("pool.sales"), f.t("pool.sales_note"))) };
 }
 
 type Exam = { slug: string; name: string; registered?: Count; passed?: Count; attempts?: Count; failed_attempts?: Count; first_try?: Count; tries?: Count[]; median_days?: number | null };

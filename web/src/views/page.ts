@@ -18,6 +18,11 @@ export const PAGES = ["home", "projects", "evaluations", "coalition", "people", 
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof PAGES)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");
+/** Before your whole history is read, the band has what the light summary draws, nothing locked or greyed (owner,
+ * 2026-11-29): Profile, the holy graph and 42 Madrid; every page once it is read. */
+export const SIMPLE: readonly PageKey[] = ["home", "holygraph", "madrid"];
+export const bandPages = (simple: boolean): readonly PageKey[] => (simple ? SIMPLE : PAGES);
+export const simpleOk = (k: PageKey) => SIMPLE.includes(k) || onCampus(k);
 /** The period a page is drawn for: Coalition always shows the student one (coalitions begin with the 42cursus); the
  * chosen one stays in the address for the other pages. */
 export const pagePeriod = (key: PageKey, chosen: string) => (key === "coalition" ? "student" : chosen);
@@ -206,6 +211,9 @@ export function myRank(extras: any): string | null {
 }
 
 /** The Common Core track: "python" once the 42Next quest is validated (both tracks share cursus 21), else "c". */
+/** A cursus as the site names it (owner, 2026-12-02): the API's "42cursus" is "Cursus"; the others as 42 names them. */
+export const cursusLabel = (name: string) => (name === "42cursus" ? "Cursus" : name);
+
 export function myTrack(extras: any): "c" | "python" | null {
   if (!(extras?.cursus || []).some((c: any) => c.name === "42cursus")) return null;
   return (extras.quests || []).some((q: any) => q.name === "42Next" && q.validated) ? "python" : "c";

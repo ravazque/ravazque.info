@@ -77,6 +77,14 @@ func (j *Jobs) Cancel(id string) {
 	j.idle.Broadcast()
 }
 
+// Busy: the job is queued or running.
+func (j *Jobs) Busy(id string) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	_, ok := j.pending[id]
+	return ok || j.running == id
+}
+
 func (j *Jobs) Queued() []string {
 	j.mu.Lock()
 	defer j.mu.Unlock()

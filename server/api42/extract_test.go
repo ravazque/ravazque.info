@@ -185,3 +185,30 @@ func TestExtractKeepsThePiscineCoalitionApart(t *testing.T) {
 		t.Fatal("the Piscine's points were added to the 42cursus coalition's")
 	}
 }
+
+// The simple profile's read: ten requests against the stand-in, every list core.Now reads, the access checked first.
+func TestExtractNow(t *testing.T) {
+	d := readJSON(t, "../core/testdata/api/mid.json")
+	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
+	got, err := ExtractNow(context.Background(), c, int(d["user"].(map[string]any)["id"].(float64)), goldenNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"user", "coalitions", "coalitions_users", "projects_users", "coalition_scores", "locations", "ahead_corrector", "ahead_corrected", "correction_points", "quests_users"} {
+		if _, ok := got[k]; !ok {
+			t.Errorf("no %s", k)
+		}
+	}
+	if c.Requests() != 10 {
+		t.Errorf("%d requests, want 10", c.Requests())
+	}
+	if n := core.Now(got, nil, goldenNow); n.Obj("profile").S("login") == "" || len(n.L("projects")) == 0 {
+		t.Errorf("summary without the user: %v", n)
+	}
+	d["user"].(map[string]any)["staff?"] = true
+	c, _ = newTestClient(t, fake42.Handler(d, func(p string) {}))
+	var refused core.AccessRefused
+	if _, err := ExtractNow(context.Background(), c, int(d["user"].(map[string]any)["id"].(float64)), goldenNow); !errorsAs(err, &refused) || c.Requests() != 1 {
+		t.Fatalf("staff: err %v after %d requests", err, c.Requests())
+	}
+}

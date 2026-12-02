@@ -78,3 +78,29 @@ test("your exams beside 42 Madrid's: the share passing the first time and the me
   expect(examMadrid(piscine, { name: "C Piscine Exam 00", attempts: 1, tries: [{ date: "2024-07-05" }] },
     { projects: [], piscine: { projects: [{ slug: "c-piscine-exam-00", registered: 3958, passed: 810, median_mark: 48 }] } })!.text).toBe("20% passed · mark 48");
 });
+
+test("the hucha during a sale: when it should run dry at its pace, from what the last sales paid out", () => {
+  const pool = { state: "sale", sale: { start: "2026-11-22", end: "2026-11-28", full: "2026-11-20", refunded: 496,
+    drain: { median: 800, low: 761, high: 853 }, eta_end: { early: "2026-12-02", end: "2026-12-03", late: "2026-12-04" } },
+    capacity: { median: 750, low: 668, high: 873, cycles: 6 }, week: [], weeks: [], sales: [] };
+  const html = summaryPage(pageOf("madrid"), { ...base, weeks: [], pool }).map((s) => s.html).join("");
+  expect(html).toContain("runs dry around 3 Dec 2026 (between 2 Dec 2026 and 4 Dec 2026)");
+  expect(html).toContain("761 to 853 points (800 as a rule)");
+});
+
+test("42 Madrid's charts are about others: slate, never the accent (owner's colour rule, 2026-12-01)", () => {
+  const weeks = Array.from({ length: 12 }, (_, i) => ({ from: `2026-09-${String(i + 1).padStart(2, "0")}`, evaluations: 100 + i, passed: 20, failed: 5 }));
+  const pool = { state: "filling", net: 400, capacity: { median: 800 }, week: [], weeks: weeks.map((w) => ({ from: w.from, donated: 50, refunded: 10 })), sales: [] };
+  const html = summaryPage(pageOf("madrid"), { ...base, weeks, pool }).map((s) => s.html).join("");
+  expect(html).not.toContain("var(--accent-data)");
+  expect(html).toContain("var(--slate)");
+});
+
+test("42 Madrid shows the four coalitions' standing, live, with or without a weekly count (owner, 2026-12-01)", () => {
+  const coalitions = [{ name: "Marventis", score: 30, color: "#1E88E5", rank: 1 }, { name: "Zefiria", score: 10, color: "#E39F0B", rank: 2 }];
+  const withCount = summaryPage(pageOf("madrid"), { ...base, weeks: [], coalitions });
+  const c = withCount.find((s) => s.id === "coalitions")!;
+  expect(c.html).toContain("Marventis");
+  expect(c.html).not.toContain('class="mine"');
+  expect(summaryPage(pageOf("madrid"), { coalitions }).map((s) => s.id)).toContain("coalitions");
+});

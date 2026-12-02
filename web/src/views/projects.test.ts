@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { achievementSeries, activity, profile, widgetPicker, widgets } from "./profile";
 import { Page } from "./page";
 import { Fmt } from "../fmt";
-import { portfolioCsv, projectFilters, projectView, projects, timelineLanes, tryChip } from "./projects";
+import { failedTime, portfolioCsv, projectFilters, projectView, projects, timelineLanes, tryChip, unknownSkills } from "./projects";
 import { parseCsv } from "../lib/table";
 
 const a = (name: string, description: string, at: string) => ({ name, description, at, tier: "none" });
@@ -261,3 +261,28 @@ test("a passed exam's badge is the passed green, not the Outstanding one", async
   expect(html).not.toMatch(/<span class="badge out">[^<]*Passed/);
 });
 
+
+test("time on projects with a fail: each attempt's days and mark, the total, newest first; open ones up to now (owner, 2026-12-01)", () => {
+  const D = 864e5, now = Date.parse("2026-12-01T12:00:00Z");
+  const at = (n: number, start: string, days: number | null, mark: number | null, validated: boolean | null, status = "finished") =>
+    ({ n, start_ms: Date.parse(start), end_ms: days === null ? null : Date.parse(start) + days * D, days, mark, validated, status });
+  const projects = [
+    { name: "ft_irc", attempts: [at(1, "2026-10-01T10:00:00Z", 12, 42, false), at(2, "2026-10-14T10:00:00Z", 4, 0, false), at(3, "2026-10-20T10:00:00Z", 18, 101, true)] },
+    { name: "libft", attempts: [at(1, "2026-01-01T10:00:00Z", 9, 115, true)] }, // never failed: not listed
+    { name: "Inception", attempts: [at(1, "2026-11-01T10:00:00Z", 5, 60, false), at(2, "2026-11-25T12:00:00Z", null, null, null, "in_progress")] },
+  ];
+  const out = failedTime(projects, now);
+  expect(out.map((p) => p.name)).toEqual(["Inception", "ft_irc"]);
+  expect(out[1]).toEqual({ name: "ft_irc", days: 34, attempts: [{ mark: 42, days: 12, state: "fail" }, { mark: 0, days: 4, state: "fail" }, { mark: 101, days: 18, state: "pass" }] });
+  expect(out[0].attempts[1]).toEqual({ mark: null, days: 6, state: "open" });
+  expect(out[0].days).toBe(11);
+});
+
+test("the Common Core projects whose skills no transcript has given yet, per track, for the Technical domains tip (owner, 2026-12-02)", () => {
+  const { c, python } = unknownSkills();
+  expect(python).not.toContain("Python Module 00"); // from a Python transcript
+  expect(python).not.toContain("Fly-in");
+  expect(c).not.toContain("Libft");
+  expect([...c, ...python].some((n) => /exam/i.test(n))).toBe(false); // exams have no skills
+  expect(new Set(c).size).toBe(c.length);
+});

@@ -31,32 +31,34 @@ type devLogin struct {
 }
 
 type Server struct {
-	S         app.Settings
-	M         *app.Memory
-	Store     *app.Store
-	Sessions  *app.Sessions
-	Jobs      *app.Jobs
-	Lim       *app.Limiter
-	API       *api42.Client
-	Stats     *app.Stats
-	Visitors  *app.Visitors // who signed in, for the owner's Server stats
-	now       func() time.Time
-	mux       *http.ServeMux
-	static    fs.FS
-	uiCSS     string
-	githubAPI string
-	gh        *http.Client
-	publishMu sync.Mutex
-	devLogins map[string]devLogin
-	devOrder  []string
-	devFiles  map[int]string            // the saved reports of make dev, by user id: never extracted from 42
-	devLive   sync.Map                  // ...unless the owner turned theirs live (POST /dev/live): user id → true, until a restart
-	madridOn  atomic.Bool               // a read of Madrid's levels is under way
-	campus    atomic.Pointer[[]byte]    // the campus statistics' last count (campus.go)
-	campusOn  atomic.Bool               // a count is under way
-	holy      atomic.Pointer[[]byte]    // the owner's holy graph from the editor (holygraph.go); nil: the one built in
-	maint     atomic.Pointer[time.Time] // while Monday's count runs: when it should end (the site is closed but to the owner)
-	stop      chan struct{}
+	S          app.Settings
+	M          *app.Memory
+	Store      *app.Store
+	Sessions   *app.Sessions
+	Jobs       *app.Jobs
+	NowJobs    *app.Jobs // the simple profile's light reads, apart from the long extractions
+	Lim        *app.Limiter
+	API        *api42.Client
+	Stats      *app.Stats
+	Visitors   *app.Visitors // who signed in, for the owner's Server stats
+	now        func() time.Time
+	mux        *http.ServeMux
+	static     fs.FS
+	uiCSS      string
+	githubAPI  string
+	gh         *http.Client
+	publishMu  sync.Mutex
+	devLogins  map[string]devLogin
+	devOrder   []string
+	devFiles   map[int]string            // the saved reports of make dev, by user id: never extracted from 42
+	devLive    sync.Map                  // ...unless the owner turned theirs live (POST /dev/live): user id → true, until a restart
+	madridOn   atomic.Bool               // a read of Madrid's levels is under way
+	onCampusOn atomic.Bool               // a count of who is on campus is under way
+	campus     atomic.Pointer[[]byte]    // the campus statistics' last count (campus.go)
+	campusOn   atomic.Bool               // a count is under way
+	holy       atomic.Pointer[[]byte]    // the owner's holy graph from the editor (holygraph.go); nil: the one built in
+	maint      atomic.Pointer[time.Time] // while Monday's count runs: when it should end (the site is closed but to the owner)
+	stop       chan struct{}
 }
 
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; " +
@@ -89,6 +91,7 @@ func New(s app.Settings, static fs.FS, o Options) *Server {
 		srv.API.CDN = o.CDN
 	}
 	srv.Jobs = app.NewJobs(srv.extractJob, 15*time.Minute)
+	srv.NowJobs = app.NewJobs(srv.nowJob, time.Minute)
 	if cfg, err := core.LoadUI(); err == nil {
 		srv.uiCSS = core.CSSFromUI(cfg)
 	}
@@ -113,6 +116,7 @@ func (s *Server) Close() {
 		close(s.stop)
 	}
 	s.Jobs.Stop()
+	s.NowJobs.Stop()
 }
 
 func (s *Server) sweep() {
@@ -194,6 +198,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /api/me/consent", s.user(s.csrf(s.consent)))
 	m.HandleFunc("POST /api/me/publish", s.user(s.csrf(s.publish)))
 	m.HandleFunc("GET /api/me/view", s.user(s.view))
+	m.HandleFunc("GET /api/me/now", s.user(s.nowAPI))
 	m.HandleFunc("GET /api/stats", s.user(s.stats))
 	m.HandleFunc("GET /api/campus-stats", s.user(s.campusStats))
 	m.HandleFunc("POST /api/campus-stats/run", s.user(s.csrf(s.campusRun)))

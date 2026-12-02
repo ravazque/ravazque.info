@@ -99,3 +99,25 @@ test("the Piscine coalition only for whoever had one: the chosen period decides,
   expect(coalitionMode("all", true, "piscine")).toBe("piscine");
   expect(coalitionMode("all", true, "student")).toBe("student");
 });
+
+test("the Coalition page is yours alone: no Madrid standing; All points sits in Coalition points (owner, 2026-12-01)", () => {
+  const pg = new Page(new Fmt("en"), { report: { coalition_points: { awards: [award(1), award(2)], total: 500, count: 2, monthly: [] }, given: [{ id: 3, project: "minishell" }], projects: [], profile: { coalition: { name: "Zefiria" } } },
+    coalitions: [{ name: "Zefiria", score: 9, color: "#E39F0B", mine: true }], all_projects: [], derive: {} } as any, "coalition", {});
+  const sections = coalition(pg);
+  expect(sections.map((s) => s.id)).not.toContain("standing");
+  const points = sections.find((s) => s.id === "coal-points")!.html;
+  expect(points).toContain('data-panel="coal-recent"');
+  expect(points).toContain(allPoints(pg));
+});
+
+test("the Student/Piscine switch shows even with no coalition points to draw (review, 2026-12-02)", () => {
+  const pg = new Page(new Fmt("en"), { period: "all", default_period: "all", report: { piscine_coalition: { name: "Ignisaria" }, given: [], projects: [] }, all_projects: [], derive: {} } as any, "coalition", {});
+  expect(coalition(pg).map((s) => s.html).join("")).toContain("coal=piscine");
+});
+
+test("review: the Piscine coalition's switch points at its own section", () => {
+  const pg = new Page(new Fmt("en"), { period: "all", default_period: "all", report: { piscine_coalition: { name: "Ignisaria" }, given: [], projects: [] }, all_projects: [], derive: {} } as any, "coalition", { coal: "piscine" });
+  const html = coalition(pg)[0].html;
+  expect(html).toContain('#piscine-coalition"');
+  expect(html).not.toContain('#coal-points"');
+});

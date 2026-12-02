@@ -1,11 +1,11 @@
 // Evaluations: what you give back and by milestone, the full log, cancelled evaluations, correction points, feedback,
 // and received and given over time, when and how long.
 import type { Fmt } from "../fmt";
-import { GOOD, BAD, OUTSTANDING, S1, S2, type Series, legend, lines, qline, vbars } from "../lib/charts";
-import { ACCENT, GROUPS, SLATE, groupDot, heat } from "../lib/graphs";
+import { GOOD, BAD, OUTSTANDING, S1, S1_SOFT, type Series, legend, lines, qline, vbars } from "../lib/charts";
+import { ACCENT, GROUPS, groupDot, heat } from "../lib/graphs";
 import { ARROW, avatar, badge, esc, tipAttr } from "../lib/h";
 import { facts, table } from "../lib/table";
-import { KINDS, Page, Section, block, cols, failed, filters, flagBadge, redMark, headBlock, info, kpis, monthsBetween, negativeFlags, noMark, radios, search, section, select, shownLogin, erased, fillTable, projectName } from "./page";
+import { KINDS, Page, Section, block, cursusLabel, cols, failed, filters, flagBadge, redMark, headBlock, info, kpis, monthsBetween, negativeFlags, noMark, radios, search, section, select, shownLogin, erased, fillTable, projectName } from "./page";
 import tracks from "@data/tracks.json";
 
 /** Common Core project slug → its milestone (rank-00…rank-06), C and Python tracks alike. */
@@ -100,7 +100,7 @@ export function evaluations(pg: Page): Section[] {
   const bins: [string, (x: number) => boolean][] = [["0", (x) => x === 0], ["1–49", (x) => x > 0 && x < 50], ["50–79", (x) => x >= 50 && x < 80], ["80–99", (x) => x >= 80 && x < 100],
     ["100", (x) => x === 100], ["101–124", (x) => x > 100 && x < 125], ["125", (x) => x >= 125]];
   const count = (evs: any[]) => bins.map(([, ok]) => evs.filter((e) => e.mark !== null && e.mark !== undefined && ok(e.mark)).length);
-  const roles: [string, string][] = [[f.t("role.received"), S1], [f.t("role.given"), S2]];
+  const roles: [string, string][] = [[f.t("role.received"), S1], [f.t("role.given"), S1_SOFT]];
   const cm = pg.v.derive?.community || { hours: 0, people: 0, correctors: 0 };
 
   // correction statistics live in Contribution
@@ -159,11 +159,11 @@ export function evaluations(pg: Page): Section[] {
       legend([[f.t("flag.ok"), GOOD], [f.t("flag.outstanding"), OUTSTANDING], [f.t("flag.negative"), BAD]]),
       vbars(f, months.map((x: string) => f.monthLabel(x)), flagSeries,
         { label: f.t("received.monthly_title"), stacked: true, colTips: true, fmt: (v) => f.num(v), tips: flagTips, emptyText: f.t("empty.period") })),
-    headBlock("marks", f.t("received.marks_title"), legend(roles), vbars(f, bins.map(([b]) => b), [[f.t("role.received"), count(D.received), S1], [f.t("role.given"), count(D.given), S2]],
+    headBlock("marks", f.t("received.marks_title"), legend(roles), vbars(f, bins.map(([b]) => b), [[f.t("role.received"), count(D.received), S1], [f.t("role.given"), count(D.given), S1_SOFT]],
       { label: f.t("received.marks_title"), lanes: true, fmt: (v) => f.num(v), emptyText: f.t("empty.period") })),
-    headBlock("cum-evals", f.t("received.cum_title"), legend(roles), lines(f, [[f.t("role.received"), W.cum_received, S1], [f.t("role.given"), W.cum_given, S2]],
+    headBlock("cum-evals", f.t("received.cum_title"), legend(roles), lines(f, [[f.t("role.received"), W.cum_received, S1], [f.t("role.given"), W.cum_given, S1_SOFT]],
       { label: f.t("received.cum_title"), emptyText: f.t("empty.period"), to: reportDay })),
-    headBlock("cum-out", f.t("received.cum_out_title"), legend(roles), lines(f, [[f.t("received.out_received"), W.cum_out_received, S1], [f.t("received.out_given"), W.cum_out_given, S2]],
+    headBlock("cum-out", f.t("received.cum_out_title"), legend(roles), lines(f, [[f.t("received.out_received"), W.cum_out_received, S1], [f.t("received.out_given"), W.cum_out_given, S1_SOFT]],
       { label: f.t("received.cum_out_title"), emptyText: f.t("empty.period"), to: reportDay }))),
   { head: `<div class="panel-head"><h2>${esc(f.t("over_time.title"))}</h2>${sw("wide-only")}</div>${sw("under-title")}`, lede: esc(lede) }) });
 
@@ -178,11 +178,11 @@ export function evaluations(pg: Page): Section[] {
     return series.map(([n, v], si) => labels.map((lab, i) => `${lab}\n${n}: ${f.num(v[i] || 0)}` + (lists[si][i].length ? `\n---\n${lists[si][i].join("\n")}` : "")));
   };
   const durLabels = binLabels(W.duration_edges, "m"), leadLabels = binLabels(W.lead_edges, "h");
-  const durSeries: Series[] = [[f.t("role.received"), W.duration_received, S1], [f.t("role.given"), W.duration_given, S2]];
-  const leadSeries: Series[] = [[f.t("role.received"), W.lead_received, S1], [f.t("role.given"), W.lead_given, S2]];
+  const durSeries: Series[] = [[f.t("role.received"), W.duration_received, S1], [f.t("role.given"), W.duration_given, S1_SOFT]];
+  const leadSeries: Series[] = [[f.t("role.received"), W.lead_received, S1], [f.t("role.given"), W.lead_given, S1_SOFT]];
   out.push({ id: "when", nav: f.t("nav.when"), html: section("when", f.t("when.title"), factsHtml + cols(
     block("heat-recv", heat(f, W.heat_received, ACCENT, f.t("unit.evaluations")), f.t("when.heat_recv_title")),
-    block("heat-given", heat(f, W.heat_given, SLATE, f.t("unit.evaluations")), f.t("when.heat_given_title")),
+    block("heat-given", heat(f, W.heat_given, ACCENT, f.t("unit.evaluations")), f.t("when.heat_given_title")),
     `<div class="block" data-panel="duration"><div class="block-head"><h3>${esc(f.t("when.duration_title"))} ${info(f.t("when.duration_note"))}</h3>${legend(roles)}</div>` + vbars(f, durLabels, durSeries,
       { label: f.t("when.duration_title"), barTips: named(durLabels, durSeries, "duration_min", W.duration_edges, 75), fmt: (v) => f.num(v), emptyText: f.t("empty.period") }) + "</div>",
     headBlock("lead", f.t("when.lead_title"), legend(roles), vbars(f, leadLabels, leadSeries,
@@ -232,7 +232,7 @@ export function evaluations(pg: Page): Section[] {
     const items = outside.map((e: any) => {
       const lows = e.role === "received" ? [] : ratings(e, (x) => !autoFeedback(x)).filter(isLow);
       return lows.length ? lows.map(lowItem).join("")
-        : plain(e, esc(f.t(e.role === "received" ? "role.received" : "role.given")) + (e.cursus?.length ? ` · ${esc(e.cursus.join(", "))}` : ""));
+        : plain(e, esc(f.t(e.role === "received" ? "role.received" : "role.given")) + (e.cursus?.length ? ` · ${esc(e.cursus.map(cursusLabel).join(", "))}` : ""));
     }).join("");
     apart = `<details class="apart"><summary>${esc(f.plural(outside.length, "feedback.apart"))}</summary>`
       + `<p class="note">${esc(f.t("feedback.apart_avg", { mine: f.num(avg(allMine, "rating"), 2), theirs: f.num(avg(allTheirs, "rating"), 2) }))}</p><ul class="list">${items}</ul></details>`;

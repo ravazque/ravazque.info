@@ -23,3 +23,13 @@ export const avatar = (p: { name?: string | null; login?: string; image?: string
 export const badge = (text: unknown, kind = "") => `<span class="badge${kind ? " " + kind : ""}">${esc(text)}</span>`;
 
 export const ARROW = '<span class="arr">➜</span>';
+
+// A title's key word, marked [[like this]] in the texts, shows in the accent so the eye finds the section at a glance
+// (from the ui-friendly branch; few and careful, owner 2026-12-02): in the page's text it becomes <span class="kw">; in a
+// tag (a tip, a label) the marks just go.
+const MARK = /\[\[([^\]]+?)\]\]/g;
+export const plain = (s: string) => s.replace(MARK, "$1");
+// The text around a key word stays one piece: in a flex title each loose run would lose the spaces at its edges.
+export const keywords = (html: string) =>
+  html.split(/(<[^>]*>)/).map((part) => (part.startsWith("<") ? plain(part)
+    : part.search(MARK) < 0 ? part : `<span class="kwt">${part.replace(MARK, '<span class="kw">$1</span>')}</span>`)).join("");

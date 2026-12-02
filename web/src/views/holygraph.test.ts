@@ -11,9 +11,9 @@ const nodeOf = (html: string, slug: string) => new RegExp(`class="hg-n[^"]*st-([
 
 test("the graph shown: the Piscine's in the Piscine period, else your track's; the switch picks another", () => {
   expect(holyKind(pageOf([]))).toBe("c");
-  expect(holyKind(pageOf([], {}, {}, "piscine"))).toBe("piscine");
+  expect(holyKind(pageOf([], { cursus: [{ name: "C Piscine" }, { name: "42cursus" }] }, {}, "piscine"))).toBe("piscine");
   expect(holyKind(pageOf([], { quests: [{ name: "42Next", validated: "2025-01-01" }] }))).toBe("python");
-  expect(holyKind(pageOf([], {}, { graph: "python" }))).toBe("python");
+  expect(holyKind(pageOf([], { quests: [{ name: "42Next", validated: "2025-01-01" }] }, { graph: "c" }))).toBe("python"); // only yours
 });
 
 test("each project in its state: yours as the report says, an alternative left aside once you took another, modules in order", () => {
@@ -43,11 +43,21 @@ test("a project's panel tells its mark, attempts with their flags, XP and how th
     "848 signed up · 783 passed", "60% on the first try", "median 82.2 days", "Crash 116 · Norm 6"]) expect(panel).toContain(s);
 });
 
-test("the other track's graph is only to look at: nothing of yours on it, nor in its panels", () => {
-  const html = holyPage(pageOf([done("42cursus-libft", 115, { attempts: [{ n: 1, mark: 115, validated: true }] })], { quests: quests(0) }, { graph: "python" }), null)[0].html;
-  expect(nodeOf(html, "42cursus-libft")).toBe("view");
-  expect(html).toContain("Not your track: only to look at");
-  expect(/<template data-hg-panel="42cursus-libft">(.*?)<\/template>/s.exec(html)![1]).not.toContain("Attempts");
+test("My holy graph offers only yours: the Piscine and your track, never the other track (owner, 2026-12-01)", () => {
+  const cc = { cursus: [{ name: "C Piscine" }, { name: "42cursus" }], quests: quests(0) };
+  expect(holyKind(pageOf([], cc, { graph: "python" }))).toBe("c"); // the other track is not offered: yours instead
+  const html = holyPage(pageOf([done("42cursus-libft", 115)], cc), null)[0].html;
+  const sw = /<div class="seg[^"]*" role="group"[^>]*>(.*?)<\/div>/s.exec(html)![1];
+  expect(sw).toContain("graph=piscine");
+  expect(sw).toContain("graph=c");
+  expect(sw).not.toContain("graph=python");
+  expect(html).not.toContain("Not your track");
+});
+
+test("someone with only the Piscine sees the Piscine alone, with no switch", () => {
+  const pisciner = pageOf([], { cursus: [{ name: "C Piscine" }] });
+  expect(holyKind(pisciner)).toBe("piscine");
+  expect(holyPage(pisciner, null)[0].html).not.toMatch(/class="seg[^"]*" role="group"/);
 });
 
 test("a failed attempt names the negative flag that failed it, or says it had none; a project not open says why", () => {
@@ -104,7 +114,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
   const tip = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1].replace(/&lt;/g, "<");
   const lines = tip.split("\n");
   expect(lines.slice(0, 3)).toEqual(["libasm", "159 signed up, 182 attempts", "---"]);
-  expect(lines.slice(3, 8)).toEqual(["75% passed · 120", "19% failed, never passed · 30", "3% ran out of days (black hole) · 5", "3% still on it · 4", "Left unfinished (alumni, frozen or gone): < 5"]);
+  expect(lines.slice(3, 8)).toEqual(["75% passed · 120", "19% failed, never passed · 30", "3% ran out of days (black hole) · 5", "3% still on it · 4", "Left unfinished: < 5"]);
   const rules = lines.map((l, i) => (l === "---" ? i : -1)).filter((i) => i > 0);
   expect(rules.length).toBe(3);
   expect(lines[rules[1] + 1]).toBe("# Failed attempts: 41");
@@ -115,10 +125,11 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
   expect(tip).not.toContain("without a mark"); // 0: no line
 });
 
-test("a donut's ring: passed with 3 Outstandings in deep green, the other passes in green, failed, out of days, then unfinished", () => {
-  const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 60, outstanding_3: 10, failed: 20, lost_blackhole: 5, abandoned: 6, closed_unmarked: 5 }]);
+test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
+  const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 50, outstanding_3: 10, failed: 20, lost_blackhole: 5, in_progress: 15, frozen: 0, closed: 5, closed_unmarked: 5 }]);
   const ring = donutOf(html, "libasm");
-  expect([...ring.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "out", "pass", "failed", "lost", "gone"]);
+  expect([...ring.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "out", "pass", "failed", "open", "none"]);
+  expect(ring).toContain(">50%</text>"); // gomoku's case: the ring no longer looks whole green at 50 %
 });
 
 test("the Outer Core's groups: the owner's from the editor, the rest under one heading; without them, branches of two or more and the single ones together", () => {
@@ -135,10 +146,10 @@ test("the Outer Core's groups: the owner's from the editor, the rest under one h
   expect(outerOf([], { branch: "g0" }, g)).not.toContain("<b>scop</b>");
 });
 
-test("enough signed up but every outcome under 5: the grey ring of hidden figures, not the outline of nobody", () => {
+test("a count before exact figures (every outcome hidden): the ring stays a ring, the empty track, not the outline of nobody", () => {
   const html = outerOf([{ slug: "war", name: "war", milestone: "outer-core", registered: 7, passed: null, failed: null, lost_blackhole: null, first_try: null }]);
   const war = donutOf(html, "war");
-  expect(war).toContain('class="dn-few"');
+  expect(war).toContain('class="dn-none"');
   expect(war).not.toContain("donut empty");
   expect(war).toContain("7 signed up");
 });
@@ -181,7 +192,7 @@ test("a project 1 to 4 people signed up for names them in its donut's tip and it
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: null, logins: ["peer01", "peer02"] },
     { slug: "libasm", name: "libasm", milestone: "outer-core", registered: 40, passed: 20, first_try: 10, failed: 5, in_progress: 8, abandoned: 7, closed_unmarked: 6 }]);
   expect(donutOf(html, "B")).toMatch(/data-tip="B\n[^"]*\nWho did it: peer01, peer02"/);
-  expect(donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1]).toContain("18% left unfinished (alumni, frozen or gone) · 7");
+  expect(donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1]).toContain("18% left unfinished · 7");
   expect(donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1]).toContain("15% closed without a mark · 6");
   const graph = holyPage(pageOf([], { quests: quests(0) }), statsWith([{ slug: "b", name: "B", milestone: "outer-core", registered: null, logins: ["peer01", "peer02"] }]))[0].html;
   expect(/<template data-hg-panel="b">(.*?)<\/template>/s.exec(graph)![1]).toContain("Who did it: peer01, peer02");
@@ -199,20 +210,74 @@ test("42 Madrid · 42cursus switches between the two tracks only, the graph itse
 });
 
 test("the Holy graph page is the graph alone: no section title, the switch and key over it", () => {
-  const [graph, ...rest] = holyPage(pageOf([done("42cursus-libft", 115)], { quests: quests(0) }), statsWith([]));
+  const [graph, ...rest] = holyPage(pageOf([done("42cursus-libft", 115)], { cursus: [{ name: "C Piscine" }, { name: "42cursus" }], quests: quests(0) }), statsWith([]));
   expect(rest).toEqual([]);
   expect(graph.html).toMatch(/^<section id="graph" class="hg-full" aria-label="[^"]+"><div class="hg-bar"><div class="seg"/);
   expect(graph.html).not.toContain("<h2>");
 });
 
 
-test("a project 1 to 4 people did (policy v8): its slices and its whole tip with who did it, \"< 5\" in the middle", () => {
+test("a project 1 to 4 people did (policy v8): its slices and its whole tip with who did it, its share in the middle", () => {
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 2, passed: 1, failed: 1, first_try: 1, attempts: 3, failed_attempts: 2,
     logins: ["peer01", "peer02"], reasons: { norme: 2 } }]);
   const b = donutOf(html, "B");
-  expect(b).toContain(">&lt; 5</text>");
+  expect(b).toContain(">50%</text>");
   expect([...b.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "pass", "failed"]);
   const lines = b.match(/data-tip="([^"]*)"/)![1].split("\n");
   expect(lines.slice(0, 4)).toEqual(["B", "2 signed up, 3 attempts", "Who did it: peer01, peer02", "---"]);
   for (const s of ["50% passed · 1", "50% failed, never passed · 1", "· flag Norm: 2", "Passed on the first try: 1"]) expect(lines).toContain(s);
+});
+
+test("by start year adds who is still here months after starting, cohort by cohort, and their average level (owner, 2026-12-01)", () => {
+  const ret = (a: any, b: any, c: any, d: any) => ({ 3: a, 6: b, 12: c, 18: d });
+  const stats = { ...statsWith([]), cohorts: [
+    { cohort: "2024-09", people: 100, active: 30, transcender: 10, alumni: 0, inactive: 5, blackholed: 55, retention: ret(1, 0.9, 0.5, 0.45), level_avg: 8 },
+    { cohort: "2026-10", people: 60, active: 60, retention: ret(null, null, null, null), level_avg: 2 },
+    { cohort: "2025-12", people: null, retention: ret(null, null, null, null), level_avg: null }] }; // under 5: no row
+  const html = sectionOf(stats, "cohorts");
+  expect(html).toContain('class="ret"');
+  const row = html.split("<tr").find((r) => r.includes(">Sep 2024<"))!;
+  expect(row).toMatch(/>100%<.*>90%<.*>50%<.*>45%<.*>100</s);
+  expect(html.split("<tr").find((r) => r.includes(">Oct 2026<"))).toContain('class="ret-none"');
+  expect(html).toContain("4.4"); // (8·40 + 2·60) / 100 of who is still here
+  expect(html).not.toContain(">Dec 2025<");
+  expect(sectionOf({ ...statsWith([]), cohorts: [{ cohort: "2024-09", active: 30, blackholed: 55 }] }, "cohorts")).not.toContain('class="ret"'); // a count from before
+});
+
+test("42 Madrid · 42cursus switches to either track whatever yours is (review: holyKind refused the other one)", () => {
+  const pg = pageOf([], { cursus: [{ name: "C Piscine" }, { name: "42cursus" }], quests: quests(0) }, { graph: "python" }, "student", "cc");
+  const html = campusProjectsPage(pg, statsWith([])).map((s) => s.html).join("");
+  expect(html).toMatch(/aria-pressed="true">[^<]*Python/);
+});
+
+test("your graphs come from every course you followed, not the period shown (review: a period lists only its own)", () => {
+  const view = (period: string, cursus: any[], all: any[]) => new Page(new Fmt("en"), { period, periods: ["all", "piscine", "student"],
+    report: { extras: { cursus, quests: quests(0) }, projects: [] }, all_projects: [], all_cursus: all } as any, "holygraph", {});
+  const noPiscine = [{ name: "42cursus" }];
+  expect(holyPage(view("student", noPiscine, noPiscine), null)[0].html).not.toMatch(/class="seg[^"]*" role="group"/); // no Piscine offered
+  const both = [{ name: "C Piscine" }, { name: "42cursus" }];
+  const sw = /<div class="seg[^"]*" role="group"[^>]*>(.*?)<\/div>/s.exec(holyPage(view("piscine", [{ name: "C Piscine" }], both), null)[0].html)?.[1] || "";
+  expect(sw).toContain("graph=c"); // in the Piscine period your track is still offered
+});
+
+test("open attempts by zone in a donut's tip: an Alumni still on an Outer project, closed accounts, and frozen on the Common Core (owner, 2026-12-02)", () => {
+  const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 60, failed: 10, lost_blackhole: 5, in_progress: 10,
+    in_progress_alumni: 8, frozen: 0, closed: 7, closed_unmarked: 0 }]);
+  const tip = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1];
+  expect(tip).toContain("8% still on it · Alumni, who can still do it · 8");
+  expect(tip).toContain("7% account closed · 7");
+  expect(tip).not.toContain("frozen");
+  expect(tip).not.toContain("Left unfinished");
+});
+
+test("a bigger project names an outcome of 1 to 4 people, and its ring shows who is still on it (owner, 2026-12-02: tokenizer)", () => {
+  const html = outerOf([{ slug: "tokenizer", name: "tokenizer", milestone: "outer-core", registered: 10, passed: null, failed: 0, lost_blackhole: 0, in_progress: 8,
+    in_progress_alumni: null, frozen: 0, closed: 0, closed_unmarked: 0, who: { passed: ["peer09", "peer10"], in_progress_alumni: ["peer11"] } }]);
+  const donut = donutOf(html, "Tokenizer");
+  expect(donut).toContain("dn-open");
+  const tip = donut.match(/data-tip="([^"]*)"/)![1].replace(/&lt;/g, "<");
+  expect(tip).toContain("20% passed · 2 · peer09, peer10"); // a hidden figure its names tell (a count made before exact figures)
+  expect(tip).toContain("10% still on it · Alumni, who can still do it · 1 · peer11");
+  expect(tip).toContain("80% still on it · 8");
+  expect(tip).not.toContain("< 5");
 });

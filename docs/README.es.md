@@ -19,23 +19,21 @@ publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en 
 Siete páginas en la barra, y tu holy graph en una página propia. Cada elección (periodo, filtros, vistas) queda en la
 dirección, así que cualquier vista se puede guardar o compartir.
 
-- **Perfil**, la página de inicio. Tu ficha (foto, nombre y login, el título que elegiste en la intra, coalición,
-  milestone, curso de C o de Python, grado, grupos como mentor) con cuatro cifras, cada una con su línea: tu nivel y tu
-  posición entre los estudiantes, OuterCore, congelados y alumni de Madrid (se vuelve a leer cada hora), tu puesto en tu
-  kickoff, tu wallet y tus puntos de corrección ganados y gastados. Después tres módulos de resumen (proyectos,
-  evaluaciones y horas), tu recorrido en una línea de tiempo (piscina, 42cursus, cambios de campus, Transcender, alumni,
-  hoy y la fecha estimada de alumni) y las secciones de las otras páginas que guardes como widgets: para empezar,
-  Avance (plegado a sus cifras), Contribución, Ritmo, el bonus de horas, el registro de evaluaciones, las evaluaciones
-  canceladas, el feedback y dónde ocurren las evaluaciones. Añade más desde el selector del final (Actividad entre
-  ellas: logros, eventos, títulos y quests junto a tus campus), quítalos, cambia su tamaño, arrástralos a su sitio y
-  pliega a sus cifras los que las tienen sobre sus gráficas; se guarda en tu navegador. **Tu holy graph** se abre desde
-  la ficha.
-- **Tu holy graph** (desde Perfil): el Common Core de C o de Python y el Outer Core como los dibuja la intra, en toda la
+- **Perfil**, la página de inicio. Al entrar solo se lee un resumen ligero (unas diez peticiones): arriba, la hucha de
+  puntos de evaluación de 42 Madrid dibujada como una hucha que se llena (y revienta en rebajas) y tu bonus de horas como
+  un anillo; después, un horario de lo que viene para ti y para 42 Madrid; *Tú y 42 Madrid*, cada cifra tuya junto a la
+  semana pasada del campus; tus milestones y los proyectos que validaste. Todo tu historial (unas 120 peticiones) solo
+  se lee desde su botón; entonces llegan la ficha (foto, nombre, título, coalición, milestone, curso de C o de Python,
+  grado, grupos), sus cuatro cifras (tu nivel y tu posición entre los estudiantes de Madrid, tu puesto en tu kickoff,
+  wallet, puntos de corrección), tres módulos de resumen, tu recorrido en una línea de tiempo y los widgets que añadas
+  desde el selector del final (ninguno para empezar): añádelos, quítalos, cambia su tamaño, arrástralos y pliégalos; se
+  guarda en tu navegador. **Mi holy graph** se abre desde Perfil.
+- **Mi holy graph** (desde Perfil): el Common Core de C o de Python y el Outer Core como los dibuja la intra, en toda la
   ventana, para arrastrar y hacer zoom: cada proyecto en su estado (aprobado en el azul de la intra, con un anillo si
   pasa de 100, en curso, suspendido, disponible, aún no disponible u otra opción elegida) y un panel por proyecto con tu
-  nota, cada intento y la flag negativa que lo suspendió, la XP y cómo le fue al campus. El selector muestra el grafo de
-  la Piscina o el del otro curso, solo para mirar.
-- **Proyectos**: tu avance (tiempo en el 42cursus, XP por mes, tu promo por nivel), skills, cada proyecto e intento
+  nota, cada intento y la flag negativa que lo suspendió, la XP y cómo le fue al campus. El selector muestra solo tus grafos:
+  el de la Piscina, si la hiciste, y el de tu curso.
+- **Proyectos**: tu avance (tiempo en el Cursus, XP por mes, tu promo por nivel), skills, cada proyecto e intento
   en un solo registro con su milestone (0 = Libft … 6, para el Common Core de C y el de Python; un proyecto hecho en los
   dos cursos dice cuál es cuál) y filtros por estado y milestone, los proyectos de otros cursus (Discovery, Reload…)
   aparte, exportación a CSV, exámenes, dominios técnicos (cada skill por su nivel en la escala del radar de skills, o
@@ -43,11 +41,15 @@ dirección, así que cualquier vista se puede guardar o compartir.
   previsualizar o descargar) y tus reintentos y proyectos validados a lo largo del tiempo.
 - **42 Madrid**: una página con cuatro pestañas, 42 Madrid según un recuento semanal. *Resumen*: la semana pasada
   en seis cifras (evaluaciones y por estudiante, proyectos aprobados y suspendidos, exámenes, Outstandings y flags
-  negativos, black holes), las doce semanas anteriores, quién hay y dónde está hoy cada año de inicio. *Exámenes*: cada
+  negativos, black holes), las doce semanas anteriores, la hucha de puntos de evaluación (cuánto está llena, cuándo se llena, sus rebajas: una
+  estimación), la clasificación de las cuatro coaliciones (en vivo, cada 15 minutos), quién hay y cada año de inicio:
+  dónde está hoy, cuántos seguían 3, 6, 12 y 18 meses después de empezar y el nivel medio de quienes siguen. *Exámenes*: cada
   examen de los tracks de C y Python (inscritos, aprobados, sesiones suspendidas, a la primera, en qué sesión, mediana
   de días y tú) y los de la Piscina (tu página Proyectos también enseña cada examen tuyo junto al de 42 Madrid).
-  *42cursus*: hasta dónde llega cada curso, cada proyecto como un donut (aprobado, aprobado con
-  tres Outstandings, suspendido, sin días, sin acabar; su tooltip da primero los porcentajes, luego los intentos
+  *Cursus*: hasta dónde llega cada curso, cada proyecto como un donut (aprobado, aprobado con
+  tres Outstandings, suspendido, sin días, congelado o cerrado; un intento abierto en el Common Core está en ello,
+  congelado o perdido por el black hole, y en el Outer Core en ello, en ello por un alumni que aún puede hacerlo, cerrado
+  o perdido; su tooltip da primero los porcentajes, luego los intentos
   suspendidos por flag y luego cómo aprobaron), el Outer Core por grupos con buscador, por qué fallan los intentos (las
   flags negativas a un lado de un eje, el resto al otro). *Piscina*: quién entró y cada día, rush y examen. Cada tooltip
   dice cómo se cuenta su cifra. Una cifra que cubre a menos de 5 personas sale como "< 5", pero un proyecto que hicieron
@@ -55,7 +57,7 @@ dirección, así que cualquier vista se puede guardar o compartir.
 - **Evaluaciones**: lo que devuelves (horas, personas, valoración, cuántas acabaron por debajo de 50, Outstanding en
   los dos sentidos, según el milestone de la otra persona), recibidas y hechas a lo largo del tiempo, cuándo ocurren
   (día × hora, duración, con cuánta antelación se reservaron), tu feedback (como estudiante solo
-  cuenta el 42cursus; las piscinas Discovery van aparte; el feedback automático de 42 se nombra como tal y queda fuera
+  cuenta el Cursus; las piscinas Discovery van aparte; el feedback automático de 42 se nombra como tal y queda fuera
   de las medias), los puntos de corrección, las evaluaciones canceladas (las de
   tus proyectos que cancelaste tú, con el proyecto que eran cuando se puede saber; las que canceló tu corrector; las que ibas a
   hacer y cancelaste; las veces que tu corrector no vino), los proyectos que has corregido y el registro completo de
@@ -79,7 +81,7 @@ dirección, así que cualquier vista se puede guardar o compartir.
 
 Cosas que merece la pena probar:
 
-- El **selector de periodo**: todo, solo el 42cursus o solo la piscina.
+- El **selector de periodo**: todo, solo el Cursus o solo la piscina.
 - La **estrella** junto al título de cada sección: las secciones marcadas se reúnen en el menú de la estrella de la barra, a un clic
   (un perfil nuevo empieza con cinco).
 - **Actualizar** tus datos una vez por hora; la extracción va en segundo plano con el progreso en la barra. La copia que
@@ -139,16 +141,20 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
 - *Borrar mis datos* elimina tu informe (memoria y disco), cancela una actualización pendiente y borra lo que guarda
   este navegador.
 - **Estadísticas del campus** (42 Madrid, solo con sesión iniciada): una vez a la semana (lunes, 04:00 de Madrid) el
-  servidor lee los estudiantes del 42cursus y los candidatos de la Piscina de C de 42 Madrid y guarda totales por
+  servidor lee los estudiantes del Cursus y los candidatos de la Piscina de C de 42 Madrid y guarda totales por
   proyecto, promoción, Piscina y semana (la Piscina solo se vuelve a leer cuando termina una, seis semanas después por
   sus admisiones, cuando alguien más pide salir y al menos cada ocho semanas); una cifra de menos de 5 personas sale como "< 5". En un proyecto en el que solo se
   inscribieron de 1 a 4 personas se guardan y muestran sus cifras exactas y sus logins, así que a menudo se puede saber
   cómo le fue a cada una, como ya lo muestra la intra. Mientras cuenta, el sitio se cierra para todos menos el
-  responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera.
+  responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera. Después, con el sitio abierto, lee el historial de puntos
+  de corrección de cada estudiante del Cursus para estimar la hucha, y solo guarda totales por día.
+- **Resumen ligero**: al entrar, y en una visita más de una hora después de la última lectura, se leen unas diez
+  peticiones de tus propios datos para el Perfil, que se guardan dos horas en la memoria del servidor; todo tu historial,
+  solo desde su botón.
 - Quien pide no aparecer sale como "Hidden N", sin nombre, foto ni asiento, en los informes de los demás (`OPTOUT_LOGINS`):
   el número solo distingue a unas personas de otras dentro de ese informe, y su login desaparece también de los nombres
   de equipo y los comentarios.
-- Para tu posición en Madrid, el servidor lee el nivel de todos los estudiantes del 42cursus de Madrid una vez por hora
+- Para tu posición en Madrid, el servidor lee el nivel de todos los estudiantes del Cursus de Madrid una vez por hora
   (solo en las horas en que alguien abre una página) y guarda solo los números, en memoria: ningún login, nombre ni id.
 - Un enlace de login a acerezo.top solo le manda ese login a ese sitio cuando haces clic, sin decirle desde qué página llegas.
 - El servidor corre en Amazon Web Services, en la UE (Estocolmo), y se llega a él a través de Cloudflare.
@@ -278,8 +284,9 @@ aplicación las cuida:
 Una actualización completa son unas 120 peticiones y 40 segundos con tres apps, y cada actualización registra cuántas
 peticiones ha hecho. Cuando queda poco presupuesto en la hora, el trabajo espera a la siguiente. Los niveles de Madrid
 (tu posición en Perfil) cuestan unas 26 peticiones, como mucho una vez por hora, compartidas por todos, y solo en una
-hora en la que alguien abre una página. El recuento semanal del campus son unas 1.800 peticiones del 42cursus, más 2
-para saber si cambió alguna Piscina y, solo entonces, unas 2.700 de la Piscina (hora y media o dos en total), a una petición por segundo por app, dejando 400 por hora para quien
+hora en la que alguien abre una página. El recuento semanal del campus son unas 1.800 peticiones del Cursus, más 2
+para saber si cambió alguna Piscina y, solo entonces, unas 2.700 de la Piscina (medido el 2026-12-02: 4.476 peticiones
+y 1 h 48 min con ambas), y después unas 2.550 de la hucha (una hora, con el sitio abierto), a una petición por segundo por app, dejando 400 por hora para quien
 inicia sesión (60 mientras el sitio está cerrado por él).
 
 ## La página pública y su workflow

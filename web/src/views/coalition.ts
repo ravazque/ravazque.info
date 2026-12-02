@@ -73,7 +73,27 @@ function piscineCoalition(pg: Page, switcher: string): Section[] {
     [f.t("coal.p_rank"), c.rank ? esc(f.t("coal.p_rank_v", { n: f.num(c.rank) })) : "–"],
     [f.t("coal.p_points"), pts.count ? esc(f.num(pts.total)) : esc(f.t("coal.p_none"))]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   return [{ id: "piscine-coalition", nav: f.t("coal.p_title"), html: section("piscine-coalition", f.t("coal.p_title"),
-    `${facts}<p class="note">${esc(f.t("coal.p_note"))}</p>`, { head: switcher.replace(/#standing"/g, '#piscine-coalition"') }) }];
+    `${facts}<p class="note">${esc(f.t("coal.p_note"))}</p>`, { head: switcher.replace(/#coal-points"/g, '#piscine-coalition"') }) }];
+}
+
+/** The coalitions' standing (42 Madrid → Summary since 2026-12-01, from the bloc the server reads every 15 minutes): with
+ * the intra's banners and logos (newer blocs) one strip per coalition, else the bars as before. */
+export function standingsList(pg: Page, C: any[]): string {
+  const f = pg.f;
+  const best = Math.max(1, ...C.map((c: any) => c.score));
+  const img = (u: string) => `/api/me/coalition-image?u=${encodeURIComponent(u)}`;
+  const banners = C.some((c: any) => c.cover);
+  const coal = C.map((c: any) => banners
+    ? `<li class="${c.mine ? "mine" : ""}" style="--coal:${safeColor(c.color)}">`
+      + (c.cover ? `<img class="cover" src="${esc(img(c.cover))}" alt="" loading="lazy" data-fallback>` : "")
+      + `<span class="rank">${esc(c.rank)}</span>`
+      + (c.logo ? `<img class="logo" src="${esc(img(c.logo))}" alt="" data-fallback>` : `<i class="logo" aria-hidden="true"></i>`)
+      + `<span class="name">${esc(c.name)}</span><span class="num">${f.num(c.score)}</span>`
+      + `<span class="track" aria-hidden="true"><b style="width:${((100 * c.score) / best).toFixed(1)}%"></b></span></li>`
+    : `<li class="${c.mine ? "mine" : ""}"><span class="rank">${esc(c.rank)}</span><span class="name"><i style="background:${safeColor(c.color)}"></i>`
+      + `${esc(c.name)}</span><span class="track"><b style="width:${((100 * c.score) / best).toFixed(1)}%;`
+      + `background:${safeColor(c.color)}"></b></span><span class="num">${f.num(c.score)}</span></li>`).join("");
+  return `<ol class="standings${banners ? " banners" : ""}">${coal}</ol>`;
 }
 
 export function coalition(pg: Page): Section[] {
@@ -82,31 +102,10 @@ export function coalition(pg: Page): Section[] {
   const hasPiscine = !!D.piscine_coalition, chosen = pg.params.period || pg.v.default_period || "all";
   const mode = coalitionMode(chosen, hasPiscine, pg.q("coal", "student", ["student", "piscine"]));
   const switcher = hasPiscine && chosen !== "piscine" && chosen !== "student"
-    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), "standing") : "";
+    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), "coal-points") : "";
   if (mode === "piscine") return piscineCoalition(pg, switcher);
 
-  const C = pg.v.coalitions || [];
   const recent = allPoints(pg);
-  if (C.length || recent) {
-    const best = Math.max(1, ...C.map((c: any) => c.score));
-    // with the intra's banners and logos (newer reports): one strip per coalition, else the bars as before
-    const img = (u: string) => `/api/me/coalition-image?u=${encodeURIComponent(u)}`;
-    const banners = C.some((c: any) => c.cover);
-    const coal = C.map((c: any) => banners
-      ? `<li class="${c.mine ? "mine" : ""}" style="--coal:${safeColor(c.color)}">`
-        + (c.cover ? `<img class="cover" src="${esc(img(c.cover))}" alt="" loading="lazy" data-fallback>` : "")
-        + `<span class="rank">${esc(c.rank)}</span>`
-        + (c.logo ? `<img class="logo" src="${esc(img(c.logo))}" alt="" data-fallback>` : `<i class="logo" aria-hidden="true"></i>`)
-        + `<span class="name">${esc(c.name)}</span><span class="num">${f.num(c.score)}</span>`
-        + `<span class="track" aria-hidden="true"><b style="width:${((100 * c.score) / best).toFixed(1)}%"></b></span></li>`
-      : `<li class="${c.mine ? "mine" : ""}"><span class="rank">${esc(c.rank)}</span><span class="name"><i style="background:${safeColor(c.color)}"></i>`
-        + `${esc(c.name)}</span><span class="track"><b style="width:${((100 * c.score) / best).toFixed(1)}%;`
-        + `background:${safeColor(c.color)}"></b></span><span class="num">${f.num(c.score)}</span></li>`).join("");
-    out.push({ id: "standing", nav: f.t("nav.standing"), html: section("standing", f.t("standing.title"), cols(
-      C.length ? block("coalitions", `<ol class="standings${banners ? " banners" : ""}">${coal}</ol>`, f.t("standing.coalitions")) : "",
-      recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
-        + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""), { head: switcher }) });
-  }
 
   // the logtime bonus in detail (inferred rule) and every bonus given so far
   const W = D.logtime_bonus, tiers = dv.logtime_bonus as any[] | null, P = D.coalition_points;
@@ -154,9 +153,14 @@ export function coalition(pg: Page): Section[] {
       // stacked by source, the bars beside are its key; the older two-part chart keeps a key of its own
       ((chart: string) => (bySource ? block("coal-months", chart, f.t("coal.months")) : headBlock("coal-months", f.t("coal.months"), legend(monthSeries.map(([n, , c]) => [n, c])), chart)))(
         vbars(f, months.map((m: any) => f.monthLabel(m.month)), monthSeries,
-          { label: f.t("coal.months"), stacked: true, tight: true, colTips: !!bySource, fmt: (v) => f.num(v), tips: monthTips, every: Math.ceil(months.length / 6) || 1, emptyText: f.t("empty.period") }))),
-    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : "") }) });
+          { label: f.t("coal.months"), stacked: true, tight: true, colTips: !!bySource, fmt: (v) => f.num(v), tips: monthTips, every: Math.ceil(months.length / 6) || 1, emptyText: f.t("empty.period") })),
+      recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
+        + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""),
+    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : ""), ...(switcher ? { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` } : {}) }) });
   }
+  // the Student/Piscine switch rides on Coalition points; with none to draw, on a section of its own (review, 2026-12-02)
+  if (switcher && !out.some((x) => x.id === "coal-points")) out.unshift({ id: "coal-points", nav: f.t("nav.coal"), html: section("coal-points", f.t("coal.title"),
+    `<p class="note">${esc(f.t("empty.period"))}</p>`, { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` }) });
   return out;
 }
 

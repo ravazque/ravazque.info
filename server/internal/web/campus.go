@@ -120,17 +120,10 @@ func piscineDue(h piscineHead, print string, now time.Time, ended func(from, to 
 // Piscine too when full (the owner's count) or piscineDue (Monday's), else the last one stays. It goes at one request per
 // second per app at most, half of what the apps allow, and waits for the next hour while no app has more than
 // campusReserve requests left, so people signing in always go first.
-func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool) error {
-	if !s.campusOn.CompareAndSwap(false, true) {
-		return errCampusBusy
-	}
-	defer s.campusOn.Store(false)
-	started := now()
-	count := core.NewCampusCount(s.S.OptoutLogins, started)
-	var requests atomic.Int64
+// campusGate: the pace and reserve of the campus count and the hucha's (see runCampus); stop ends its ticker.
+func (s *Server) campusGate(now func() time.Time, requests *atomic.Int64) (func(context.Context) error, func()) {
 	tick := time.NewTicker(time.Second / time.Duration(max(s.Lim.Apps(), 1)))
-	defer tick.Stop()
-	gate := func(ctx context.Context) error {
+	return func(ctx context.Context) error {
 		reserve := campusReserve
 		if s.maint.Load() != nil { // the site is closed: the count may take nearly the whole hour
 			reserve = 60
@@ -150,7 +143,19 @@ func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool)
 		}
 		requests.Add(1)
 		return nil
+	}, tick.Stop
+}
+
+func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool) error {
+	if !s.campusOn.CompareAndSwap(false, true) {
+		return errCampusBusy
 	}
+	defer s.campusOn.Store(false)
+	started := now()
+	count := core.NewCampusCount(s.S.OptoutLogins, started)
+	var requests atomic.Int64
+	gate, stop := s.campusGate(now, &requests)
+	defer stop()
 	err := api42.Campus(ctx, s.API, count, s.Lim.Apps(), gate)
 	if err != nil {
 		slog.Warn("campus count failed", "requests", requests.Load(), "seconds", int(now().Sub(started).Seconds()), "error", err.Error())
@@ -175,6 +180,14 @@ func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool)
 		p["generated_at"], p["optout"] = started.UTC().Format(time.RFC3339), print
 		res["piscine"] = p
 	}
+	if b := s.campus.Load(); b != nil { // the hucha is read after the count, with the site open: the last one stays till then
+		var last struct {
+			Pool json.RawMessage `json:"pool"`
+		}
+		if json.Unmarshal(*b, &last) == nil && last.Pool != nil {
+			res["pool"] = last.Pool
+		}
+	}
 	took := int(now().Sub(started).Seconds())
 	res["generated_at"], res["requests"], res["seconds"] = started.UTC().Format(time.RFC3339), requests.Load(), took
 	b, err := json.Marshal(res)
@@ -183,6 +196,40 @@ func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool)
 	}
 	s.keepCampus(b)
 	slog.Info("campus count", "requests", requests.Load(), "seconds", took, "piscine", why) // totals only, never anyone
+	return nil
+}
+
+// runPool reads 42 Madrid's 42cursus evaluation points hucha (api42.Pool: everyone's gifts and refunds during sales,
+// ~2,550 requests, about 45 minutes) at the count's pace, after it and with the site open, and keeps its
+// core.PoolSummary in the count as "pool". A failure keeps the last one.
+func (s *Server) runPool(ctx context.Context, now func() time.Time) error {
+	if !s.campusOn.CompareAndSwap(false, true) {
+		return errCampusBusy
+	}
+	defer s.campusOn.Store(false)
+	started := now()
+	count := core.NewPoolCount(s.S.OptoutLogins)
+	var requests atomic.Int64
+	gate, stop := s.campusGate(now, &requests)
+	defer stop()
+	if err := api42.Pool(ctx, s.API, count, s.Lim.Apps(), gate); err != nil {
+		slog.Warn("pool count failed, the last one kept", "requests", requests.Load(), "error", err.Error())
+		return err
+	}
+	pool := count.Result(started)
+	pool["generated_at"], pool["requests"], pool["seconds"] = started.UTC().Format(time.RFC3339), requests.Load(), int(now().Sub(started).Seconds())
+	b := s.campus.Load()
+	var res map[string]any
+	if b == nil || json.Unmarshal(*b, &res) != nil {
+		return errors.New("no campus count to keep the pool in")
+	}
+	res["pool"] = pool
+	out, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	s.keepCampus(out)
+	slog.Info("pool count", "requests", requests.Load(), "state", pool["state"]) // totals only, never anyone
 	return nil
 }
 
@@ -252,6 +299,9 @@ func (s *Server) FollowCampus() {
 			s.endMaintenance()
 			if err == nil || errors.Is(err, errCampusBusy) {
 				gaveUp = false
+				if err == nil {
+					s.runPool(ctx, s.now)
+				}
 				break
 			}
 			if !pause(time.Hour) {
@@ -316,7 +366,12 @@ func (s *Server) campusStats(w http.ResponseWriter, r *http.Request, si signedIn
 	if b := s.campus.Load(); b != nil {
 		stats = *b
 	}
-	writeJSON(w, 200, map[string]any{"running": s.campusOn.Load(), "stats": stats})
+	// the four coalitions' standing, live (FollowCoalitions reads the bloc every 15 minutes): 42 Madrid's, no one marked
+	var coalitions any
+	if bloc := s.API.LastBloc(); len(core.Objs(bloc, "coalitions")) > 0 {
+		coalitions = core.CoalitionStandings(bloc, nil)
+	}
+	writeJSON(w, 200, map[string]any{"running": s.campusOn.Load(), "stats": stats, "coalitions": coalitions})
 }
 
 // campusRun: the owner starts a count now.
@@ -340,7 +395,9 @@ func (s *Server) campusRun(w http.ResponseWriter, r *http.Request, si signedIn) 
 			case <-ctx.Done():
 			}
 		}()
-		s.runCampus(ctx, now, true)
+		if s.runCampus(ctx, now, true) == nil {
+			s.runPool(ctx, now)
+		}
 	}()
 	writeJSON(w, 202, map[string]bool{"running": true})
 }

@@ -27,3 +27,11 @@ test("hours and minutes stick to their number, in every text", () => {
   const texts = (o: any): string[] => (typeof o === "string" ? [o] : Array.isArray(o) ? o.flatMap(texts) : o && typeof o === "object" ? Object.values(o).flatMap(texts) : []);
   for (const dict of [en, es]) expect(texts(dict).filter((t) => /(\d|\})[\s\u00a0](h|m|min)(?!\p{L})/u.test(t))).toEqual([]);
 });
+
+test("the site says Cursus, never 42cursus (owner, 2026-12-02)", async () => {
+  const texts = (o: any): string[] => (typeof o === "string" ? [o] : Array.isArray(o) ? o.flatMap(texts) : o && typeof o === "object" ? Object.values(o).flatMap(texts) : []);
+  for (const dict of [en, es]) expect(texts(dict).filter((t) => /42\s?cursus/i.test(t))).toEqual([]);
+  const { cursusLabel } = await import("./views/page");
+  expect(cursusLabel("42cursus")).toBe("Cursus");
+  expect(cursusLabel("C Piscine")).toBe("C Piscine");
+});

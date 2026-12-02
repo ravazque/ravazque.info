@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -40,6 +41,8 @@ type campusFold struct {
 type campusPerson struct {
 	state, cohort, login, bh string // bh: blackholed_at
 	erased, active           bool   // an erased account's anonymous login; the account still open
+	level                    float64
+	begin                    time.Time // the 42cursus start: retention counts from it
 }
 
 type campusTeam struct {
@@ -131,7 +134,7 @@ func (c *CampusCount) People(batch []any) {
 		if len(cohort) >= 7 {
 			cohort = cohort[:7]
 		}
-		c.people[intOf(u["id"])] = &campusPerson{state, cohort, login, bh, strings.HasPrefix(login, "3b3-"), Bool(u, "active?")}
+		c.people[intOf(u["id"])] = &campusPerson{state, cohort, login, bh, strings.HasPrefix(login, "3b3-"), Bool(u, "active?"), Num(cu, "level"), TS(Str(cu, "begin_at"))}
 	}
 }
 
@@ -199,6 +202,9 @@ func (c *campusFold) Evaluations(batch []any) {
 		c.flags[id] = e
 	}
 }
+
+// retentionMonths: the cohort's months the retention looks at.
+var retentionMonths = []int{3, 6, 12, 18}
 
 // weekStart: the Monday of t's week, 00:00 in Madrid.
 func weekStart(t time.Time) time.Time {
@@ -307,14 +313,16 @@ func campusMedian(xs []float64) any {
 var milestones = []string{"rank-00", "rank-01", "rank-02", "rank-03", "rank-04", "rank-05", "rank-06"}
 
 type projectAcc struct {
-	slug, name, milestone, track                                  string
-	registered, passed, failed, lost, open, gone, attempts, first int
-	unmarked                                                      int
-	bonus, max, outstanding, out3, failedTeams                    int
-	tries                                                         [4]int
-	days, marks                                                   []float64
-	reasons                                                       map[string]int
-	logins                                                        []string
+	slug, name, milestone, track                            string
+	registered, passed, failed, lost, open, attempts, first int
+	openAlumni, frozen, closed                              int // open attempts that are not "on it" (owner, 2026-12-02)
+	unmarked                                                int
+	bonus, max, outstanding, out3, failedTeams              int
+	tries                                                   [4]int
+	days, marks                                             []float64
+	reasons                                                 map[string]int
+	logins                                                  []string
+	who                                                     map[string][]string // an outcome's logins, by its count's key
 }
 
 // Result is the count's anonymous totals.
@@ -358,7 +366,7 @@ func (c *CampusCount) Result() map[string]any {
 			} else if !ok {
 				ms, track = "outer-core", "outer"
 			}
-			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}}
+			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}, who: map[string][]string{}}
 			projects[a.slug] = p
 		}
 		names[a.slug] = a.name
@@ -367,9 +375,16 @@ func (c *CampusCount) Result() map[string]any {
 			p.logins = append(p.logins, who.login)
 		}
 		p.attempts += len(a.teams)
+		// whose outcome this is (policy v10): named only when the outcome covers 1 to 4 people of a bigger project
+		named := func(k string) {
+			if !who.erased {
+				p.who[k] = append(p.who[k], who.login)
+			}
+		}
 		switch {
 		case a.validated:
 			p.passed++
+			named("passed")
 			if i := slices.IndexFunc(a.teams, func(t campusTeam) bool { return t.validated }); i >= 0 {
 				p.tries[min(i, 3)]++
 				if i == 0 {
@@ -398,18 +413,34 @@ func (c *CampusCount) Result() map[string]any {
 			}
 		case !a.open && a.unmarked:
 			p.unmarked++ // closed without a mark: neither passed nor failed
+			named("closed_unmarked")
 		case !a.open:
 			p.failed++
+			named("failed")
 		case who.state == "blackholed":
 			p.lost++
+			named("lost_blackhole")
 			if lostOn[a.slug] == nil {
 				lostOn[a.slug] = map[int]bool{}
 			}
 			lostOn[a.slug][a.uid] = true
-		case who.active && (who.state == "active" || who.state == "transcender"):
-			p.open++ // a student, or a transcender on the Outer Core (their work experience too)
+		case ranks[a.slug] != "": // the Common Core: nobody is an Alumni there, only a freeze stops it
+			if who.active {
+				p.open++
+				named("in_progress")
+			} else {
+				p.frozen++
+				named("frozen")
+			}
+		case !who.active: // the Outer Core has no freeze: an account not active is closed
+			p.closed++
+			named("closed")
+		case who.state == "alumni":
+			p.openAlumni++ // an Alumni can still do it
+			named("in_progress_alumni")
 		default:
-			p.gone++ // left unfinished: alumni, frozen, or the account closed
+			p.open++ // a student, or a transcender on the Outer Core (their work experience too)
+			named("in_progress")
 		}
 		for _, t := range a.teams {
 			p.outstanding += c.flags[t.id].out
@@ -424,6 +455,9 @@ func (c *CampusCount) Result() map[string]any {
 	states := []string{"active", "blackholed", "transcender", "alumni", "inactive"}
 	byState, erased := map[string]int{}, 0
 	cohorts := map[string]map[string]int{}
+	// retention (owner, 2026-12-01): who was not black-holed 3, 6, 12 and 18 months after the cohort's month began; the
+	// level of who is still here (on the Common Core or transcending)
+	kept, levels, newest := map[string]map[int]int{}, map[string][]float64{}, map[string]time.Time{}
 	funnel := map[string]*[8]int{"c": {}, "python": {}} // [0..6] reached, [7] people
 	bhBy := map[string]int{}
 	counted, students := 0, 0
@@ -447,6 +481,21 @@ func (c *CampusCount) Result() map[string]any {
 		}
 		cohorts[who.cohort]["people"]++
 		cohorts[who.cohort][who.state]++
+		if kept[who.cohort] == nil {
+			kept[who.cohort] = map[int]int{}
+		}
+		if who.begin.After(newest[who.cohort]) {
+			newest[who.cohort] = who.begin
+		}
+		for _, m := range retentionMonths {
+			// lost: black-holed within m months of their own start (a Transcender or Alumni may carry a past date: not lost)
+			if who.state != "blackholed" || !TS(who.bh).Before(who.begin.AddDate(0, m, 0)) {
+				kept[who.cohort][m]++
+			}
+		}
+		if who.state == "active" || who.state == "transcender" {
+			levels[who.cohort] = append(levels[who.cohort], who.level)
+		}
 		track := "c"
 		if python[uid] {
 			track = "python"
@@ -479,6 +528,24 @@ func (c *CampusCount) Result() map[string]any {
 		row := map[string]any{"cohort": k, "people": kAnon(cohorts[k]["people"])}
 		for _, s := range states {
 			row[s] = kAnon(cohorts[k][s])
+		}
+		n, last := cohorts[k]["people"], newest[k] // a cell waits until the cohort's last member is that old
+		ret := map[string]any{}
+		for _, m := range retentionMonths {
+			ret[strconv.Itoa(m)] = nil // too young, or under 5
+			// a share beside the exact people would give away a count under 5: hidden when 1 to 4 were lost or kept
+			if k2 := kept[k][m]; !last.IsZero() && n >= 5 && !c.now.Before(last.AddDate(0, m, 0)) && kAnon(k2) != nil && kAnon(n-k2) != nil {
+				ret[strconv.Itoa(m)] = pyRound(float64(k2)/float64(n), 3)
+			}
+		}
+		row["retention"] = ret
+		row["level_avg"] = nil
+		if l := levels[k]; len(l) >= 5 {
+			sum := 0.0
+			for _, v := range l {
+				sum += v
+			}
+			row["level_avg"] = pyRound(sum/float64(len(l)), 2)
 		}
 		cohortOut = append(cohortOut, row)
 	}
@@ -530,6 +597,9 @@ func (c *CampusCount) Result() map[string]any {
 				return pyRound(median(xs), 1)
 			}
 		}
+		// where everyone who signed up stands is exact whatever the size (owner, 2026-12-02; policy v10): an outcome of 1 to 4
+		// people names them below; the rest (reasons, tries, Outstandings, medians) keeps hiding what is under 5
+		exact := func(n int) any { return n }
 		reasons := map[string]any{}
 		for _, r := range reasonOrder {
 			reasons[r] = cnt(p.reasons[r])
@@ -539,13 +609,27 @@ func (c *CampusCount) Result() map[string]any {
 			tries[i] = cnt(n)
 		}
 		row := map[string]any{"slug": p.slug, "name": p.name, "milestone": p.milestone, "track": p.track,
-			"registered": cnt(p.registered), "passed": cnt(p.passed), "failed": cnt(p.failed), "lost_blackhole": cnt(p.lost),
-			"in_progress": cnt(p.open), "abandoned": cnt(p.gone), "closed_unmarked": cnt(p.unmarked), "attempts": cnt(p.attempts),
+			"registered": exact(p.registered), "passed": exact(p.passed), "failed": exact(p.failed), "lost_blackhole": exact(p.lost),
+			"in_progress": exact(p.open), "in_progress_alumni": exact(p.openAlumni), "frozen": exact(p.frozen), "closed": exact(p.closed),
+			"closed_unmarked": exact(p.unmarked), "attempts": cnt(p.attempts),
 			"first_try": cnt(p.first), "tries": tries, "median_days": med(p.days), "median_mark": med(p.marks), "bonus": cnt(p.bonus), "max": cnt(p.max),
 			"outstanding": cnt(p.outstanding), "outstanding_3": cnt(p.out3), "failed_attempts": cnt(p.failedTeams),
 			"reasons": reasons}
 		if few && len(p.logins) > 0 {
 			row["logins"] = slices.Sorted(slices.Values(p.logins))
+		}
+		if !few { // a bigger project: an outcome of 1 to 4 people names them (owner, 2026-12-02; policy v10)
+			counts := map[string]int{"passed": p.passed, "failed": p.failed, "lost_blackhole": p.lost, "in_progress": p.open, "in_progress_alumni": p.openAlumni,
+				"frozen": p.frozen, "closed": p.closed, "closed_unmarked": p.unmarked}
+			whoOut := map[string]any{}
+			for k, n := range counts {
+				if l := p.who[k]; n >= 1 && n <= 4 && len(l) > 0 {
+					whoOut[k] = slices.Sorted(slices.Values(l))
+				}
+			}
+			if len(whoOut) > 0 {
+				row["who"] = whoOut
+			}
 		}
 		projOut = append(projOut, row)
 	}

@@ -82,6 +82,13 @@ func (s *Server) devLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }
 
+// devQuiet: make dev's "Zero 42 requests" (the dev panel's cookie dev_quiet=1): the reads a page would start in the
+// background, a live profile's light read and refresh, and back after an hour are all skipped; nothing without dev profiles.
+func (s *Server) devQuiet(r *http.Request) bool {
+	c, err := r.Cookie("dev_quiet")
+	return s.S.DevProfiles != "" && err == nil && c.Value == "1"
+}
+
 // frozen: a saved report of make dev, never extracted from 42 (unless the owner turned it live).
 func (s *Server) frozen(uid int) bool {
 	_, live := s.devLive.Load(uid)
@@ -94,6 +101,10 @@ func (s *Server) frozen(uid int) bool {
 func (s *Server) devGoLive(w http.ResponseWriter, r *http.Request, si signedIn) {
 	if !s.isOwner(si.u) || s.devFiles[si.u.ID] == "" {
 		writeJSON(w, http.StatusForbidden, errBody("owner"))
+		return
+	}
+	if s.devQuiet(r) {
+		writeJSON(w, http.StatusConflict, errBody("quiet"))
 		return
 	}
 	s.devLive.Store(si.u.ID, true)

@@ -471,3 +471,13 @@ test("a flag's badge: OK in green, Outstanding in deep green, a negative one in 
   expect(flagBadge(f, { flag: "Outstanding project", outstanding: true })).toContain('class="badge out"');
   expect(flagBadge(f, { flag: "Norme", negative_flag: true })).toBe('<span class="badge bad">Norme</span>');
 });
+
+test("evaluations you received and gave are both yours: the accent and its soft shade, never slate (owner's colour rule)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), all = doc.periods.all;
+  const derive = JSON.parse(readFileSync("../server/core/testdata/golden/mid.derive.json", "utf8")).all;
+  const pg = new Page(new Fmt("en"), { period: "all", report: all, derive, layout: doc.layout, all_projects: all.projects, all_cursus: all.extras.cursus } as any, "evaluations", {});
+  const html = evaluations(pg).filter((s) => ["over-time", "when"].includes(s.id)).map((s) => s.html).join("");
+  expect(html).toContain("var(--accent-data)");
+  expect(html).not.toContain("var(--slate)");
+});

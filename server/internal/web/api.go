@@ -37,17 +37,12 @@ func (s *Server) statusOf(uid int) statusOut {
 	return statusOut{st, s.Store.LoadRaw(uid) != nil, app.ConsentCurrent(s.Store, uid), string(pub), s.frozen(uid)}
 }
 
-// status with kick=1 also starts the extraction when nothing is stored, nothing is queued and the hour is over.
 func (s *Server) status(w http.ResponseWriter, r *http.Request, si signedIn) {
-	st := s.Store.Status(si.u.ID)
-	if (st.State == "none" || st.State == "done") && st.NextRefreshIn == 0 && s.Store.LoadRaw(si.u.ID) == nil && r.URL.Query().Get("kick") == "1" && !s.frozen(si.u.ID) {
-		app.EnqueueExtraction(s.Store, s.Jobs, si.u.ID, s.Lim)
-	}
 	writeJSON(w, 200, s.statusOf(si.u.ID))
 }
 
 func (s *Server) refresh(w http.ResponseWriter, r *http.Request, si signedIn) {
-	if s.frozen(si.u.ID) { // make dev's saved reports are never extracted again from here
+	if s.frozen(si.u.ID) || s.devQuiet(r) { // make dev's saved reports are never extracted again from here, nor anything under Zero 42 requests
 		writeJSON(w, http.StatusConflict, s.Store.Status(si.u.ID))
 		return
 	}
@@ -61,6 +56,8 @@ func (s *Server) refresh(w http.ResponseWriter, r *http.Request, si signedIn) {
 
 func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, si signedIn) {
 	app.DeleteEverything(s.Store, s.Jobs, si.u.ID)
+	s.NowJobs.Cancel(nowJobID(si.u.ID))
+	s.M.Delete(s.nowKey(si.u.ID), "now-try:"+s.Store.Digest(si.u.ID))
 	s.Visitors.Forget(si.u.Login)
 	s.M.Delete("published:" + s.Store.Digest(si.u.ID))
 	s.Sessions.DeleteUser(si.u.ID)
@@ -152,7 +149,7 @@ func (s *Server) view(w http.ResponseWriter, r *http.Request, si signedIn) {
 	}
 	var madrid any // your place by level in Madrid, live: no new extraction needed
 	if lv, ok := mainLevel(all); ok {
-		if st := core.MadridStanding(s.madridLevels(), lv); st != nil {
+		if st := core.MadridStanding(s.madridLevels(!s.devQuiet(r)), lv); st != nil {
 			madrid = st
 		}
 	}
@@ -181,10 +178,10 @@ func mainLevel(rep *core.OMap) (float64, bool) {
 
 // madridLevels is Madrid's levels as read last; when they were not asked for this hour, a read starts in the background
 // (about 26 requests), so an hour in which nobody opens a page spends none.
-func (s *Server) madridLevels() []float64 {
+func (s *Server) madridLevels(read bool) []float64 {
 	now := s.now() // read here: the read below runs on its own and must not touch the server's clock
 	levels, fresh := s.API.LastMadrid(now)
-	if !fresh && s.madridOn.CompareAndSwap(false, true) {
+	if read && !fresh && s.madridOn.CompareAndSwap(false, true) {
 		go func() {
 			defer s.madridOn.Store(false)
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)

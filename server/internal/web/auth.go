@@ -90,9 +90,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	s.Visitors.Saw(core.Str(me, "login"), s.now())
 	s.Store.ClearRefusal(uid)
 	app.RecordConsent(s.Store, uid, s.now()) // the landing's checkbox
-	if s.Store.LoadRaw(uid) == nil {         // the first sign-in starts the first extraction
-		app.EnqueueExtraction(s.Store, s.Jobs, uid, s.Lim)
-	}
+	s.enqueueNow(uid) // the simple profile; the whole history only when its button asks
 	s.setCookie(w, app.SessionCookie, sid, s.S.SessionS)
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }
@@ -120,6 +118,10 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		dev = append(dev, map[string]any{"label": label + login, "href": "/dev/login?as=" + url.QueryEscape(login)})
 	}
 	out["dev_logins"] = dev
+	if s.S.DevProfiles != "" {
+		out["requests"] = s.API.Requests() // make dev's strip: how many 42 requests since the server started
+	}
+	out["coalitions"] = madridCoalitions(s.API.LastBloc())
 	if c, err := r.Cookie(app.SessionCookie); err == nil {
 		if u, ok := s.Sessions.Get(c.Value); ok {
 			color := u.CoalitionColor
@@ -132,3 +134,17 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, out)
 }
+
+// madridCoalitions: 42 Madrid's four coalitions in their usual order, for the colour picker (slug, name, plain-hex colour).
+func madridCoalitions(bloc core.Raw) []map[string]string {
+	out := []map[string]string{}
+	for _, slug := range core.MainCoalitions {
+		for _, c := range core.Objs(bloc, "coalitions") {
+			if core.Str(c, "slug") == slug && safeColor(core.Str(c, "color")) {
+				out = append(out, map[string]string{"slug": slug, "name": core.Str(c, "name"), "color": core.Str(c, "color")})
+			}
+		}
+	}
+	return out
+}
+

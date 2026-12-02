@@ -51,7 +51,7 @@ function card(pg: Page): string {
   const points = !CP ? "" : esc(f.t("profile.points_line", { earned: f.num((CP.earned || 0) + Math.max(carried, 0)), spent: f.num((CP.spent || 0) + Math.max(-carried, 0)) }));
   const figures = `<div class="modules pf-modules">` + ([
     ["level", main && M ? `<span class="tab-t">${esc(f.t("home.k_level"))}${info(f.t("profile.madrid_tip", { n: f.num(M.size) }))}</span>` : esc(f.t("home.k_level")),
-      main?.grade || "42cursus", main ? num(f, main.level, 2) : "–", level],
+      main?.grade || "Cursus", main ? num(f, main.level, 2) : "–", level],
     ["promo", esc(f.t("standing.promo")), P.campus_current || "", promo ? `#${num(f, promo.rank)}<small> / ${esc(f.num(promo.size))}</small>` : "–",
       !promo ? "" : promo.size > 1 && promo.tied === promo.size - 1 ? esc(f.t("profile.promo_tied")) // the whole kickoff at your level
         : esc(f.t("profile.promo_line", { pct: f.num(aboveShare(promo, promo.percentile), 1) }))],
@@ -183,7 +183,8 @@ export const WIDGETS: [PageKey, string, string, "fold"?][] = [
   ["evaluations", "community", "community.title"], ["evaluations", "by-group", "stats.group_section"], ["evaluations", "over-time", "over_time.title", "fold"],
   ["evaluations", "when", "nav.when", "fold"], ["evaluations", "feedback", "nav.feedback"], ["evaluations", "points", "nav.points", "fold"],
   ["evaluations", "cancelled", "cancel.title"], ["evaluations", "log", "nav.log"],
-  ["coalition", "standing", "nav.standing"], ["coalition", "bonus", "bonus.title"], ["coalition", "coal-points", "nav.coal", "fold"],
+  // the Madrid standing went to 42 Madrid (2026-12-01): not a widget of yours
+  ["coalition", "bonus", "bonus.title"], ["coalition", "coal-points", "nav.coal", "fold"],
   ["people", "who", "nav.who", "fold"], ["people", "crossed", "nav.crossed"], ["people", "connections", "nav.connections"], ["people", "circle", "nav.network"],
   ["campus", "rhythm", "rhythm.title"], ["campus", "seats", "nav.seats"], ["campus", "days", "nav.days"], ["campus", "sessions", "nav.sessions"], ["campus", "where", "nav.where"],
 ];

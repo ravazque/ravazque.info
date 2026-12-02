@@ -7,6 +7,8 @@ import { csv, facts, table } from "../lib/table";
 import { Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select, shortProject } from "./page";
 import { workExperience } from "./evaluations";
 import projectSkills from "@data/project_skills.json";
+import tracks from "@data/tracks.json";
+import holy from "@data/holygraph.json";
 
 /** The skills 42's transcript associates with each project, by name (the owner's transcript, 2026-11-19: the C track's Common
  * Core and the OuterCore projects in it; "Work Experience" is the internship's, for every part of it). */
@@ -25,6 +27,28 @@ function skillRows(D: any): [string, string[]][] {
   }
   return [...by].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 }
+
+/** The Common Core projects whose skills no transcript has given yet (project_skills.json comes from transcripts the owner
+ * was handed), per track, exams left out: the Technical domains tip lists them (owner, 2026-12-02). */
+export function unknownSkills(): { c: string[]; python: string[] } {
+  const names = (holy as any).projects as Record<string, { name: string }>, py = new Set<string>((tracks as any).python);
+  const out = { c: new Set<string>(), python: new Set<string>() };
+  for (const [rank, slugs] of Object.entries((tracks as any).common_core as Record<string, string[]>)) {
+    if (!rank.startsWith("rank-")) continue;
+    for (const slug of slugs) {
+      const name = names[slug]?.name;
+      if (!name || /exam/i.test(slug) || Object.hasOwn(PROJECT_SKILLS, name)) continue;
+      out[py.has(slug) ? "python" : "c"].add(name);
+    }
+  }
+  return { c: [...out.c].sort(), python: [...out.python].sort() };
+}
+
+/** The tip's line on the projects whose skills are not known yet, per track (none: nothing). */
+const missingSkills = (f: Page["f"]) => {
+  const { c, python } = unknownSkills();
+  return c.length || python.length ? ` ${f.t("domains.missing", { c: c.join(", ") || "–", python: python.join(", ") || "–" })}` : "";
+};
 
 /** The skills radar's levels for the page's period (owner, 2026-11-19: no switch of its own). */
 function radarSkills(pg: Page): Skill[] {
@@ -227,6 +251,16 @@ export function projects(pg: Page, stats: any = null): Section[] {
     form + `<div id="projects-table-results">` + cols(`<div class="block" data-panel="projects-table"><div class="table-wrap tall">${tbl}</div></div>`) + "</div>",
     { head: `<div class="panel-head"><h2>${esc(f.t("projects_table.title"))}<span class="count"><span class="sep"> · </span>${esc(f.plural(rows.length, "projects_table.count"))}</span></h2>`
       + `${csvButtons(pg, "projects", f.t("projects_table.title"), f.t("projects_table.csv"))}</div>` }) });
+  // the time a project with a fail took you, attempt by attempt (owner, 2026-12-01): its mark and days, the total
+  const ft = failedTime(D.projects, Date.now());
+  if (ft.length) {
+    const chip = (a: FailedAttempt, i: number) => `${i ? `<span class="ft-step">${ARROW}</span>` : ""}<span class="ft-chip ${a.state}">`
+      + `<b>${esc(a.mark ?? "–")}</b> · ${esc(a.days < 1 ? f.t("projects.fail_under_day") : f.t("projects.fail_days", { n: a.days }))}</span>`;
+    out.push({ id: "failed-time", nav: f.t("projects.fail_title"), html: section("failed-time", f.t("projects.fail_title"),
+      `<ul class="ft-list">${ft.map((x) => `<li><p class="ft-head"><b>${esc(x.name)}</b><span>${esc(f.t("projects.fail_line",
+        { days: f.plural(x.days, "count.days"), attempts: f.plural(x.attempts.length, "projects.fail_attempts") }))}</span></p>`
+        + `<p class="ft-chips">${x.attempts.map(chip).join("")}</p></li>`).join("")}</ul>`, { lede: esc(f.t("projects.fail_note")) }) });
+  }
 
   const exams = D.insights?.exams || [];
   out.push({ id: "exams", nav: f.t("nav.exams"), html: section("exams", f.t("exams.title"), cols(block("exams", `<div class="table-wrap">${table(f, [
@@ -242,7 +276,7 @@ export function projects(pg: Page, stats: any = null): Section[] {
 
   const [domains, domainsSwitch] = domainsBody(pg);
   out.push({ id: "domains", nav: f.t("domains.title"), html: section("domains", "", domains,
-    { head: `<div class="panel-head"><h2>${esc(f.t("domains.title"))} ${info(`${f.t("domains.skills_note")} ${f.t("domains.xp_note")}`)}</h2>`
+    { head: `<div class="panel-head"><h2>${esc(f.t("domains.title"))} ${info(`${f.t("domains.skills_note")} ${f.t("domains.xp_note")}${missingSkills(f)}`)}</h2>`
       + `<div class="dom-actions"><button class="btn secondary" type="button" data-preview="portfolio" data-title="${esc(f.t("domains.portfolio_title"))}" aria-haspopup="dialog">`
       + `${esc(f.t("common.preview"))}</button>${domainsSwitch("dom-head")}</div></div>` }) });
 
@@ -290,6 +324,19 @@ export function projects(pg: Page, stats: any = null): Section[] {
 /** The attempts line's rows: one per milestone (then OuterCore, work experience, the Piscine, anything else), not per
  * project, with every attempt of its projects; attempts that overlap in time go on a row under it (no label). Exams
  * are left out: they have their own table. */
+export type FailedAttempt = { mark: number | null; days: number; state: "pass" | "fail" | "open" };
+
+/** The projects with a failed attempt, newest first: each attempt's mark, days (start → closed or locked; an open one up
+ * to now) and state, and the days in all. */
+export function failedTime(projects: any[], now: number): { name: string; days: number; attempts: FailedAttempt[] }[] {
+  return projects.filter((p) => (p.attempts || []).some((a: any) => a.validated === false)).map((p) => {
+    const attempts: FailedAttempt[] = p.attempts.map((a: any) => ({ mark: a.mark ?? null,
+      days: Math.round(typeof a.days === "number" ? a.days : ((a.end_ms || now) - a.start_ms) / 864e5),
+      state: a.validated === true ? "pass" : a.validated === false ? "fail" : "open" }));
+    return { name: p.name, days: attempts.reduce((n, a) => n + a.days, 0), attempts, last: Math.max(...p.attempts.map((a: any) => a.start_ms || 0)) };
+  }).sort((x, y) => y.last - x.last).map(({ last, ...x }) => (void last, x));
+}
+
 export function timelineLanes(projects: any[], label: (lane: string) => string): [string, { name: string; p: any; a: any }[]][] {
   const lanes = new Map<string, { name: string; p: any; a: any }[]>();
   for (const p of projects) {

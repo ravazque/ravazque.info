@@ -173,7 +173,7 @@ function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): num
     const widths = items.map((it) => itemWidth(it, look) + GAP), need = widths.reduce((a, b) => a + b, 0) / (2 * Math.PI);
     R = Math.max(k === 1 ? P.ring_first : R + 2 * P.cc_node + P.ring_gap, need);
     const full = look.milestone(k) && items.every((it) => itemDone(it, look));
-    back.push(`<circle class="hg-ring${full ? " full" : ""}" cx="0" cy="0" r="${f1(R)}"/>`, `<text class="hg-ml" x="${f1(-R)}" y="-6" text-anchor="middle">${k}</text>`);
+    back.push(`<circle class="hg-ring${full ? " full" : ""}" cx="0" cy="0" r="${f1(R)}"/>`); // no milestone number on the ring (owner, 2026-12-01)
     // the items share the whole ring: the room their widths leave goes evenly between them; each ring starts a little
     // further round than the one inside, so neighbours on two rings don't line up
     let cum = 0;

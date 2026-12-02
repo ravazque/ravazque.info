@@ -760,5 +760,6 @@ html body:not(.site) .seg > a[aria-pressed="true"]:hover, html body:not(.site) .
 :where(body:not(.site)) .settings .row-links { display: flex; gap: 8px; flex-wrap: wrap; }
 :where(body:not(.site)) .settings .row-links .btn { flex: 1 1 auto; min-height: 40px; white-space: nowrap; }
 :where(body:not(.site)) .settings .row-links .btn.danger { color: var(--critical); border-color: var(--critical); }
+:where(body:not(.site)) .settings .row-links .btn.go { color: var(--good); border-color: var(--good); } /* Server stats, green again (owner, 2026-12-01) */
 :where(body:not(.site)) .settings .row-links .btn.danger:hover { background: color-mix(in oklab, var(--critical) 12%, transparent); }
 :where(body:not(.site)) .settings .row-links form { flex: 1 1 auto; display: flex; margin: 0; }

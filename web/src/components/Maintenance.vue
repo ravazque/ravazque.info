@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The notice shown while Monday's campus count runs (the server closes the site to all but the owner): when it should end,
-// why, and the page comes back by itself. In make dev the owner can show it on request (DevLive.vue).
+// why, and the page comes back by itself. In make dev the owner can show it on request (DevPanel.vue).
 import { computed, onBeforeUnmount, onMounted } from "vue";
 import { fmt, loadSession, setLang, state } from "../state";
 import { MAINT_SIM } from "../maintenance";

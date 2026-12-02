@@ -4,22 +4,30 @@
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { api, fmt, pins, setLang, settings, state } from "../state";
-import { applyAccentChoice, applyTheme, setTheme, type Theme } from "../lib/look";
+import { applyAccentChoice, applyTheme, commitAccent, setTheme, type Theme } from "../lib/look";
 import { closePops } from "../lib/behave";
-import { PAGES, PATHS, onCampus, testFlags, type PageKey } from "../views/page";
+import { PATHS, bandPages, onCampus, testFlags, type PageKey } from "../views/page";
 import BrandMark from "./BrandMark.vue";
+import AccentPicker from "./AccentPicker.vue";
 import { offline } from "../offline";
 
-// nav: the pages and the star menu without a page of them being the current one (Server stats)
-const props = defineProps<{ page?: PageKey; period?: string; periods?: string[]; nav?: boolean }>();
+// nav: the pages and the star menu without a page of them being the current one (Server stats); simple: before your
+// whole history is read, only the pages the light summary draws (no locked ones), the band's progress only while it reads
+const props = defineProps<{ page?: PageKey; period?: string; periods?: string[]; nav?: boolean; simple?: boolean }>();
+const pages = computed(() => bandPages(!!props.simple));
 const emit = defineEmits<{ refreshed: [] }>();
 const router = useRouter();
 const f = computed(() => fmt.value);
 const user = computed(() => state.session?.user);
 const status = computed(() => state.status);
 const theme = ref<Theme>(applyTheme(settings.get("theme")));
-const accent = ref(applyAccentChoice(settings.get("accent"), user.value?.coalition_color));
-watch(() => user.value?.coalition_color, (c) => { accent.value = applyAccentChoice(settings.get("accent"), c); });
+// the accent: 42's blue, one of 42 Madrid's four coalitions (their colours from the API) or a colour of your own
+const coalitions = computed(() => state.session?.coalitions || []);
+const custom = ref(settings.get("accent_custom") || "#7a5cff");
+const accentNow = (choice = settings.get("accent")) => applyAccentChoice(choice, user.value?.coalition_color, coalitions.value, custom.value);
+const accent = ref(accentNow());
+watch([() => user.value?.coalition_color, coalitions], () => { accent.value = accentNow(); });
+const yours = (color: string) => accent.value === "coalition" && color.toLowerCase() === (user.value?.coalition_color || "").toLowerCase();
 
 // a section starred on Stats (before 2026-11-26) is on Campus · Projects now
 const was = (p: string) => (p === "statistics" ? "cc" : p) as PageKey;
@@ -51,12 +59,13 @@ async function refresh() {
   emit("refreshed");
 }
 
-// make dev-live only (production builds drop it): the owner's button to test coming back after an hour
-const DevLive = import.meta.env.DEV ? defineAsyncComponent(() => import("./DevLive.vue")) : null;
+// make dev-live only (production builds drop it): the test modes and the owner's dev buttons, in a strip above the band
+const DevStrip = import.meta.env.DEV ? defineAsyncComponent(() => import("./DevStrip.vue")) : null;
 
 function pickPeriod(p: string) { closePops(); router.push({ query: { ...router.currentRoute.value.query, period: p } }); }
-function pickTheme(t: Theme) { theme.value = t; setTheme(t); accent.value = applyAccentChoice(settings.get("accent"), user.value?.coalition_color); }
-function pickAccent(a: "intra" | "coalition") { settings.set("accent", a); accent.value = applyAccentChoice(a, user.value?.coalition_color); }
+function pickTheme(t: Theme) { theme.value = t; setTheme(t); accent.value = accentNow(); }
+function pickAccent(a: string) { settings.set("accent", a); accent.value = accentNow(a); }
+function pickCustom(color: string) { custom.value = color; accent.value = "custom"; settings.set("accent_custom", color); settings.set("accent", "custom"); commitAccent(color); }
 
 async function signOut() {
   await api("/auth/logout", { method: "POST" }).catch(() => {});
@@ -74,16 +83,17 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
 
 <template>
   <a class="skip" href="#main">{{ f.t("a11y.skip") }}</a>
+  <component :is="DevStrip" v-if="DevStrip && state.session?.dev" />
   <header class="topbar">
     <RouterLink class="brand" to="/app" :aria-label="f.t('brand.name')" @click="page === 'home' && toTop()"><BrandMark /><span>{{ f.t("brand.name") }}</span></RouterLink>
     <nav v-if="page || nav" class="pages" :aria-label="f.t('pages.label')">
-      <RouterLink v-for="k in PAGES" :key="k" :to="href(k)" :aria-current="current(k) ? 'page' : undefined" @click="k === page && toTop()">{{ label(k) }}</RouterLink>
+      <RouterLink v-for="k in pages" :key="k" :to="href(k)" :aria-current="current(k) ? 'page' : undefined" @click="k === page && toTop()">{{ label(k) }}</RouterLink>
     </nav>
     <div class="topbar-end">
-      <div v-if="status && !offline" class="sync" aria-live="polite">
+      <div v-if="status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
         <span v-if="syncWait" :class="busy ? 'visually-hidden' : 'wait'">{{ syncWait }}</span>
         <div v-if="busy" class="progress"><i :style="{ width: Math.round(100 * (status.progress || 0)) + '%' }"></i></div>
-        <button class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" @click="refresh">{{ f.t("refresh.button") }}</button>
+        <button v-if="!simple" class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" @click="refresh">{{ f.t("refresh.button") }}</button>
       </div>
       <div v-if="page || nav" class="best-anchor">
         <details class="pop best-wrap" @toggle="($event.target as HTMLDetailsElement).open && tourDone()">
@@ -114,10 +124,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
         </summary>
         <div class="settings" role="group" :aria-label="f.t('settings.label')">
           <p class="s-label">{{ f.t("settings.accent") }}</p>
-          <div class="theme" role="group" :aria-label="f.t('settings.accent')">
-            <button type="button" :aria-pressed="accent === 'intra'" @click="pickAccent('intra')">{{ f.t("settings.accent_intra") }}</button>
-            <button type="button" :aria-pressed="accent === 'coalition'" :disabled="!user?.coalition_color" @click="pickAccent('coalition')">{{ f.t("settings.accent_coalition") }}</button>
-          </div>
+          <AccentPicker :accent="accent" :custom="custom" :coalitions="coalitions" :yours="yours" @pick="pickAccent" @custom="pickCustom" />
           <p class="s-label">{{ f.t("theme.label") }}</p>
           <div class="theme" role="group" :aria-label="f.t('theme.label')">
             <button v-for="t in (['auto', 'light', 'dark'] as Theme[])" :key="t" type="button" :aria-pressed="theme === t" @click="pickTheme(t)">{{ f.t(`theme.${t}`) }}</button>
@@ -138,7 +145,6 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
             <a class="btn secondary accented" href="/app/publish" :aria-disabled="!fresh || busy" :title="!fresh && !busy ? f.t('publish.stale') : undefined"
               @click.prevent="fresh && !busy && go('/app/publish')">{{ f.t("publish.button") }}</a>
           </div>
-          <component :is="DevLive" v-if="DevLive && state.session?.dev && user?.owner" />
           <div class="row-links">
             <a v-if="user?.owner" class="btn secondary go" href="/app/stats" @click.prevent="go('/app/stats')">{{ f.t("stats.button") }}</a>
             <button class="btn secondary" type="button" @click="signOut">{{ f.t("signout.button") }}</button>
@@ -153,7 +159,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
           <svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </summary>
         <nav class="menu" :aria-label="f.t('pages.label')">
-          <a v-for="k in PAGES" :key="k" :href="href(k)" :aria-current="current(k) ? 'page' : undefined" @click.prevent="go(href(k)); k === page && toTop()">{{ label(k) }}</a>
+          <a v-for="k in pages" :key="k" :href="href(k)" :aria-current="current(k) ? 'page' : undefined" @click.prevent="go(href(k)); k === page && toTop()">{{ label(k) }}</a>
         </nav>
       </details>
     </div>

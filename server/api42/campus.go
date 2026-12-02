@@ -193,3 +193,54 @@ func PiscineEnded(ctx context.Context, c *Client, gate func(context.Context) err
 	}
 	return len(rows) > 0, nil
 }
+
+// Pool reads everyone in 42 Madrid's 42cursus, then each one's pool rows (gifts to the evaluation points pool and
+// refunds during its sales; both reasons in one filter): one request per person, ~2,600 in all.
+func Pool(ctx context.Context, c *Client, count *core.PoolCount, workers int, gate func(context.Context) error) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if err := c.Pages(ctx, "/v2/cursus/"+strconv.Itoa(core.MainCursus)+"/cursus_users", url.Values{"filter[campus_id]": {strconv.Itoa(MadridCampus)}}, workers, gate, count.People); err != nil {
+		return err
+	}
+	ids := make(chan int)
+	errs := make(chan error, workers)
+	var wg sync.WaitGroup
+	for range max(workers, 1) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for id := range ids {
+				err := c.Pages(ctx, "/v2/users/"+strconv.Itoa(id)+"/correction_point_historics",
+					url.Values{"filter[reason]": {core.PoolDonation + "," + core.PoolRefund}}, 1, gate, func(b []any) { count.Rows(id, b) })
+				var e *Error
+				if errors.As(err, &e) && (e.Status == 403 || e.Status == 404) {
+					count.Missing()
+				} else if err != nil {
+					errs <- err
+					return
+				}
+			}
+		}()
+	}
+feed:
+	for _, id := range count.IDs() {
+		select {
+		case ids <- id:
+		case err := <-errs:
+			cancel()
+			close(ids)
+			wg.Wait()
+			return err
+		case <-ctx.Done():
+			break feed
+		}
+	}
+	close(ids)
+	wg.Wait()
+	select {
+	case err := <-errs:
+		return err
+	default:
+		return ctx.Err()
+	}
+}

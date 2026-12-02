@@ -13,14 +13,17 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"ravazque.info/server/api42"
@@ -403,8 +406,18 @@ func main() {
 			usage()
 		}
 		err = fetch(os.Args[2], os.Args[3])
+	case "now":
+		if len(os.Args) != 3 {
+			usage()
+		}
+		err = nowOf(os.Args[2])
 	case "campus":
 		err = campus(os.Args[2])
+	case "pool":
+		if len(os.Args) < 3 {
+			usage()
+		}
+		err = pool(os.Args[2])
 	case "catalog":
 		err = catalog(os.Args[2])
 	case "snapshot":
@@ -422,7 +435,7 @@ func main() {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: devtools profiles DIR | real DIR | fetch UID OUT | campus OUT | catalog OUT | snapshot IN OUT")
+	fmt.Fprintln(os.Stderr, "usage: devtools profiles DIR | real DIR | fetch UID OUT | now UID | campus OUT | pool OUT | catalog OUT | snapshot IN OUT")
 	os.Exit(2)
 }
 
@@ -585,6 +598,52 @@ func campus(out string) error {
 	return os.Rename(out+".tmp", out)
 }
 
+// pool counts 42 Madrid's 42cursus evaluation points pool day by day (gifts and refunds during sales; totals only) at
+// the campus count's pace and reserve, and writes it to out. ~2,600 requests.
+func pool(out string) error {
+	apps := app.SettingsFromEnv().Apps()
+	if apps[0].UID == "" {
+		return fmt.Errorf("FT_UID and FT_SECRET are not set (the root .env)")
+	}
+	keys := make([]api42.App, len(apps))
+	for i, a := range apps {
+		keys[i] = api42.App{UID: a.UID, Secret: a.Secret}
+	}
+	lim := app.NewLimiter(len(apps), time.Now, nil)
+	c := api42.New(keys, "", lim, nil)
+	started := time.Now()
+	count := core.NewPoolCount(app.SettingsFromEnv().OptoutLogins)
+	tick := time.NewTicker(time.Second / time.Duration(len(apps)))
+	defer tick.Stop()
+	var n atomic.Int64
+	gate := func(ctx context.Context) error {
+		for !lim.Spare(400) {
+			fmt.Fprintln(os.Stderr, "pool: every app under 400 requests left this hour, waiting")
+			time.Sleep(time.Until(time.Now().Truncate(time.Hour).Add(time.Hour)))
+		}
+		<-tick.C
+		if k := n.Add(1); k%100 == 0 {
+			fmt.Fprintf(os.Stderr, "pool: %d requests, %ds\n", k, int(time.Since(started).Seconds()))
+		}
+		return ctx.Err()
+	}
+	if err := api42.Pool(context.Background(), c, count, len(apps), gate); err != nil {
+		return err
+	}
+	res := count.Result(started)
+	res["days"] = count.Days() // every day, to study the hucha; the site keeps only the summary
+	res["generated_at"], res["requests"], res["seconds"] = started.UTC().Format(time.RFC3339), n.Load(), int(time.Since(started).Seconds())
+	b, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "pool: done, %d requests, %ds\n", n.Load(), int(time.Since(started).Seconds()))
+	if err := os.WriteFile(out+".tmp", b, 0o600); err != nil {
+		return err
+	}
+	return os.Rename(out+".tmp", out)
+}
+
 // catalog writes the raw project catalog tools/holygraph/build.py reads: the 42cursus and C Piscine projects and 42 Madrid's
 // sessions of both (their XP, hours and inscription rules). 14 requests (2026-11-25).
 func catalog(out string) error {
@@ -618,6 +677,31 @@ func fetch(uidArg, out string) error {
 		return err
 	}
 	return save(c, uid, out, false)
+}
+
+// nowOf prints the simple profile's light read of one user (the summary the site keeps) and what it cost.
+func nowOf(uidArg string) error {
+	uid, err := strconv.Atoi(uidArg)
+	if err != nil || uid <= 0 {
+		return fmt.Errorf("UID must be a 42 user id")
+	}
+	c, err := client42()
+	if err != nil {
+		return err
+	}
+	d, err := api42.ExtractNow(context.Background(), c, uid, time.Now())
+	if err != nil {
+		return err
+	}
+	b, _ := json.MarshalIndent(core.Now(d, c.LastBloc(), time.Now()), "", " ")
+	fmt.Println(string(b))
+	for _, k := range slices.Sorted(maps.Keys(d)) { // rows per list: a range the API ignored shows here
+		if l, ok := d[k].([]any); ok {
+			fmt.Fprintf(os.Stderr, "now: %s %d rows\n", k, len(l))
+		}
+	}
+	fmt.Fprintf(os.Stderr, "now: %d requests\n", c.Requests())
+	return nil
 }
 
 // save writes one real extraction; dev marks it with its id so make dev-real signs in as it.

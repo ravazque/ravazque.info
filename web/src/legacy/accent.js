@@ -108,9 +108,14 @@ function pageBackgrounds(doc) {
   return out;
 }
 
+// Read once: both themes are read, so a theme switch keeps them; a new ui.css (make dev-live) calls resetBackgrounds
+let backgrounds = null;
+function resetBackgrounds() { backgrounds = null; }
+
 function applyAccent(hex, doc = typeof document !== "undefined" ? document : null) {
   if (!doc) return;
-  const {light, dark} = accentTokens(hex, pageBackgrounds(doc));
+  backgrounds ||= pageBackgrounds(doc);
+  const {light, dark} = accentTokens(hex, backgrounds);
   const block = (vars) => Object.entries(vars).map(([k, v]) => `${k}: ${v};`).join(" ");
   let style = doc.getElementById("accent");
   if (!style) { style = doc.createElement("style"); style.id = "accent"; }
@@ -120,4 +125,4 @@ function applyAccent(hex, doc = typeof document !== "undefined" ? document : nul
   doc.head.appendChild(style);  // last in <head>, so it wins over ui.css and report.css
 }
 
-export {accentTokens, applyAccent, contrast, INTRA};
+export {accentTokens, applyAccent, contrast, INTRA, resetBackgrounds};

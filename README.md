@@ -18,22 +18,20 @@ The owner's public CV page (https://ravazque.github.io) and a page with a small 
 Seven pages in the band, and your holy graph on a page of its own. Every choice (period, filters, views) lives in the
 address, so any view can be bookmarked or shared.
 
-- **Profile**, the home page. Your card (photo, name and login, the title you chose on the intra, coalition, milestone,
-  C or Python track, grade, groups such as mentor) with four figures, each with a line: your level and your place among
-  Madrid's students, OuterCore, frozen and alumni (read again every hour), your rank in your kickoff, your wallet and
-  your correction points earned and spent. Then three summary modules (projects, evaluations and logged time), your
-  path on a timeline (Piscine, 42cursus, campus moves, Transcender, alumni, today and the estimated alumni date) and the
-  sections of the other pages you keep there as widgets: Pace (folded to its figures), Contribution, Rhythm, the logtime
-  bonus, the evaluation log, cancelled evaluations, feedback and where evaluations happen to begin with. Add more from
-  the picker at the bottom (Activity among them: achievements, events, titles and quests beside your campuses), remove,
-  resize and drag them into place, and fold the ones with figures over their charts down to those figures; it is kept
-  in your browser. **Your holy graph** opens from the card.
-- **Your holy graph** (from Profile): the C or Python Common Core and the Outer Core as the intra draws them, over the
+- **Profile**, the home page. A sign-in reads only a light summary (about ten requests): on top, 42 Madrid's evaluation
+  points pool drawn as a piggy bank that fills (and bursts during a sale) and your logtime bonus as a ring; then a
+  timetable of what comes for you and for 42 Madrid; *You and 42 Madrid*, each figure of yours beside the campus's last
+  week; your milestones and the projects you validated. Your whole history (about 120 requests) is read only from its
+  button; then come the card (photo, name, title, coalition, milestone, C or Python track, grade, groups), its four
+  figures (your level and place among Madrid's students, your rank in your kickoff, wallet, correction points), three
+  summary modules, your path on a timeline and the widgets you add from the picker at the bottom (none to begin with):
+  add, remove, resize, drag and fold them; kept in your browser. **My holy graph** opens from Profile.
+- **My holy graph** (from Profile): the C or Python Common Core and the Outer Core as the intra draws them, over the
   whole window, to drag and zoom: every project in its state (passed in the intra's blue, with a ring when over 100, in
   progress, failed, open, not yet open, or the other option taken), and a panel per project with your mark, each attempt
-  and the negative flag that failed it, the XP and how the campus did on it. The switch shows the Piscine's graph or the
-  other track's, only to look at.
-- **Projects**: your pace (time in the 42cursus, XP per month, your promo by level), skills, every project and attempt
+  and the negative flag that failed it, the XP and how the campus did on it. The switch shows your own graphs only: the
+  Piscine's, if you did it, and your track's.
+- **Projects**: your pace (time in the Cursus, XP per month, your promo by level), skills, every project and attempt
   in one register with its milestone (0 = Libft … 6, for the C and the Python Common Core; a project done in both
   tracks says which) and filters by status and milestone, projects of other cursus (Discovery, Reload…) apart, CSV
   export, exams, technical domains (each skill by its level on the skills radar's scale, or the intra's RNCP tags with a
@@ -41,16 +39,19 @@ address, so any view can be bookmarked or shared.
   validated projects over time.
 - **42 Madrid**: one page with four tabs, 42 Madrid from a weekly count. *Summary*: last week in six
   figures (evaluations and per student, projects passed and failed, exams, Outstandings and negative flags, black holes),
-  the twelve weeks before, who is here and where each start year stands today. *Exams*: every exam of the C and Python
+  the twelve weeks before, the evaluation points pool (how full, when it fills, its sales: an estimate), the four
+  coalitions' standing (live, every 15 minutes), who is here and each start year: where it stands today, how many were
+  still here 3, 6, 12 and 18 months after starting and the average level of those still here. *Exams*: every exam of the C and Python
   tracks (signed up, passed, sittings failed, passed the first time, in which sitting, median days, and you) and the
-  Piscine's (your Projects page shows each exam of yours beside 42 Madrid's too). *42cursus*: how far each track gets, every project as a donut (passed, passed with three Outstandings,
-  failed, out of days, unfinished; its tip gives the shares first, then the failed attempts by flag, then how they
+  Piscine's (your Projects page shows each exam of yours beside 42 Madrid's too). *Cursus*: how far each track gets, every project as a donut (passed, passed with three Outstandings,
+  failed, out of days, frozen or closed; an open attempt on the Common Core is on it, frozen or lost to the black hole,
+  on the Outer Core on it, on it by an Alumni who can still do it, closed or lost; its tip gives the shares first, then the failed attempts by flag, then how they
   passed), the Outer Core by groups with a search, why attempts fail (negative flags left of one axis, the rest right
   of it). *Piscine*: who got in and every day, rush and exam. Every tip says how its figure counts. A figure that
   covers fewer than 5 people reads "< 5", but a project only 1 to 4 people did shows its figures and who did it.
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
-  ahead they were booked), your feedback (as a student, only the 42cursus counts; Discovery
+  ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
   piscines are set apart; 42's automatic feedback is named as such and left out of the averages), correction points, cancelled evaluations (the ones of your projects you cancelled, with the
   project they were when it can be told; the ones your corrector cancelled; the ones you were to give and cancelled; the times your
   corrector didn't come), the projects you corrected and the full evaluation log: search and filters by flag (absences
@@ -72,7 +73,7 @@ address, so any view can be bookmarked or shared.
 
 Things worth trying:
 
-- The **period switch**: everything, the 42cursus only, or the C Piscine only.
+- The **period switch**: everything, the Cursus only, or the C Piscine only.
 - The **star** by every section's title: starred sections gather in the star menu of the band, one click away (a new
   profile starts with five).
 - **Refresh** your data once an hour; the extraction runs in the background with the progress in the band. The copy
@@ -130,16 +131,19 @@ a page with the reason. Access is checked again on every refresh.
   sign-in, gone with *Delete my data* or two years after your last sign-in), the campus count and the holy graph the
   owner drew.
 - *Delete my data* removes your report (memory and disk), cancels a pending refresh and clears what this browser keeps.
-- **Campus statistics** (42 Madrid, signed-in users only): once a week (Monday, 04:00 Madrid) the server reads the 42cursus
+- **Campus statistics** (42 Madrid, signed-in users only): once a week (Monday, 04:00 Madrid) the server reads the Cursus
   students and the C Piscine candidates of 42 Madrid and keeps totals per project, cohort, Piscine and week (the
   Piscine is read again only when one ends, six weeks later for its admissions, when someone new is left out, and at
   least every eight weeks); a figure under 5
   people reads "< 5". For a project only 1 to 4 people signed up for, its exact figures and their logins are kept and
   shown, so how each did can often be told, as the intra shows it. The site is closed to everyone but the owner while it
-  counts. Students in `OPTOUT_LOGINS` are left out of it.
+  counts. Students in `OPTOUT_LOGINS` are left out of it. After it, with the site open, it reads each Cursus student's
+  correction point history to estimate the evaluation points pool, keeping only daily totals.
+- **Light summary**: a sign-in, and a visit over an hour after the last read, reads about ten requests of your own data
+  for Profile, kept in the server's memory for two hours; your whole history only from its button.
 - Students who ask to be left out appear as "Hidden N", with no name, photo or seat, in everyone's reports (`OPTOUT_LOGINS`):
   the number only tells people apart within that report, and their login goes from team names and comments too.
-- For your place in Madrid, the server reads every Madrid 42cursus student's level once an hour (only in hours someone
+- For your place in Madrid, the server reads every Madrid Cursus student's level once an hour (only in hours someone
   opens a page) and keeps only the numbers, in memory: no login, name or id.
 - A login link to acerezo.top sends that login to that site only when you click it, without saying which page you came from.
 - The server runs on Amazon Web Services in the EU (Stockholm) and is reached through Cloudflare.
@@ -265,8 +269,9 @@ Each 42 app may make 2 requests per second and 1200 per hour, shared by every us
 A full refresh takes about 120 requests and 40 seconds with three apps, and every refresh logs its request count.
 When the hourly budget runs low, the job waits for the next hour. Madrid's levels (your place on Profile) cost about 26
 requests, at most once per hour, shared by everyone, and only in an hour in which someone opens a page. The weekly campus
-count takes about 1,800 requests for the 42cursus, plus 2 to ask whether a Piscine changed and, only then, about 2,700
-for the Piscine (one and a half to two hours in all), at one request per second per app, leaving 400 an hour for people signing in (60 while the site is closed for it).
+count takes about 1,800 requests for the Cursus, plus 2 to ask whether a Piscine changed and, only then, about 2,700
+for the Piscine (measured on 2026-12-02: 4,476 requests and 1 h 48 min with both), then about 2,550 for the evaluation
+points pool (about an hour, with the site open), at one request per second per app, leaving 400 an hour for people signing in (60 while the site is closed for it).
 
 ## The public site and its workflow
 

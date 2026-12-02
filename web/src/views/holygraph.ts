@@ -19,8 +19,19 @@ const ok = (s: HolyState) => s === "done" || s === "bonus";
 /** Every slug an item holds. */
 const slugsOf = (it: Item): string[] => (typeof it === "string" ? [it] : "chain" in it ? it.chain : it.alt.flatMap(slugsOf));
 
+/** The graphs that are yours (owner, 2026-12-01): the Piscine's if you did it, your track's if you are in the 42cursus. */
+export function myKinds(pg: Page): Kind[] {
+  // every course you followed (all_cursus): a period's own report lists only its own (the student period drops the Piscine)
+  const all = pg.v.all_cursus || pg.D.extras?.cursus || [], names = all.map((c: any) => c.name), out: Kind[] = [];
+  if (names.includes("C Piscine")) out.push("piscine");
+  if (names.includes("42cursus")) out.push(myTrack({ ...pg.D.extras, cursus: all }) === "python" ? "python" : "c");
+  return out.length ? out : ["c"];
+}
+
+/** The graph shown: the Piscine's in the Piscine period, else your track's; the switch picks another of yours only. */
 export function holyKind(pg: Page): Kind {
-  return pg.q("graph", pg.period === "piscine" ? "piscine" : myTrack(pg.D.extras) === "python" ? "python" : "c", KINDS) as Kind;
+  const mine = myKinds(pg);
+  return pg.q("graph", pg.period === "piscine" && mine.includes("piscine") ? "piscine" : mine[mine.length - 1], mine) as Kind;
 }
 
 /** The state of every project of the graph, from your report: yours when you have it, else what its prerequisites allow. */
@@ -141,9 +152,6 @@ function panel(pg: Page, s: string, state: HolyState, p: any, row: any, kind: Ki
 /** The graph's section: the switch between the three graphs, the key, the stage and every node's panel. */
 function graphSection(pg: Page, kind: Kind, stats: any): Section {
   const f = pg.f, { st, project, reached, why } = states(pg, kind), row = campusRow(stats, kind), reasons: string[] = stats?.reasons || [];
-  // the other track's graph is only to look at: nothing of yours on it (owner, 2026-11-25)
-  const viewOnly = kind !== "piscine" && kind !== (myTrack(pg.D.extras) || "c");
-  if (viewOnly) for (const k of st.keys()) st.set(k, "view");
   const name = (s: string) => G.projects[s]?.name || s;
   const look = {
     state: (s: string) => st.get(s) || "locked",
@@ -153,14 +161,13 @@ function graphSection(pg: Page, kind: Kind, stats: any): Section {
   };
   const title = f.t(`holy.kind_${kind}`);
   const svg = kind === "piscine" ? piscineGraph(G, look, title) : cursusGraph(G, kind, look, title);
-  const panels = [...st.keys()].map((s) => panel(pg, s, st.get(s)!, viewOnly ? undefined : project(s), row(s), kind, reasons, viewOnly ? undefined : why.get(s))).join("");
-  const keyStates: HolyState[] = viewOnly ? [] : kind === "piscine" ? ["done", "bonus", "failed", "locked"] : ["done", "bonus", "doing", "failed", "open", "locked", "other"];
+  const panels = [...st.keys()].map((s) => panel(pg, s, st.get(s)!, project(s), row(s), kind, reasons, why.get(s))).join("");
+  const keyStates: HolyState[] = kind === "piscine" ? ["done", "bonus", "failed", "locked"] : ["done", "bonus", "doing", "failed", "open", "locked", "other"];
   // what everyone should know before reading it: the states, what the intra's "Forbidden" is, where it all comes from
   const key = `<ul class="hg-key">${keyStates.map((k) => `<li><i class="st-${k}"></i>${esc(f.t(kind === "piscine" && k === "locked" ? "holy.st.missed" : `holy.st.${k}`))}</li>`).join("")}`
-    + (viewOnly ? `<li class="hg-view">${esc(f.t("holy.view_only"))}</li>` : "")
     + `<li>${info(f.t(kind === "piscine" ? "holy.know_piscine" : "holy.know"))}</li></ul>`;
   const zoom = `<div class="hg-zoom">${(["in", "out", "fit"] as const).map((z) => `<button type="button" class="btn secondary" data-hg-zoom="${z}" aria-label="${esc(f.t(`holy.zoom_${z}`))}">${z === "in" ? "+" : z === "out" ? "−" : esc(f.t("holy.zoom_fit"))}</button>`).join("")}</div>`;
-  const head = pg.seg("graph", KINDS.map((k) => [k, f.t(`holy.kind_${k}`)]), kind, f.t("holy.kind_label"), "graph");
+  const mine = myKinds(pg), head = mine.length > 1 ? pg.seg("graph", mine.map((k) => [k, f.t(`holy.kind_${k}`)]), kind, f.t("holy.kind_label"), "graph") : "";
   // the whole window, no frame: the switch and the key over the top of it, the zoom at its corner (owner, 2026-11-26)
   return { id: "graph", nav: "", html: `<section id="graph" class="hg-full" aria-label="${esc(title)}"><div class="hg-bar">${head}${key}</div>`
     + `<div class="hg-stage" tabindex="-1">${zoom}${svg}</div><p class="note hg-hint">${esc(f.t("holy.hint"))}</p>${panels}</section>` };
@@ -182,26 +189,32 @@ const FLAG_GROUPS = 4;
 
 type Count = number | null | undefined;
 type Row = { registered?: Count; passed?: Count; failed?: Count; lost_blackhole?: Count; first_try?: Count; median_days?: number | null; median_mark?: number | null; reasons?: Record<string, number | null>;
-  in_progress?: Count; abandoned?: Count; closed_unmarked?: Count; attempts?: Count; failed_attempts?: Count; bonus?: Count; max?: Count; outstanding?: Count; outstanding_3?: Count;
-  logins?: string[] }; // logins: only a project 1 to 4 people signed up for, with its exact figures (core/campus.go, policy v8)
+  in_progress?: Count; in_progress_alumni?: Count; frozen?: Count; closed?: Count; abandoned?: Count; closed_unmarked?: Count; attempts?: Count; failed_attempts?: Count; bonus?: Count; max?: Count; outstanding?: Count; outstanding_3?: Count;
+  logins?: string[]; // logins: only a project 1 to 4 people signed up for, with its exact figures (core/campus.go, policy v8)
+  who?: Record<string, string[]> }; // who: in a bigger project, the logins of an outcome of 1 to 4 people, by its count's key (policy v10)
 /** The reasons an attempt fails that are a negative flag, and those that aren't (core/campus.go reasonOrder). */
 const FLAGGED = ["cheat", "forbidden_function", "norme", "leaks", "crash", "invalid_compilation", "empty_work", "incomplete_work", "cant_explain", "other_flag"];
 const UNFLAGGED = ["eval_marks", "auto_grading", "exam", "no_evaluation"];
 const num = (v: number | null | undefined) => v ?? 0;
 
 /** One project's (or a series') donut: first try, after retries, failed, ran out of days; the share that passed inside. */
+/** An outcome's figure: exact (counts from 2026-12-02), else from the names of a hidden one of 1 to 4, else 0. */
+const outcome = (r: Row, k: keyof Row & string) => (typeof r[k] === "number" ? (r[k] as number) : r.who?.[k]?.length || 0);
+
 function projectDonut(pg: Page, name: string, r: Row | undefined, under: string): string {
   const f = pg.f;
-  // nobody at 42 Madrid has tried it: the ring's outline alone; 1 to 4 signed up: the ring, its figures hidden under 5
+  // nobody at 42 Madrid has tried it: the ring's outline alone; a count before policy v8 hid a small project whole
   if (!r || r.registered === 0) return donut([], "–", name, f.t("holy.dn_none"), `${name}\n${f.t("holy.dn_none")}`);
   if (r.registered === null) return donut([{ cls: "few", value: 1, label: "" }], f.t("holy.under5"), name, f.t("holy.dn_few"),
     `${name}\n${f.t("holy.t.few")}${r.logins?.length ? `\n${f.t("holy.t.who", { who: r.logins.join(", ") })}` : ""}`);
-  const passed = num(r.passed), out = Math.min(num(r.outstanding_3), passed), reg = num(r.registered), gone = num(r.abandoned) + num(r.closed_unmarked);
-  const share = reg ? Math.round((100 * passed) / reg) : 0, few = reg > 0 && reg < 5; // 1 to 4: every figure, "< 5" in the middle (policy v8)
-  if (!passed && !num(r.failed) && !num(r.lost_blackhole) && !gone) return donut([{ cls: "few", value: 1, label: "" }], few || r.passed === null ? f.t("holy.under5") : "–", name, under, donutTip(pg, name, r)); // every outcome under 5
-  // passed with 3 Outstandings in deep green, the other passes in green, then failed, out of days and left unfinished; still on it: the track
-  return donut([{ cls: "out", value: out, label: "" }, { cls: "pass", value: passed - out, label: "" }, { cls: "failed", value: num(r.failed), label: "" },
-    { cls: "lost", value: num(r.lost_blackhole), label: "" }, { cls: "gone", value: gone, label: "" }], few || r.passed === null ? f.t("holy.under5") : reg ? `${share}%` : "–", name, under, donutTip(pg, name, r)); // under 5: not a 0%
+  // the whole ring is everyone who signed up (owner, 2026-12-02): passed with 3 Outstandings in deep green, the other passes in
+  // green, failed in red, still on it in grey, the rest (out of days, frozen, closed, closed without a mark) the empty track;
+  // the share passed in the middle, every figure exact in the tip
+  const reg = num(r.registered), passed = outcome(r, "passed"), out = Math.min(num(r.outstanding_3), passed);
+  const failed = outcome(r, "failed"), open = outcome(r, "in_progress") + outcome(r, "in_progress_alumni");
+  const rest = Math.max(0, reg - passed - failed - open);
+  return donut([{ cls: "out", value: out, label: "" }, { cls: "pass", value: passed - out, label: "" }, { cls: "failed", value: failed, label: "" },
+    { cls: "open", value: open, label: "" }, { cls: "none", value: rest, label: "" }], reg ? `${Math.round((100 * passed) / reg)}%` : "–", name, under, donutTip(pg, name, r));
 }
 
 /** Everything the count knows of a project, worst to best (owner, 2026-11-25): out of days, failed attempts by flag and
@@ -212,9 +225,12 @@ function donutTip(pg: Page, name: string, r: Row): string {
   const has = (v: Count) => v !== undefined, some = (v: Count) => v === null || (v ?? 0) > 0;
   const reasons = (keys: string[], key: string) => keys.filter((k) => some(r.reasons?.[k])).map((k) => f.t(key, { why: f.t(`holy.reason.${k}`), n: n(r.reasons![k]) }));
   // where everyone who signed up stands, as shares first: "75% passed · 120"; a figure under 5 says so, with no share
+  // a hidden outcome of a bigger project names its 1 to 4 people (policy v10)
+  const COUNT: Record<string, string> = { passed: "passed", failed: "failed", lost: "lost_blackhole", open: "in_progress", open_alumni: "in_progress_alumni", frozen: "frozen", closed: "closed", unmarked: "closed_unmarked" };
   const share = (key: string, v: Count) => {
-    const label = f.t(`holy.o.${key}`);
-    return v === null || !r.registered ? `${label[0].toUpperCase()}${label.slice(1)}: ${n(v)}` : `${Math.round((100 * num(v)) / r.registered)}% ${label} · ${f.num(num(v))}`;
+    const label = f.t(`holy.o.${key}`), names = r.who?.[COUNT[key]]?.length ? ` · ${r.who[COUNT[key]].join(", ")}` : "";
+    const exact = v === null && r.who?.[COUNT[key]]?.length ? r.who[COUNT[key]].length : v; // a hidden figure its names tell
+    return exact === null || !r.registered ? `${label[0].toUpperCase()}${label.slice(1)}: ${n(exact)}${names}` : `${Math.round((100 * num(exact)) / r.registered)}% ${label} · ${f.num(num(exact))}${names}`;
   };
   const failing = [...reasons(FLAGGED, "holy.t.flag"), ...reasons(UNFLAGGED, "holy.t.noflag")];
   const passing = [
@@ -228,7 +244,7 @@ function donutTip(pg: Page, name: string, r: Row): string {
     has(r.attempts) ? f.t("holy.t.signed", { reg: n(r.registered), attempts: n(r.attempts) }) : f.t("holy.t.signed_only", { reg: n(r.registered) }),
     ...(r.logins?.length ? [f.t("holy.t.who", { who: r.logins.join(", ") })] : []), "---",
     share("passed", r.passed),
-    ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", r.in_progress], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
+    ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", r.in_progress], ["open_alumni", r.in_progress_alumni], ["frozen", r.frozen], ["closed", r.closed], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
       .filter(([, v]) => some(v)).map(([k, v]) => share(k, v)),
     ...(some(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: n(r.failed_attempts) })}`, ...failing] : []),
     ...(passing.length ? ["---", `# ${f.t("holy.t.how_passed")}`, ...passing] : []),
@@ -242,7 +258,7 @@ function seriesRow(rows: (Row | undefined)[]): Row | undefined {
   if (!rs.length) return undefined;
   const sum = (k: keyof Row) => rs.reduce((a, r) => a + num(r[k] as number), 0);
   return { registered: sum("registered"), passed: sum("passed"), failed: sum("failed"), lost_blackhole: sum("lost_blackhole"), first_try: sum("first_try"),
-    in_progress: sum("in_progress"), abandoned: sum("abandoned"), closed_unmarked: sum("closed_unmarked") };
+    in_progress: sum("in_progress"), in_progress_alumni: sum("in_progress_alumni"), frozen: sum("frozen"), closed: sum("closed"), abandoned: sum("abandoned"), closed_unmarked: sum("closed_unmarked") };
 }
 
 function reasonParts(rows: (Row | undefined)[]) {
@@ -342,7 +358,7 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any): Section[] {
     + (shown.length ? shown.map((b) => `<div class="hg-strip"><h3>${esc(b.name)}<span class="count"><span class="sep"> · </span>${esc(f.plural(b.slugs.length, "holy.o_count"))}</span></h3>`
       + `<ol class="donuts">${b.slugs.map((x) => projectDonut(pg, pname(x), row(x), row(x)?.median_days != null ? f.t("holy.dn_days", { n: f.num(row(x)!.median_days!) }) : "")).join("")}</ol></div>`).join("")
       : `<p class="note">${esc(f.t("holy.o_none"))}</p>`);
-  const donutKey = `<ul class="sb-key">${(["pass", "out", "failed", "lost", "gone"] as const).map((k) => `<li><i class="dn-${k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}`
+  const donutKey = `<ul class="sb-key">${(["out", "pass", "failed", "open", "rest"] as const).map((k) => `<li><i class="dn-${k === "rest" ? "none" : k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}`
     + `<li><i class="dn-few"></i>${esc(f.t("holy.dn_few_key"))}</li><li><i class="dn-nobody"></i>${esc(f.t("holy.dn_nobody"))}</li></ul>`;
   // why attempts failed, per milestone and for the Outer Core
   const reasonBars = whyBars(pg, [...G.common_core[kind].map((items, k): [string, (Row | undefined)[]] => [f.t(`groups.${RANKS[k]}`), items.flatMap(slugsOf).map(row)]), [f.t("groups.outer-core"), outer]]);
@@ -372,7 +388,26 @@ export function cohortsSection(pg: Page, S: any): Section | null {
     { label: f.t("holy.side_still"), keys: STILL.map((k) => ({ key: `st-${k}`, label: f.t(`holy.state.${k}`) })) },
     { label: f.t("holy.state.blackholed"), keys: [{ key: "st-blackholed", label: f.t("holy.state.blackholed") }] },
     { lead: f.t("holy.h_still"), count: f.t("holy.h_people") }, f.t("holy.cohorts"), f.num);
-  return { id: "cohorts", nav: f.t("holy.cohorts"), html: section("cohorts", f.t("holy.cohorts"), `<p class="note">${esc(f.t("holy.cohorts_note"))}</p>${yearBars}`) };
+  return { id: "cohorts", nav: f.t("holy.cohorts"), html: section("cohorts", f.t("holy.cohorts"), `<p class="note">${esc(f.t("holy.cohorts_note"))}</p>${yearBars}${retention(pg, S.cohorts)}`) };
+}
+
+/** Who is still here 3, 6, 12 and 18 months after starting, kickoff month by month, newest first (owner, 2026-12-01: a
+ * count from then on), and the average level of who is still here. 42 Madrid's: slate, darker the more stayed. */
+function retention(pg: Page, cohorts: any[]): string {
+  // a kickoff month under 5 people has nothing to show: left out rather than a row of dots
+  const f = pg.f, rows = cohorts.filter((c) => c.retention && c.people != null).sort((a, b) => String(b.cohort).localeCompare(String(a.cohort)));
+  if (!rows.length) return "";
+  const MONTHS = ["3", "6", "12", "18"];
+  let lv = 0, n = 0;
+  for (const c of rows) if (c.level_avg != null) { const k = num(c.active) + num(c.transcender); lv += c.level_avg * k; n += k; }
+  const label = (k: string) => `${f.monthLabel(k).split(" ")[0]} ${k.slice(0, 4)}`;
+  const cell = (v: number | null) => v == null ? `<td class="ret-none">·</td>` : `<td style="--v:${v.toFixed(3)}">${esc(f.pct(v, 1))}</td>`;
+  const head = `<thead><tr><th scope="col">${esc(f.t("holy.ret_cohort"))}</th>${MONTHS.map((m) => `<th scope="col">${esc(f.t("holy.ret_col", { n: m }))}</th>`).join("")}`
+    + `<th scope="col">${esc(f.t("holy.ret_people"))}</th></tr></thead>`;
+  const body = rows.map((c) => `<tr><th scope="row">${esc(label(String(c.cohort)))}</th>${MONTHS.map((m) => cell(c.retention[m])).join("")}`
+    + `<td class="ret-n">${c.people == null ? esc(f.t("holy.under5")) : esc(f.num(c.people))}</td></tr>`).join("");
+  return `<h3 class="ret-title">${esc(f.t("holy.ret_title"))}</h3>${n ? `<p class="hg-lead">${esc(f.t("holy.ret_level", { level: f.num(lv / n, 1) }))}</p>` : ""}`
+    + `<div class="table-wrap"><table class="ret">${head}<tbody>${body}</tbody></table></div><p class="note">${esc(f.t("holy.ret_note"))}</p>`;
 }
 
 /** The Piscine's figures: everyone who did it in Madrid, admitted or not: who got in per Piscine, and every day, rush and
@@ -390,7 +425,7 @@ function piscineSections(pg: Page, stats: any): Section[] {
   const strip = (title: string, slugs: string[]) => `<div class="hg-strip"><h3>${esc(title)}</h3><ol class="donuts">${slugs.map((s) => projectDonut(pg, G.projects[s]?.name.replace(/^C Piscine /, "") || s, row(s),
     row(s)?.median_mark != null ? f.t("holy.dn_mark", { n: f.num(row(s)!.median_mark!) }) : "")).join("")}</ol></div>`;
   const days = G.piscine.slice(0, 2).flat().sort(), [rushes, exams] = [G.piscine[2], G.piscine[3]];
-  const donutKey = `<ul class="sb-key">${(["pass", "failed", "gone"] as const).map((k) => `<li><i class="dn-${k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}</ul>`;
+  const donutKey = `<ul class="sb-key">${(["pass", "failed", "rest"] as const).map((k) => `<li><i class="dn-${k === "rest" ? "none" : k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}</ul>`;
   const admBar = (label: string, people: number | null, admitted: number): Bar => ({ label, count: n(people),
     parts: [{ key: "st-active", value: admitted }, { key: "st-piscine", value: num(people) - admitted }],
     tip: (k, v, sh) => `${label} · ${f.t(k === "st-active" ? "holy.admitted" : "holy.not_admitted")}: ${f.num(v)} (${Math.round(sh * 100)}%)` });
@@ -415,7 +450,8 @@ export function holyPage(pg: Page, stats: any, drawn: HolyData | null = null): S
 /** Campus · Projects: a Common Core track's figures (C or Python, yours first) and the Outer Core's. */
 export function campusProjectsPage(pg: Page, stats: any, drawn: HolyData | null = null): Section[] {
   G = drawn || BUILT_IN;
-  return campusSections(pg, holyKind(pg) === "python" ? "python" : "c", stats);
+  // 42 Madrid's: either track, yours first (not holyKind: that one offers only your own graphs)
+  return campusSections(pg, pg.q("graph", myTrack(pg.D.extras) === "python" ? "python" : "c", ["c", "python"]) as "c" | "python", stats);
 }
 
 /** Campus · Piscine: everyone who did the C Piscine in Madrid. */

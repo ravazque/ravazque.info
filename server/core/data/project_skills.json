@@ -189,5 +189,102 @@
  "Work Experience": [
   "Group & interpersonal",
   "Company experience"
+ ],
+ "Python Module 00": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 01": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 02": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 03": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 04": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 05": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 06": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 07": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 08": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 09": [
+  "Rigor",
+  "Object-oriented programming",
+  "Imperative programming"
+ ],
+ "Python Module 10": [
+  "Rigor",
+  "Functional programming"
+ ],
+ "A-Maze-ing": [
+  "Adaptation & creativity",
+  "Algorithms & AI",
+  "Graphics",
+  "Group & interpersonal"
+ ],
+ "Fly-in": [
+  "Algorithms & AI",
+  "Graphics",
+  "Rigor"
+ ],
+ "Call Me Maybe": [
+  "Algorithms & AI",
+  "Object-oriented programming",
+  "DB & Data"
+ ],
+ "Codexion": [
+  "Algorithms & AI",
+  "Imperative programming",
+  "Unix"
+ ],
+ "Pac-Man": [
+  "Group & interpersonal",
+  "Graphics",
+  "Object-oriented programming",
+  "Algorithms & AI"
+ ],
+ "RAG against the machine": [
+  "Algorithms & AI",
+  "Object-oriented programming",
+  "DB & Data"
+ ],
+ "The Answer Protocol": [
+  "Network & system administration",
+  "Graphics",
+  "Group & interpersonal",
+  "Rigor"
+ ],
+ "tree_nity": [
+  "Algorithms & AI",
+  "Unix",
+  "Rigor"
  ]
 }

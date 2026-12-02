@@ -40,6 +40,9 @@ type fake42 struct {
 	requests atomic.Int64
 	piscine  atomic.Int64 // the Piscine's part of a campus count began
 	ended    atomic.Int64 // asked whether a Piscine ended
+	light    atomic.Bool  // the user's own lists answer (empty), for the simple profile's light read
+	users    atomic.Int64 // light reads of the user
+	onCampus atomic.Int64 // reads of who is on campus now
 }
 
 func (f *fake42) handler(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +66,14 @@ func (f *fake42) handler(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/v2/cursus/9/projects":
 		f.piscine.Add(1)
 		w.Write([]byte(`[{"id":11,"slug":"c-piscine-c-00"}]`))
+	case f.light.Load() && r.URL.Path == "/v2/users/990002":
+		f.users.Add(1)
+		json.NewEncoder(w).Encode(f.me)
+	case f.light.Load() && strings.HasPrefix(r.URL.Path, "/v2/users/990002/"):
+		w.Write([]byte("[]"))
+	case r.URL.Path == "/v2/campus/22/locations" && r.URL.Query().Get("filter[active]") == "true":
+		f.onCampus.Add(1)
+		w.Write([]byte(`[{"id":1},{"id":2}]`))
 	case r.URL.Path == "/v2/blocs" && f.bloc.Load() != nil:
 		f.blocs.Add(1)
 		json.NewEncoder(w).Encode(f.bloc.Load())
@@ -217,9 +228,9 @@ func TestCallbackSignsInWithoutLeakingTheToken(t *testing.T) {
 	if strings.Contains(body, "SECRET-USER-TOKEN") || !strings.Contains(body, `"login":"tmidway"`) || !strings.Contains(body, `"owner":true`) {
 		t.Fatal(body)
 	}
-	e.s.Jobs.Drain()
-	if st := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); !strings.Contains(st, `"state":"failed"`) {
-		t.Fatalf("the first extraction was queued and ran: %s", st)
+	e.s.NowJobs.Drain() // signing in reads the simple profile, never the whole history (owner, 2026-11-29)
+	if st := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); !strings.Contains(st, `"state":"none"`) {
+		t.Fatalf("signing in started the whole history: %s", st)
 	}
 }
 
@@ -367,19 +378,76 @@ func TestKeptReportHidesOptedOutStudents(t *testing.T) {
 
 // With no report on the server, the status alone starts nothing (the browser hands its copy back first); with kick it
 // starts an extraction, also while the status still says done.
-func TestStatusExtractsOnlyWhenKicked(t *testing.T) {
+// The whole history is read only when its button asks (owner, 2026-11-29): neither the status nor signing in starts it.
+func TestStatusNeverStartsTheWholeHistory(t *testing.T) {
 	e := newEnv(t, nil)
 	e.signIn(t)
-	e.s.Jobs.Drain()
 	e.seed(t, 990002, "../../core/testdata/golden/new.report.json")
 	e.s.Store.DropReport(990002)
 	e.s.M.Delete(e.s.M.Keys("cooldown:*")...)
-	if r := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); !strings.Contains(r, `"state":"done"`) || !strings.Contains(r, `"has_report":false`) {
-		t.Fatal(r)
+	for _, path := range []string{"/api/me/status", "/api/me/status?kick=1"} {
+		if r := readAll(e.do(t, "GET", path, nil, nil)); !strings.Contains(r, `"state":"done"`) || !strings.Contains(r, `"has_report":false`) {
+			t.Fatal(path, r)
+		}
 	}
-	// The worker may take the job before the answer is written: queued and running both mean it started.
-	if r := readAll(e.do(t, "GET", "/api/me/status?kick=1", nil, nil)); !strings.Contains(r, `"state":"queued"`) && !strings.Contains(r, `"state":"running"`) {
-		t.Fatal("kick with a done status and no report:", r)
+	if q := e.s.Jobs.Queued(); len(q) != 0 {
+		t.Fatalf("queued %v", q)
+	}
+	if r := readAll(e.do(t, "POST", "/api/me/refresh", nil, nil)); !strings.Contains(r, `"state":"queued"`) && !strings.Contains(r, `"state":"running"`) {
+		t.Fatal("the button did not start it:", r)
+	}
+}
+
+// Signing in reads the simple profile (about ten requests); a visit within the hour reads nothing again; 42 Madrid's
+// hourly figures come beside it (counts only); Delete my data takes the summary away.
+func TestSignInReadsTheSimpleProfile(t *testing.T) {
+	e := newEnv(t, nil)
+	e.f.light.Store(true)
+	e.signIn(t)
+	e.s.NowJobs.Drain()
+	if q := e.s.Jobs.Queued(); len(q) != 0 || e.s.Store.Status(990002).State == "queued" {
+		t.Fatalf("signing in started the whole history: %v", q)
+	}
+	get := func() map[string]any {
+		var v map[string]any
+		json.Unmarshal([]byte(readAll(e.do(t, "GET", "/api/me/now", nil, nil))), &v)
+		return v
+	}
+	v := get()
+	now, _ := v["now"].(map[string]any)
+	if now == nil || now["profile"].(map[string]any)["login"] != "tmidway" || v["refreshing"] != false {
+		t.Fatalf("now = %v", v)
+	}
+	get()
+	e.s.NowJobs.Drain()
+	if n := e.f.users.Load(); n != 1 {
+		t.Fatalf("read %d times within the hour", n)
+	}
+	var m map[string]any
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		if m, _ = get()["madrid"].(map[string]any); m["on_campus"] != nil && m["students"] != nil {
+			break
+		}
+	}
+	if m["on_campus"] != 2.0 || m["students"] != 3.0 || m["level_median"] != 9.1 {
+		t.Fatalf("madrid = %v", m)
+	}
+	if n := e.f.onCampus.Load(); n != 1 {
+		t.Fatalf("who is on campus read %d times in one hour", n)
+	}
+	e.do(t, "POST", "/api/me/delete", nil, nil)
+	if k := e.s.M.Keys("now:*"); len(k) != 0 {
+		t.Fatalf("left: %v", k)
+	}
+}
+
+// Without consent the summary is not read nor shown.
+func TestSimpleProfileNeedsConsent(t *testing.T) {
+	e := newEnv(t, nil)
+	e.signIn(t)
+	e.s.M.Delete(e.s.M.Keys("consent:*")...)
+	if r := e.do(t, "GET", "/api/me/now", nil, nil); r.StatusCode != 409 {
+		t.Fatalf("status %d", r.StatusCode)
 	}
 }
 
@@ -687,6 +755,11 @@ func TestTestProfilesNeverReachThe42API(t *testing.T) {
 	}
 	if r := d.do(t, "GET", "/api/me/view", nil, nil); r.StatusCode != 200 {
 		t.Fatalf("the test profile's report after deleting: %d", r.StatusCode)
+	}
+	// its simple profile comes from the saved report
+	var v struct{ Now struct{ Projects []any } }
+	if json.Unmarshal([]byte(readAll(d.do(t, "GET", "/api/me/now", nil, nil))), &v); len(v.Now.Projects) == 0 {
+		t.Fatal("no simple profile for a test profile")
 	}
 }
 
@@ -998,5 +1071,159 @@ func TestMondayCountKeepsAnUnchangedPiscine(t *testing.T) {
 	json.Unmarshal(*e.s.campus.Load(), &got)
 	if e.f.piscine.Load() != 1 || got.Piscine["generated_at"] == kept["generated_at"] || got.Piscine["optout"] != e.s.optoutPrint() {
 		t.Fatalf("the owner's count kept it: %d %v", e.f.piscine.Load(), got.Piscine)
+	}
+}
+
+// The hucha is read after the count and kept in it as "pool"; the next count keeps the last one until its own is read.
+func TestPoolKeptInTheCount(t *testing.T) {
+	e := newEnv(t, nil)
+	if err := e.s.runPool(context.Background(), time.Now); err == nil {
+		t.Fatal("a pool with no count to keep it in")
+	}
+	if err := e.s.runCampus(context.Background(), time.Now, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.s.runPool(context.Background(), time.Now); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Pool map[string]any `json:"pool"`
+	}
+	json.Unmarshal(*e.s.campus.Load(), &got)
+	if got.Pool["state"] != "filling" || got.Pool["people"] != 1.0 || got.Pool["missing"] != 1.0 || got.Pool["generated_at"] == nil {
+		t.Fatalf("pool %v", got.Pool)
+	}
+	at := got.Pool["generated_at"]
+	if err := e.s.runCampus(context.Background(), time.Now, false); err != nil {
+		t.Fatal(err)
+	}
+	got.Pool = nil
+	json.Unmarshal(*e.s.campus.Load(), &got)
+	if got.Pool["generated_at"] != at {
+		t.Fatalf("the count dropped the pool: %v", got.Pool)
+	}
+	b, _ := json.Marshal(map[string]any{"generated_at": at, "people": map[string]any{}, "funnel": map[string]any{}, "projects": []any{}, "pool": got.Pool})
+	if err := core.CheckCampusStats(b); err != nil {
+		t.Fatalf("the import refuses it: %v", err)
+	}
+}
+
+// The colour picker's four themes: 42 Madrid's coalitions as the bloc names them (slug, name, plain-hex colour only).
+func TestSessionCarriesTheMadridCoalitionsColours(t *testing.T) {
+	e := newEnv(t, nil)
+	e.f.bloc.Store([]any{map[string]any{"coalitions": []any{
+		map[string]any{"id": 8, "slug": "marventis", "name": "Marventis", "color": "#1E88E5", "score": 1},
+		map[string]any{"id": 7, "slug": "zefiria", "name": "Zefiria", "color": "#E39F0B", "score": 2},
+		map[string]any{"id": 9, "slug": "ignisaria", "name": "Ignisaria", "color": "red;background:url(x)", "score": 3},
+	}}})
+	e.s.refreshCoalitions(context.Background())
+	var v struct{ Coalitions []map[string]string }
+	json.Unmarshal([]byte(readAll(e.do(t, "GET", "/api/session", nil, nil))), &v)
+	got, _ := json.Marshal(v.Coalitions)
+	if string(got) != `[{"color":"#E39F0B","name":"Zefiria","slug":"zefiria"},{"color":"#1E88E5","name":"Marventis","slug":"marventis"}]` {
+		t.Fatalf("coalitions = %s", got)
+	}
+}
+
+// make dev's "Zero 42 requests" (cookie dev_quiet=1): the background reads a page starts (42 Madrid's levels, who is on
+// campus) are skipped and the owner's "back after an hour" is refused; the session shows the request counter in dev
+// only, and the cookie means nothing without dev profiles.
+func TestDevQuietSkipsReads(t *testing.T) {
+	dir := t.TempDir()
+	var rep map[string]any
+	raw, _ := os.ReadFile("../../core/testdata/golden/new.report.json")
+	json.Unmarshal(raw, &rep)
+	rep["test_profile"] = 990001
+	raw, _ = json.Marshal(rep)
+	os.WriteFile(dir+"/real-tnova.json", raw, 0o600)
+	quiet := func(e *env, on bool) {
+		u, _ := url.Parse(e.srv.URL)
+		c := &http.Cookie{Name: "dev_quiet", Value: "1", Path: "/"}
+		if !on {
+			c.MaxAge = -1
+		}
+		e.jar.SetCookies(u, []*http.Cookie{c})
+	}
+	dev := func() *env {
+		d := newEnv(t, func(s *app.Settings) { s.DevProfiles = dir + "/real-*.json"; s.OwnerLogin = "tnova" })
+		d.do(t, "GET", "/dev/login?as=tnova", nil, nil)
+		var sess struct{ User struct{ CSRF string } }
+		json.Unmarshal([]byte(readAll(d.do(t, "GET", "/api/session", nil, nil))), &sess)
+		d.csrf = sess.User.CSRF
+		return d
+	}
+	pages := func(e *env) {
+		e.do(t, "GET", "/api/me/now", nil, nil)
+		e.do(t, "GET", "/api/me/view", nil, nil)
+		time.Sleep(300 * time.Millisecond)
+	}
+
+	d := dev()
+	if s := readAll(d.do(t, "GET", "/api/session", nil, nil)); !strings.Contains(s, `"requests":`) {
+		t.Fatal("dev: the session carries the request counter:", s)
+	}
+	quiet(d, true)
+	pages(d)
+	if m, o := d.f.madrid.Load(), d.f.onCampus.Load(); m != 0 || o != 0 {
+		t.Fatalf("quiet: 42 Madrid's levels read %d times, on campus %d", m, o)
+	}
+	if r := d.do(t, "POST", "/dev/live", nil, nil); r.StatusCode != http.StatusConflict {
+		t.Fatal("quiet: back after an hour is refused:", r.StatusCode)
+	}
+
+	// a profile turned live (back after an hour) before quiet: no light read, no extraction while quiet is on
+	quiet(d, false)
+	if r := d.do(t, "POST", "/dev/live", nil, nil); r.StatusCode != http.StatusNoContent {
+		t.Fatal("live:", r.StatusCode)
+	}
+	quiet(d, true)
+	before := d.f.requests.Load()
+	d.do(t, "GET", "/api/me/now", nil, nil)
+	if r := d.do(t, "POST", "/api/me/refresh", nil, nil); r.StatusCode != http.StatusConflict {
+		t.Fatal("quiet: the refresh is refused:", r.StatusCode)
+	}
+	time.Sleep(300 * time.Millisecond)
+	if n := d.f.requests.Load() - before; n != 0 {
+		t.Fatalf("quiet: a live profile still made %d requests", n)
+	}
+
+	d = dev() // the same pages without the cookie do read them
+	pages(d)
+	if d.f.madrid.Load() == 0 || d.f.onCampus.Load() == 0 {
+		t.Fatal("not quiet: the background reads run")
+	}
+
+	p := newEnv(t, nil)
+	p.signIn(t)
+	if s := readAll(p.do(t, "GET", "/api/session", nil, nil)); strings.Contains(s, `"requests"`) {
+		t.Fatal("production: no request counter:", s)
+	}
+	req := httptest.NewRequest("GET", "/api/me/now", nil)
+	req.AddCookie(&http.Cookie{Name: "dev_quiet", Value: "1"})
+	if p.s.devQuiet(req) {
+		t.Fatal("production ignores dev_quiet")
+	}
+}
+
+// 42 Madrid's coalitions (owner, 2026-12-01): /api/campus-stats carries the four's standing, live from the bloc the
+// server reads every 15 minutes, with nothing of the reader (no "mine").
+func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
+	e := newEnv(t, nil)
+	e.signIn(t)
+	e.f.bloc.Store([]any{map[string]any{"id": 1.0, "coalitions": []any{map[string]any{"id": 7.0, "name": "A", "score": 10.0, "color": "#112233"},
+		map[string]any{"id": 8.0, "name": "B", "score": 30.0, "color": "#445566"}}}})
+	if _, err := e.s.API.Bloc(context.Background(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Coalitions []map[string]any `json:"coalitions"`
+	}
+	body := readAll(e.do(t, "GET", "/api/campus-stats", nil, nil))
+	json.Unmarshal([]byte(body), &got)
+	if len(got.Coalitions) != 2 || got.Coalitions[0]["name"] != "B" {
+		t.Fatalf("the standing, best first: %s", body)
+	}
+	if strings.Contains(body, `"mine":true`) {
+		t.Fatalf("nothing of the reader: %s", body)
 	}
 }

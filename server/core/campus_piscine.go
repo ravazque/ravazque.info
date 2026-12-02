@@ -194,6 +194,12 @@ func CheckCampusStats(raw []byte) error {
 					}
 					continue
 				}
+				if k == "who" {
+					if err := checkWho(t, y); err != nil {
+						return err
+					}
+					continue
+				}
 				if personKeys[k] {
 					return fmt.Errorf("holds %q: a count holds nothing about anyone", k)
 				}
@@ -232,6 +238,33 @@ func checkLogins(row map[string]any, v any) error {
 	return nil
 }
 
+// whoKeys: the outcomes of a project row that can name the 1 to 4 people they cover (policy v10).
+var whoKeys = map[string]bool{"passed": true, "failed": true, "lost_blackhole": true, "in_progress": true, "in_progress_alumni": true,
+	"frozen": true, "closed": true, "closed_unmarked": true}
+
+// checkWho: a row 5 or more signed up for may name, under who, the 1 to 4 people of an outcome whose figure it hides.
+func checkWho(row map[string]any, v any) error {
+	m, ok := v.(map[string]any)
+	n, isNum := row["registered"].(float64)
+	if !ok || !isNum || n < 5 || Str(row, "slug") == "" || len(m) == 0 {
+		return errors.New("who outside a project of 5 or more people")
+	}
+	for k, x := range m {
+		list, isList := x.([]any)
+		// the outcome's figure: 1 to 4, or hidden in a count made before figures were exact (2026-12-02)
+		c, num := row[k].(float64)
+		if _, has := row[k]; !whoKeys[k] || !isList || len(list) == 0 || len(list) > 4 || !has || (num && (c < 1 || c > 4 || float64(len(list)) > c)) || (!num && row[k] != nil) {
+			return errors.New("who names an outcome it may not")
+		}
+		for _, l := range list {
+			if s, _ := l.(string); !loginPattern.MatchString(s) {
+				return errors.New("who holds something else than a login")
+			}
+		}
+	}
+	return nil
+}
+
 // DropLogins takes the opted-out students out of a count's names (a project's logins), the key with them when none is
 // left; with nobody to drop, or a count it can't read, it gives raw back as it was.
 func DropLogins(raw []byte, optout []string) []byte {
@@ -248,7 +281,26 @@ func DropLogins(raw []byte, optout []string) []byte {
 	}
 	for _, x := range List(v, "projects") {
 		row, _ := x.(map[string]any)
-		if row == nil || row["logins"] == nil {
+		if row == nil {
+			continue
+		}
+		if who, ok := row["who"].(map[string]any); ok { // an outcome's names (policy v10)
+			for k := range who {
+				var keep []any
+				for _, l := range List(who, k) {
+					if s, _ := l.(string); !gone[s] {
+						keep = append(keep, l)
+					}
+				}
+				if who[k] = keep; len(keep) == 0 {
+					delete(who, k)
+				}
+			}
+			if len(who) == 0 {
+				delete(row, "who")
+			}
+		}
+		if row["logins"] == nil {
 			continue
 		}
 		var keep []any

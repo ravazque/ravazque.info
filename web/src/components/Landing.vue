@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The landing: who it is for, the policy to accept, sign in with 42, and the accent field behind the mark.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { fmt, loadSession, state } from "../state";
 import { startLanding } from "../legacy/field.js";
@@ -20,6 +20,8 @@ const devGroups = computed(() => (["test", "real"] as const).map((kind) => ({ ki
   items: (state.session?.dev_logins || []).filter((d) => d.label.toLowerCase().startsWith(kind)).map((d) => ({ href: d.href, name: d.label.split(" · ").slice(1).join(" · ") })) }))
   .filter((g) => g.items.length));
 const devPick = ref<HTMLElement | null>(null);
+// make dev-live only: the test modes to enter a profile with (production builds drop it)
+const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import("./DevPanel.vue")) : null;
 function enterDev(ev: Event) {
   const picked = (ev.target as HTMLFormElement).querySelector("select")?.value;
   const known = devGroups.value.flatMap((g) => g.items).find((i) => i.href === picked); // the session's own list, not the page's
@@ -86,6 +88,7 @@ const acceptParts = computed(() => f.value.t("site.accept").split("{privacy}"));
             <select><option v-for="d in g.items" :key="d.href" :value="d.href">{{ d.name }}</option></select></label>
           <button class="btn secondary" type="submit">{{ f.t("dev.enter") }}</button>
         </form>
+        <component :is="DevPanel" v-if="DevPanel" before-login />
       </div>
       <p class="note">{{ f.t("site.only_madrid") }} {{ f.t("site.independent") }}</p>
       <SiteLinks />

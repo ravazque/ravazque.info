@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -437,8 +438,37 @@ func TestCampusOpenAttemptByWhoHasIt(t *testing.T) {
 		}
 	}
 	c.Attempts(pus)
+	// the Outer Core (owner, 2026-12-02): no freeze there, so an account not active is closed; an Alumni can still do it
 	p := projectRow(t, campusResult(t, c), "work-experience-ii")
-	if p["registered"] != 30.0 || p["in_progress"] != 10.0 || p["abandoned"] != 15.0 || p["lost_blackhole"] != 5.0 || p["failed"] != 0.0 {
+	if p["registered"] != 30.0 || p["in_progress"] != 10.0 || p["in_progress_alumni"] != 5.0 || p["closed"] != 10.0 || p["frozen"] != 0.0 ||
+		p["lost_blackhole"] != 5.0 || p["failed"] != 0.0 || p["abandoned"] != nil {
+		t.Fatalf("row %v", p)
+	}
+}
+
+// The Common Core (owner, 2026-12-02): nobody is an Alumni there, so an open attempt is on it (account active), frozen
+// (account not active) or lost to the black hole.
+func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	var people []any
+	people = append(people, many(900001, 5, "", "2025-09-01T08:00:00Z", "", true)...)
+	people = append(people, many(900011, 6, "", "2025-09-01T08:00:00Z", "", false)...)
+	people = append(people, many(900021, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...)
+	c.People(people)
+	var pus []any
+	for _, from := range []int{900001, 900011, 900021} {
+		n := 5
+		if from == 900011 {
+			n = 6
+		}
+		pus = append(pus, handedIn(uidRange(from, n)...)...)
+		for _, uid := range uidRange(from, n) {
+			pus = append(pus, projectUser(600000+uid-900000, uid, "42cursus-libft", "in_progress", nil, nil, "2026-06-01T00:00:00Z", "", tm{3000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"}))
+		}
+	}
+	c.Attempts(pus)
+	p := projectRow(t, campusResult(t, c), "42cursus-libft")
+	if p["in_progress"] != 5.0 || p["frozen"] != 6.0 || p["lost_blackhole"] != 5.0 || p["closed"] != 0.0 || p["in_progress_alumni"] != 0.0 {
 		t.Fatalf("row %v", p)
 	}
 }
@@ -642,5 +672,123 @@ func TestPiscineLateJoinersStayInTheirPiscine(t *testing.T) {
 	json.Unmarshal(raw, &out)
 	if pis := out["piscines"].([]any); len(pis) != 1 || pis[0].(map[string]any)["cohort"] != "2026-10" || pis[0].(map[string]any)["people"] != 6.0 {
 		t.Fatalf("piscines %v", pis)
+	}
+}
+
+// Cohorts (owner, 2026-12-01): the share of each kickoff month not black-holed 3, 6, 12 and 18 months after it began (only
+// once that long has passed: a younger cohort has no value there, not 100 %), and the average level of who is still here.
+func TestCampusCohortRetentionAndLevel(t *testing.T) {
+	c := NewCampusCount(nil, campusNow) // 2026-11-25
+	level := func(xs []any, l float64) []any {
+		for _, x := range xs {
+			x.(map[string]any)["level"] = l
+		}
+		return xs
+	}
+	c.People(level(many(900001, 5, "Cadet", "2024-09-02T08:00:00Z", "2025-06-01T00:00:00Z", false), 3))  // gone after 9 months
+	c.People(level(many(900011, 5, "Cadet", "2025-03-03T08:00:00Z", "2027-06-01T00:00:00Z", true), 7.5)) // still here
+	c.People(level(many(900021, 5, "Cadet", "2026-10-05T08:00:00Z", "2027-06-01T00:00:00Z", true), 1))   // too young for 3 months
+	c.Attempts(handedIn(append(append(uidRange(900001, 5), uidRange(900011, 5)...), uidRange(900021, 5)...)...))
+	out := campusResult(t, c)
+	by := map[string]map[string]any{}
+	for _, r := range out["cohorts"].([]any) {
+		by[r.(map[string]any)["cohort"].(string)] = r.(map[string]any)
+	}
+	ret := func(k string) string { return fmt.Sprint(by[k]["retention"]) }
+	if ret("2024-09") != "map[12:0 18:0 3:1 6:1]" {
+		t.Fatalf("2024-09 retention %s", ret("2024-09"))
+	}
+	if ret("2025-03") != "map[12:1 18:1 3:1 6:1]" {
+		t.Fatalf("2025-03 retention %s", ret("2025-03"))
+	}
+	if ret("2026-10") != "map[12:<nil> 18:<nil> 3:<nil> 6:<nil>]" {
+		t.Fatalf("a young cohort has no value yet: %s", ret("2026-10"))
+	}
+	if by["2025-03"]["level_avg"] != 7.5 || by["2024-09"]["level_avg"] != nil {
+		t.Fatalf("level of who is still here: %v / %v", by["2025-03"]["level_avg"], by["2024-09"]["level_avg"])
+	}
+}
+
+// Review (2026-12-02): a Transcender or Alumni may carry a past blackholed_at: not lost. And a share must not give away
+// a count under 5: a cell where 1 to 4 were lost (or kept) is hidden like any count under 5.
+func TestCampusRetentionKeepsFinishersAndHidesSmallCounts(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	c.People(many(900001, 6, "Transcender", "2024-09-02T08:00:00Z", "2025-01-01T00:00:00Z", true)) // finished: a past date, not lost
+	c.People(many(900011, 9, "Cadet", "2024-03-04T08:00:00Z", "2027-06-01T00:00:00Z", true))
+	c.People(many(900021, 2, "Cadet", "2024-03-04T08:00:00Z", "2024-05-01T00:00:00Z", false)) // 2 of 11 lost by 3 months: under 5
+	c.Attempts(handedIn(append(append(uidRange(900001, 6), uidRange(900011, 9)...), uidRange(900021, 2)...)...))
+	by := map[string]map[string]any{}
+	for _, r := range campusResult(t, c)["cohorts"].([]any) {
+		by[r.(map[string]any)["cohort"].(string)] = r.(map[string]any)
+	}
+	if got := fmt.Sprint(by["2024-09"]["retention"]); got != "map[12:1 18:1 3:1 6:1]" {
+		t.Fatalf("finishers are not lost: %s", got)
+	}
+	if got := fmt.Sprint(by["2024-03"]["retention"]); got != "map[12:<nil> 18:<nil> 3:<nil> 6:<nil>]" {
+		t.Fatalf("2 lost of 11 is a count under 5: %s", got)
+	}
+}
+
+// Review (2026-12-02): retention counts from each person's own start, and a month's cell waits until its last member is
+// that old (a cohort's 29 August kickoff is not 3 months old on 25 November).
+func TestCampusRetentionFromEachOnesStart(t *testing.T) {
+	c := NewCampusCount(nil, campusNow) // 2026-11-25
+	c.People(many(900001, 4, "Cadet", "2026-08-03T08:00:00Z", "2027-06-01T00:00:00Z", true))
+	c.People(many(900005, 1, "Cadet", "2026-08-29T08:00:00Z", "2027-06-01T00:00:00Z", true))
+	c.Attempts(handedIn(uidRange(900001, 5)...))
+	row := campusResult(t, c)["cohorts"].([]any)[0].(map[string]any)
+	if got := fmt.Sprint(row["retention"]); got != "map[12:<nil> 18:<nil> 3:<nil> 6:<nil>]" {
+		t.Fatalf("not 3 months old for all of it yet: %s", got)
+	}
+}
+
+// Owner, 2026-12-02 (privacy policy v10): in a project 5 or more signed up for, an outcome that covers only 1 to 4 people
+// keeps their logins under "who" (who passed, failed, is still on it…), as the intra shows them; the larger outcomes don't.
+func TestCampusNamesAnOutcomeOfFewInABiggerProject(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	c.People(many(900001, 8, "", "2025-09-01T08:00:00Z", "", true))
+	c.People(many(900009, 2, "Transcender", "2023-09-01T08:00:00Z", "", true))
+	pus := handedIn(uidRange(900001, 10)...)
+	for _, uid := range uidRange(900001, 8) {
+		pus = append(pus, projectUser(530000+uid-900000, uid, "tokenizer", "in_progress", nil, nil, "2026-11-01T00:00:00Z", "", tm{5000000 + uid, nil, nil, "in_progress", "2026-11-01T00:00:00Z"}))
+	}
+	for _, uid := range uidRange(900009, 2) {
+		pus = append(pus, projectUser(530000+uid-900000, uid, "tokenizer", "finished", true, 100.0, "2026-10-01T00:00:00Z", "2026-10-20T00:00:00Z", tm{5000000 + uid, 100.0, true, "finished", "2026-10-01T00:00:00Z"}))
+	}
+	c.Attempts(pus)
+	row := projectRow(t, campusResult(t, c), "tokenizer")
+	if row["registered"] != 10.0 || row["passed"] != 2.0 || row["in_progress"] != 8.0 || row["logins"] != nil { // exact since 2026-12-02
+		t.Fatalf("row %v", row)
+	}
+	if got := fmt.Sprint(row["who"]); got != "map[passed:[peer09 peer10]]" {
+		t.Fatalf("who %s", got)
+	}
+}
+
+func TestCheckCampusStatsWho(t *testing.T) {
+	count := func(rows string) []byte {
+		return []byte(`{"generated_at":"2026-11-25T17:00:00Z","people":{"total":10},"funnel":{},"projects":[` + rows + `]}`)
+	}
+	for _, ok := range []string{`{"slug":"t","registered":10,"passed":2,"in_progress":8,"who":{"passed":["peer09","peer10"]}}`,
+		`{"slug":"t","registered":10,"passed":null,"in_progress":8,"who":{"passed":["peer09","peer10"]}}`} { // exact, or hidden as before
+		if err := CheckCampusStats(count(ok)); err != nil {
+			t.Fatalf("refused %s: %v", ok, err)
+		}
+	}
+	for name, rows := range map[string]string{
+		"a small project": `{"slug":"t","registered":3,"passed":null,"who":{"passed":["peer01"]}}`,
+		"a figure of 5+":  `{"slug":"t","registered":10,"passed":8,"who":{"passed":["peer01"]}}`,
+		"more names than": `{"slug":"t","registered":10,"passed":1,"who":{"passed":["peer01","peer02"]}}`,
+		"five names":      `{"slug":"t","registered":10,"passed":null,"who":{"passed":["a","b","c","d","e"]}}`,
+		"an unknown key":  `{"slug":"t","registered":10,"who":{"mood":["peer01"]}}`,
+		"not a login":     `{"slug":"t","registered":10,"passed":null,"who":{"passed":["Peer One"]}}`,
+	} {
+		if CheckCampusStats(count(rows)) == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	out := string(DropLogins(count(`{"slug":"t","registered":10,"passed":null,"failed":null,"who":{"passed":["peer09","peer10"],"failed":["peer10"]}}`), []string{"peer10"}))
+	if !strings.Contains(out, `"who":{"passed":["peer09"]}`) {
+		t.Fatalf("the opted-out go from who too: %s", out)
 	}
 }
