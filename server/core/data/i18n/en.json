@@ -382,7 +382,7 @@
  "pages.label": "Pages",
  "pages.home": "Profile",
  "pages.corrections": "Corrections",
- "pages.campus": "Campus",
+ "pages.campus": "Logtime",
  "nav.home_kpis": "Overview",
  "nav.projects_table": "Projects",
  "nav.correction_stats": "Correction stats",
@@ -897,7 +897,7 @@
  "feedback.apart": {"one": "{n} evaluation of another cursus (Discovery piscines and others) is not counted", "other": "{n} evaluations of another cursus (Discovery piscines and others) are not counted"},
  "feedback.apart_avg": "Counting them, the overall rating would be {mine} from you to your correctors and {theirs} to you.",
  "calendar.start": "started here",
- "nav.by_group": "By milestone · [People]",
+ "nav.by_group": "By milestone",
  "pages.coalition": "Coalition",
  "bonus.rule": "Our reading of the rule, which 42 does not publish · It comes when you log out of a computer, not when you reach the hours · It counts your last 7 rolling days of connection; time on two computers at once counts twice (seen on 12 Nov 2026: a +1,000 with 76:42h of real time, 81:06h adding both computers), so this figure can be above your logged time · 50h gives +500 and 80h +1,000, each at most once every 7 days · Checked on 5 Nov 2026 with 10 students over 20 days: all 16 awards came at that logout, to the minute, and none expected was missing · The intra paused it from 8 to 15 Oct 2026 · Earliest dates assume you stay connected from now on · A session still open counts as going on until now",
  "pin.star": "Star “{name}” to keep it in the star menu",
@@ -1341,7 +1341,6 @@
  "pool.c_filled": "Given to fill it",
  "pool.c_refunded": "Refunded",
  "pool.how": "An estimate: 42 shows neither how full the pool is nor how big. It is worked out from every Cursus student's correction point history in 42 Madrid (students, transcenders, alumni and black holes; gifts and refunds during sales only), read every Monday after the campus count. Only students with more than 5 points can give.",
- "now.title": "What's next",
  "now.fresh": "Your data: {you} · next ~{next}",
  "now.fresh_reading": "Reading your data…",
  "now.fresh_madrid": "42 Madrid: {when}",
@@ -1451,5 +1450,10 @@
  "pool.end_booked": "ended {end}: the last booking that still paid its corrector double",
  "pool.end_unknown": "its end could not be told",
  "pool.end_short": "the last day evaluations under an hour still paid double: {day} ({n} of them)",
- "pool.end_samples": "{n} evaluations looked at · refunds until {refunds}"
+ "pool.end_samples": "{n} evaluations looked at · refunds until {refunds}",
+ "holy.glance": "At a glance",
+ "profile.unranked": "Not ranked yet: it starts with your first validated project",
+ "pool.eta_one": "At the last four weeks' pace ({rate} a day) it fills around {full}; sales start two days later.",
+ "now.sale_end_one": "Evaluating earns +2. It runs dry around {end}, once it has paid out about {drain} points like the last ones; evaluations booked during it still give +2 up to five days later.",
+ "pool.sale_end_one": "At its pace so far it runs dry around {end}: the last sales paid out {low} to {high} points ({drain} as a rule) and stopped there. Evaluations booked during it still give +2 when they happen, up to about five days later."
 }

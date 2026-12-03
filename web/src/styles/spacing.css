@@ -86,7 +86,7 @@
   --foot-credit-gap-phone: 28px; /* footer on phones: the Code · LinkedIn · GitHub buttons → "Project by ravazque…" under them */
   --foot-links-gap-phone: 8px; /* footer on phones: "Project by ravazque…" → About · Privacy · Report an issue */
   --lede-size-phone: clamp(15px, 4.1vw, 17px); /* a section's description on phones (18px from 600 px up): 15px at 360, 17px at 414 */
-  --title-count-color: color-mix(in oklab, var(--muted) 55%, transparent);  /* "· 90 evaluations" beside a title: a very soft grey */
+  --title-count-color: var(--muted);  /* "· 90 evaluations" beside a title: the soft grey (55% of it read 2.3:1, under AA) */
   --title-count-size: .7em;    /* its size, against the title's (.5em: half) */
   --status-box-line: 1px;      /* the box around "Reading the 42 API…" while a page loads (0: none) */
   --status-box-color: var(--rule); /* its frame's colour */

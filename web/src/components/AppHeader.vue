@@ -93,7 +93,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
       <div v-if="status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
         <span v-if="syncWait" :class="busy ? 'visually-hidden' : 'wait'">{{ syncWait }}</span>
         <div v-if="busy" class="progress"><i :style="{ width: Math.round(100 * (status.progress || 0)) + '%' }"></i></div>
-        <button v-if="!simple" class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" @click="refresh">{{ f.t("refresh.button") }}</button>
+        <button v-if="!simple" class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" :title="syncWait || undefined" @click="refresh">{{ f.t("refresh.button") }}</button>
       </div>
       <div v-if="page || nav" class="best-anchor">
         <details class="pop best-wrap" @toggle="($event.target as HTMLDetailsElement).open && tourDone()">

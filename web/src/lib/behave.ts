@@ -301,7 +301,6 @@ function countText(el: HTMLElement) {
 }
 
 let reveal: IntersectionObserver | null = null;
-let tocIO: IntersectionObserver | null = null;
 
 /* Draw-in (owner, 2026-11-09; in this browser and on a reload since 2026-11-12): the first time you open a page in this
    browser, each chart and figure draws in when it comes into view; once you leave the page (or the tab), the page counts
@@ -363,13 +362,30 @@ export function settle(root: ParentNode) {
     delete c.dataset.anim;
     c.classList.add("in");
   });
-  // the section in view lights up in the section index
-  tocIO?.disconnect();
-  const links = Object.fromEntries($$<HTMLAnchorElement>(".toc a").map((a) => [a.hash.slice(1), a]));
-  tocIO = new IntersectionObserver((entries) => entries.forEach((e) => {
-    if (!e.isIntersecting) return;
-    Object.values(links).forEach((a) => a.removeAttribute("aria-current"));
-    links[(e.target as HTMLElement).id]?.setAttribute("aria-current", "true");
-  }), { rootMargin: "-30% 0px -65% 0px" });
-  $$("main section[id]").forEach((s) => tocIO!.observe(s));
+  // the section being read lights up in the section index, from the first load and on the way back up
+  tocSpy();
 }
+
+/** the section being read: the last whose top passed the reading line, the first above it, the last once at the end */
+export function currentSection(tops: number[], line: number, atEnd: boolean): number {
+  if (!tops.length) return -1;
+  if (atEnd) return tops.length - 1;
+  let at = 0;
+  tops.forEach((t, i) => { if (t <= line) at = i; });
+  return at;
+}
+
+let spyFrame = 0;
+function tocSpy() {
+  if (spyFrame) return;
+  spyFrame = requestAnimationFrame(() => {
+    spyFrame = 0;
+    const links = $$<HTMLAnchorElement>(".toc a");
+    if (!links.length) return;
+    const secs = links.map((a) => document.getElementById(a.hash.slice(1))).filter((s): s is HTMLElement => !!s);
+    const end = scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2; // a page that fits keeps the first
+    const at = secs[currentSection(secs.map((s) => s.getBoundingClientRect().top), innerHeight * 0.35, end)];
+    links.forEach((a) => { if (a.hash.slice(1) === at?.id) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  });
+}
+if (typeof window !== "undefined") addEventListener("scroll", tocSpy, { passive: true });

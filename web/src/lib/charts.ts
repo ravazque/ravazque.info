@@ -22,6 +22,13 @@ export function niceMax(v: number): number {
   return 10 * mag;
 }
 
+/** A plain scale up to the round number over the value, in round steps: four, or five when it is 2.5 × 10ⁿ (25 in fives,
+ * not 6.25, 12.5, 18.75). */
+export function evenAxis(v: number): { top: number; steps: number } {
+  const top = niceMax(v);
+  return { top, steps: v > 0 && Math.abs(top / 10 ** Math.floor(Math.log10(top)) - 2.5) < 1e-9 ? 5 : 4 };
+}
+
 /** A scale that ends at the first tick over the value, a quarter of the round number at a time (28k: up to 37.5k, not 50k). */
 export function tightAxis(v: number): { top: number; steps: number } {
   const step = niceMax(v) / 4, steps = v > 0 ? Math.ceil(v / step) : 4;
@@ -66,7 +73,7 @@ export function vbars(f: Fmt, labels: string[], series: Series[], o: VOpts): str
   const fmt = o.fmt || ((v: number) => f.num(v, 1));
   const totals = labels.map((_, i) =>
     o.stacked ? series.reduce((s, [, v]) => s + (v[i] || 0), 0) : Math.max(...series.map(([, v]) => v[i] || 0)));
-  const { top, steps } = o.four ? fourSteps(Math.max(...totals)) : o.tight ? tightAxis(Math.max(...totals)) : { top: niceMax(Math.max(...totals)), steps: 4 };
+  const { top, steps } = o.four ? fourSteps(Math.max(...totals)) : o.tight ? tightAxis(Math.max(...totals)) : evenAxis(Math.max(...totals));
   const every = o.every || Math.max(1, Math.ceil(labels.length / 12));
   const best = totals.indexOf(Math.max(...totals));
   const barTips = o.barTips || (o.lanes ? series.map(([n, v]) => labels.map((lab, i) => `${lab}\n${n}: ${fmt(v[i] || 0)}`)) : undefined);
@@ -181,7 +188,7 @@ export function lines(f: Fmt, series: [string, Point[], string][], o: { label: s
   let lo = Math.min(...pts.map((p) => p.x)), hi = Math.max(...pts.map((p) => p.x), o.to ?? 0); // to: the lines carry on flat up to that day
   const end = hi, pad = Math.max((hi - lo) * 0.02, 864e5);
   lo -= pad; hi += pad;
-  const top = niceMax(Math.max(...pts.map((p) => p.y)));
+  const { top, steps } = evenAxis(Math.max(...pts.map((p) => p.y)));
   const X = (x: number) => (1000 * (x - lo)) / (hi - lo), Y = (y: number) => 300 - (300 * y) / top;
   const paths = series.filter(([, ps]) => ps.length).map(([, ps, c]) => {
     const d: string[] = [];
@@ -205,7 +212,7 @@ export function lines(f: Fmt, series: [string, Point[], string][], o: { label: s
   }
   const last = series.filter(([, ps]) => ps.length).map(([name, ps]) => `${name} ${f.num(ps[ps.length - 1].y, 1)}`).join(", ");
   return `<figure class="lchart" role="img" aria-label="${esc(`${o.label}: ${last}`)}">`
-    + `<div class="ch-plot">${yaxis(f, top)}<svg class="ch-lines" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">`
+    + `<div class="ch-plot" style="--steps:${steps}">${yaxis(f, top, steps)}<svg class="ch-lines" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">`
     + `${paths.join("")}</svg><div class="ch-hover" style="--n:${n}">${slices.join("")}</div></div>`
     + `<div class="ch-months" aria-hidden="true">${monthTicks(f, lo, hi, end)}</div></figure>`;
 }

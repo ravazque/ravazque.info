@@ -639,7 +639,7 @@
 :where(body:not(.site)) .pips { display: inline-flex; gap: 3px; }
 :where(body:not(.site)) .pips i { width: 16px; height: 8px; background: var(--seat-empty); }
 :where(body:not(.site)) .pips i.on { background: var(--accent-data); }
-:where(body:not(.site)) .fb-crit .low .pips i.on { background: var(--critical); }
+:where(body:not(.site)) .fb-crit .bad .pips i.on { background: var(--critical); }
 /* light reports have no criteria table: the breakdown takes the whole row */
 html body:not(.site) [data-panel="low-feedback"]:only-child { grid-column: span 12; }
 :where(body:not(.site)) .hchart.big + .note { margin-top: 12px; }

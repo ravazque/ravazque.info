@@ -83,12 +83,12 @@ function poolSection(pg: Page, P: any): Section | null {
   let meter = "";
   if (P.state === "sale") lines.push(f.t("pool.sale", { start: f.day(P.sale.start), full: f.day(P.sale.full), refunded: pts(P.sale.refunded) }));
   const end = P.state === "sale" && P.sale.eta_end;
-  if (end) lines.push(f.t("pool.sale_end", { end: f.day(end.end), early: f.day(end.early), late: f.day(end.late), drain: pts(P.sale.drain.median), low: pts(P.sale.drain.low), high: pts(P.sale.drain.high) }));
+  if (end) lines.push(f.t(f.day(end.early) === f.day(end.late) ? "pool.sale_end_one" : "pool.sale_end", { end: f.day(end.end), early: f.day(end.early), late: f.day(end.late), drain: pts(P.sale.drain.median), low: pts(P.sale.drain.low), high: pts(P.sale.drain.high) }));
   else if (!C || P.net == null) lines.push(f.t("pool.no_capacity"));
   else {
     lines.push(f.t("pool.filling", { share: f.pct(P.net, C.median), net: pts(P.net), cap: pts(C.median), since: f.day(P.since) }));
     lines.push(!P.eta ? f.t("pool.no_eta") : P.net >= C.median ? f.t("pool.eta_now")
-      : f.t("pool.eta", { rate: f.num(P.rate, 1), full: f.day(P.eta.full), early: f.day(P.eta.early), late: f.day(P.eta.late) }));
+      : f.t(f.day(P.eta.early) === f.day(P.eta.late) ? "pool.eta_one" : "pool.eta", { rate: f.num(P.rate, 1), full: f.day(P.eta.full), early: f.day(P.eta.early), late: f.day(P.eta.late) }));
     const label = f.t("pool.meter", { net: pts(P.net), cap: pts(C.median) });
     meter = `<span class="meter" role="img" aria-label="${esc(label)}"${tipAttr(label)}><i style="width:${Math.min(100, (100 * Math.max(0, P.net)) / C.median).toFixed(1)}%"></i></span>`;
   }

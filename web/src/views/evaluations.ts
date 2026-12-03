@@ -214,7 +214,9 @@ export function evaluations(pg: Page): Section[] {
   const meter = (label: string, n: number | null | undefined, top: number, tip = "") => {
     const pips = Array.from({ length: top }, (_, i) => `<i class="${n !== null && n !== undefined && i < n ? "on" : ""}"></i>`).join("");
     const shown = n === null || n === undefined ? "–" : n;
-    return `<div class="${n !== null && n !== undefined && n < top ? "low" : ""}"><dt title="${esc(tip || label)}">${esc(label)}</dt>`
+    // under the maximum it stands out; only the lower half is red (a 4 of 5 is no failure)
+    const has = n !== null && n !== undefined, cls = !has || n >= top ? "" : n * 2 <= top ? "low bad" : "low";
+    return `<div class="${cls}"><dt title="${esc(tip || label)}">${esc(label)}</dt>`
       + `<dd><span class="pips" role="img" aria-label="${esc(f.t("feedback.pips", { label, n: shown, max: top }))}">${pips}</span><b>${shown}<small>/${top}</small></b></dd></div>`;
   };
   const fbItem = (x: any, head: string) => `<li class="fb-item"><p class="fb-head"><span>${head}</span>`

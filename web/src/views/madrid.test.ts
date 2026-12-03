@@ -117,3 +117,12 @@ test("each sale's start and end, told two ways with how many cases back it; the 
   expect(html).toContain("37");
   expect(html).toContain("412");
 });
+
+test("a sale's end with no spread says the day once, not 'between that day and that day'", () => {
+  const f = new Fmt("en");
+  const pool = { state: "sale", sale: { start: "2026-11-22", end: "2026-12-02", full: "2026-11-20", refunded: 600, eta_end: { end: "2026-12-04", early: "2026-12-04", late: "2026-12-04" },
+    drain: { median: 900, low: 800, high: 1000 } }, week: [], weeks: [], sales: [] };
+  const html = summaryPage(pageOf("madrid"), { ...base, weeks: [], pool }).map((s) => s.html).join("");
+  expect(html).toContain(f.day("2026-12-04"));
+  expect(html.split(f.day("2026-12-04")).length - 1).toBe(1);
+});

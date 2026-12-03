@@ -929,7 +929,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .ft-step { color: var(--muted); }
 :where(body:not(.site)) .ft-chip { border: 2px solid currentColor; padding: 2px 8px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :where(body:not(.site)) .ft-chip.fail { color: var(--critical); }
-:where(body:not(.site)) .ft-chip.pass { color: color-mix(in oklab, var(--ok) 82%, var(--ink)); }
+:where(body:not(.site)) .ft-chip.pass { color: color-mix(in oklab, var(--ok) 66%, var(--ink)); }
 :where(body:not(.site)) .ft-chip.open { color: var(--text-2); }
 
 /* Profile's top (views/now.ts, owner 2026-12-01): 42 Madrid's hucha (slate: everyone's) and my logtime bonus ring (accent) */

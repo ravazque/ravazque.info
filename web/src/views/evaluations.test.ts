@@ -388,6 +388,19 @@ test("in the lists that open (Discovery piscines, 42's automatic feedback) a rat
   expect(autos).not.toContain("by ?");
 });
 
+test("a rating under the maximum is marked; only the lower half (2 of 5 or less) is drawn red, a 4 of 5 is not a failure", async () => {
+  const { readFileSync } = await import("node:fs");
+  const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), P = doc.periods;
+  const disco = (id: number, rating: number, comment: string) => ({ ...P.student.given[0], id, project: "Discovery Piscine - Web 00", slug: "discovery-piscine-web-00",
+    cursus: ["Discovery Piscine - Web"], begin: "2025-10-01 10:00", feedbacks: [{ by: "peer42", rating, comment }] });
+  const given = [...P.student.given, disco(900301, 4, "Four."), disco(900302, 2, "Two.")];
+  const html = evaluations(new Page(new Fmt("en"), { period: "student", report: { ...P.student, given }, layout: doc.layout, all_projects: P.all.projects, all_cursus: P.all.extras.cursus } as any,
+    "evaluations", {})).find((s) => s.id === "feedback")!.html;
+  const item = (c: string) => html.match(new RegExp(`<li class="fb-item">(?:(?!</li>).)*${c}`, "s"))![0];
+  expect(item("Four\\.")).toContain('class="low"');
+  expect(item("Two\\.")).toContain('class="low bad"');
+});
+
 test("staff get their own row by milestone, taken from the group the report counted each one in; nothing is lost", () => {
   const stats = { "outer-core": { received: 4, received_out: 1, given: 2, given_out: 0 }, "no-cursus": { received: 3, received_out: 0, given: 1, given_out: 0 } };
   const received = [{ corrector: { login: "boss", staff: true }, outstanding: true }, { corrector: { login: "boss", staff: true } }, { corrector: { login: "tutor", staff: true } }, { corrector: { login: "peer01" } }];

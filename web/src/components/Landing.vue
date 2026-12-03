@@ -74,10 +74,11 @@ const acceptParts = computed(() => f.value.t("site.accept").split("{privacy}"));
       <p class="pitch">{{ f.t("site.pitch") }}</p>
       <p v-if="error" class="error" role="alert">{{ f.t(error === "consent" ? "site.error_consent" : "site.error_signin") }}</p>
       <form class="signin" @submit.prevent="signIn">
-        <label class="consent"><input v-model="accept" type="checkbox" required />
+        <label class="consent"><input v-model="accept" type="checkbox" required
+          @invalid="($event.target as HTMLInputElement).setCustomValidity(f.t('landing.accept_first'))" @change="($event.target as HTMLInputElement).setCustomValidity('')" />
           <span>{{ acceptParts[0] }}<RouterLink to="/privacy">{{ f.t("site.accept_link") }}</RouterLink>{{ acceptParts[1] }}</span></label>
         <div class="signin-actions">
-          <button class="btn primary" type="submit" :disabled="!accept || going" :aria-busy="going || undefined" :title="accept ? '' : f.t('landing.accept_first')">
+          <button class="btn primary" type="submit" :disabled="going" :aria-busy="going || undefined">
             {{ going ? f.t("landing.signing_in") : f.t("site.signin") }}</button>
           <a class="btn secondary" href="/about#features" aria-haspopup="dialog" @click.prevent="features?.showModal()">{{ f.t("landing.features_button") }}</a>
         </div>

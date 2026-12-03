@@ -90,8 +90,7 @@ const me = computed(() => state.session?.user);
 
 const title = computed(() => {
   if (onCampus(key.value)) return f.value.t("pages.madrid"); // 42 Madrid: one title, its parts as tabs under it
-  if (key.value !== "home") return f.value.t(`pages.${key.value}`);
-  return f.value.t("now.title");
+  return f.value.t(`pages.${key.value}`); // Profile's h1 says what its band link says (critique, 2026-12-03)
 });
 const tabLabel = (k: PageKey) => f.value.t(k === "madrid" ? "campus.tab_madrid" : `pages.${k}`);
 watch([title, key, () => f.value], () => {

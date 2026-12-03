@@ -80,6 +80,15 @@ test("low in Madrid it says how many you are above; with no Madrid figures yet, 
   expect(cardLines(cardPage())[0]).toBe(f.t("profile.level_next", { pct: 29, next: 18 }));
 });
 
+test("at level 0 nobody is ranked: no place in Madrid nor in the kickoff, a line that says why", () => {
+  const f = new Fmt("en");
+  const pg = cardPage({ madrid: { size: 1000, rank: 1000, top: 100 }, promo: { rank: 1, size: 422, percentile: 0, tied: 421 } });
+  pg.v.report.extras.cursus[0].level = 0;
+  const lines = cardLines(pg);
+  expect(lines.slice(0, 2)).toEqual([f.t("profile.unranked"), f.t("profile.unranked")]);
+  expect(profile(pg)[0].html).not.toContain("#1<");
+});
+
 test("the projects module no longer counts the ones closed without validating", () => {
   const html = profile(cardPage())[1].html;
   expect(html).not.toContain(new Fmt("en").plural(1, "count.closed"));

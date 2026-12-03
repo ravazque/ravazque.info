@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { BAD, S1, fourSteps, hbars, lines, packRows, qline, seatbars, tightAxis, vbars } from "./charts";
+import { BAD, S1, evenAxis, fourSteps, hbars, lines, packRows, qline, seatbars, tightAxis, vbars } from "./charts";
 import { Fmt } from "../fmt";
 
 test("a negative value still draws its bar, as long as its size and in red", () => {
@@ -157,4 +157,12 @@ test("a colour means one thing everywhere: green is OK or passed (deep green Out
   const { GOOD, NEUTRAL, OUTSTANDING } = await import("./charts");
   expect([GOOD, OUTSTANDING]).toEqual(["var(--ok)", "var(--ok-deep)"]);
   expect(NEUTRAL).not.toMatch(/--ok/);
+});
+
+test("a plain scale steps by round numbers: 25 in fives, not 6.25, 12.5, 18.75", () => {
+  expect(evenAxis(22)).toEqual({ top: 25, steps: 5 });
+  expect(evenAxis(2.2)).toEqual({ top: 2.5, steps: 5 });
+  expect(evenAxis(17)).toEqual({ top: 20, steps: 4 });
+  expect(evenAxis(90)).toEqual({ top: 100, steps: 4 });
+  expect(evenAxis(0)).toEqual({ top: 1, steps: 4 });
 });

@@ -42,7 +42,9 @@ function card(pg: Page): string {
   // until it has, the way to the next level), in your kickoff, the wallet (the API keeps no history of it: staff only),
   // and the correction points earned and spent in the period, with what the balance holds from the other one
   const CP = D.correction_points, M = pg.v.madrid, hundredths = main ? Math.round(main.level * 100) : 0;
-  const level = !main ? "" : M ? esc(M.top <= 50 ? f.t("profile.madrid_top", { pct: f.num(M.top, 1) })
+  // at level 0 a place means nothing (everyone ties at the bottom): no rank, a line that says why
+  const unranked = !!main && !main.level, waiting = esc(f.t("profile.unranked"));
+  const level = !main ? "" : unranked ? waiting : M ? esc(M.top <= 50 ? f.t("profile.madrid_top", { pct: f.num(M.top, 1) })
     : f.t("profile.madrid_above", { pct: f.num(aboveShare(M, (100 * (M.size - M.rank)) / M.size), 1) }))
     : esc(f.t("profile.level_next", { pct: hundredths % 100, next: Math.floor(hundredths / 100) + 1 }));
   // what the balance holds from outside the period (the Piscine's, seen from the student period) goes into earned or
@@ -52,8 +54,8 @@ function card(pg: Page): string {
   const figures = `<div class="modules pf-modules">` + ([
     ["level", main && M ? `<span class="tab-t">${esc(f.t("home.k_level"))}${info(f.t("profile.madrid_tip", { n: f.num(M.size) }))}</span>` : esc(f.t("home.k_level")),
       main?.grade || "Cursus", main ? num(f, main.level, 2) : "–", level],
-    ["promo", esc(f.t("standing.promo")), P.campus_current || "", promo ? `#${num(f, promo.rank)}<small> / ${esc(f.num(promo.size))}</small>` : "–",
-      !promo ? "" : promo.size > 1 && promo.tied === promo.size - 1 ? esc(f.t("profile.promo_tied")) // the whole kickoff at your level
+    ["promo", esc(f.t("standing.promo")), P.campus_current || "", promo && !unranked ? `#${num(f, promo.rank)}<small> / ${esc(f.num(promo.size))}</small>` : "–",
+      !promo ? "" : unranked ? waiting : promo.size > 1 && promo.tied === promo.size - 1 ? esc(f.t("profile.promo_tied")) // the whole kickoff at your level
         : esc(f.t("profile.promo_line", { pct: f.num(aboveShare(promo, promo.percentile), 1) }))],
     ["wallet", esc(f.t("head.wallet")), "", has(P.wallet) ? num(f, P.wallet, 0, " ₳") : "–", has(P.wallet) ? esc(f.t("profile.wallet_line")) : ""],
     ["points", esc(f.t("head.points")), "", has(P.correction_point) ? num(f, P.correction_point) : "–", points]] as [string, string, string, string, string][])

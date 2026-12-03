@@ -48,7 +48,7 @@ export function rows(f: Fmt, N: any, S: any, now: number): Row[] {
   const counted = P?.state === "sale" && now <= dayMs(eta?.late || sale?.end || "1970-01-01") + 2 * DAY;
   const mine = (N?.points?.sale_at && now - localMs(N.points.sale_at) < 3 * DAY) || N?.points?.doubles_3d > 0;
   if (counted || mine) {
-    const sub = counted && eta ? f.t("now.sale_end", { end: f.day(eta.end), early: f.day(eta.early), late: f.day(eta.late), drain: f.num(sale.drain?.median) })
+    const sub = counted && eta ? f.t(f.day(eta.early) === f.day(eta.late) ? "now.sale_end_one" : "now.sale_end", { end: f.day(eta.end), early: f.day(eta.early), late: f.day(eta.late), drain: f.num(sale.drain?.median) })
       : mine ? f.t("now.sale_seen") : f.t("now.sale_on");
     out.push({ at: now, when: f.t("now.now"), what: f.t("now.sale"), sub, who: "madrid", state: f.t("now.on"), live: true, est: !!(counted && eta) });
   }

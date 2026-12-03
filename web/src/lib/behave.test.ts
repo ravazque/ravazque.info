@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dragScroll, hintScroll, settle } from "./behave";
+import { currentSection, dragScroll, hintScroll, settle } from "./behave";
 
 test("dragging near an edge scrolls that way, faster the closer it gets; the band counts as the top", () => {
   expect(dragScroll(500, 72, 900)).toBe(0);
@@ -51,4 +51,12 @@ test("a scroll sets how far each edge is, for the fades, without measuring anyth
   expect(box.style.getPropertyValue("--sr")).toBe("1.000");
   expect(box.classList.contains("more-l")).toBe(true);
   expect(measured).toBe(0);
+});
+
+test("the section index lights the last section whose top passed the reading line: the first at the top, the last at the end", () => {
+  expect(currentSection([200, 900, 1600], 300, false)).toBe(0);   // above the first section: still the first
+  expect(currentSection([-50, 250, 1600], 300, false)).toBe(1);
+  expect(currentSection([-900, -200, 100], 300, false)).toBe(2);
+  expect(currentSection([-900, -200, 500], 300, true)).toBe(2);   // scrolled to the end: the last, however short
+  expect(currentSection([], 300, false)).toBe(-1);
 });
