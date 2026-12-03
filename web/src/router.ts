@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from "vue-router";
 import { offline } from "./offline";
+import { ONLY_MADRID } from "./views/page";
 
 export const router = createRouter({
   history: offline ? createWebHashHistory() : createWebHistory(), // a file opened from disk has no server behind it
@@ -18,7 +19,8 @@ export const router = createRouter({
     { path: "/app/statistics", redirect: (to) => ({ path: to.query.graph === "piscine" ? "/app/madrid/piscine" : "/app/madrid/42cursus", query: to.query, hash: to.hash }) },
     { path: "/app/madrid/projects", redirect: (to) => ({ path: "/app/madrid/42cursus", query: to.query, hash: to.hash }) },
     { path: "/app/madrid/:sub(exams|42cursus|piscine)?", component: () => import("./components/Dashboard.vue") },
-    { path: "/app/:page(projects|holygraph|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") },
+    ...(ONLY_MADRID ? [{ path: "/app/:rest(.*)*", redirect: "/app/madrid" }]
+      : [{ path: "/app/:page(projects|holygraph|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") }]),
     { path: "/:rest(.*)*", redirect: "/" },
   ],
   scrollBehavior(to, from, saved) {

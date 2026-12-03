@@ -201,12 +201,12 @@ test("a project 1 to 4 people signed up for names them in its donut's tip and it
 test("42 Madrid · 42cursus switches between the two tracks only, the graph itself not on it; 42 Madrid · Piscine has its title alone", () => {
   const pg = pageOf([done("42cursus-libft", 115)], { quests: quests(0) }, {}, "student", "cc");
   const html = campusProjectsPage(pg, statsWith([])).map((s) => s.html).join("");
-  const seg = /<section id="madrid"><div class="panel-head"><h2>42 Madrid<\/h2>(<div class="seg".*?<\/div>)/s.exec(html)![1];
+  const seg = /<section id="madrid"><div class="panel-head"><h2>At a glance<\/h2>(<div class="seg".*?<\/div>)/s.exec(html)![1];
   expect([...seg.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"))).toEqual(["/app/madrid/42cursus?period=student&graph=c#madrid", "/app/madrid/42cursus?period=student&graph=python#madrid"]);
   expect(html).not.toContain('class="hg-stage"');
   expect(html).not.toContain('id="cohorts"'); // on the summary now
   const piscine = campusPiscinePage(pageOf([], {}, {}, "student", "piscine"), { ...statsWith([]), piscine: { people: { total: 10, admitted: 5 }, piscines: [], projects: [] } });
-  expect(piscine[0].html).toMatch(/^<section id="madrid"><h2>42 Madrid<\/h2>/);
+  expect(piscine[0].html).toMatch(/^<section id="madrid"><h2>At a glance<\/h2>/);
 });
 
 test("the Holy graph page is the graph alone: no section title, the switch and key over it", () => {

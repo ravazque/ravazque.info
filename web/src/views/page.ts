@@ -21,8 +21,10 @@ export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly str
 /** Before your whole history is read, the band has what the light summary draws, nothing locked or greyed (owner,
  * 2026-11-29): Profile, the holy graph and 42 Madrid; every page once it is read. */
 export const SIMPLE: readonly PageKey[] = ["home", "holygraph", "madrid"];
-export const bandPages = (simple: boolean): readonly PageKey[] => (simple ? SIMPLE : PAGES);
-export const simpleOk = (k: PageKey) => SIMPLE.includes(k) || onCampus(k);
+/** stats (owner, 2026-12-03): a site of 42 Madrid alone. Its tabs are the band; nothing of yours is read or drawn. */
+export const ONLY_MADRID = true;
+export const bandPages = (simple: boolean): readonly PageKey[] => (ONLY_MADRID ? CAMPUS_TABS : simple ? SIMPLE : PAGES);
+export const simpleOk = (k: PageKey) => (ONLY_MADRID ? onCampus(k) : SIMPLE.includes(k) || onCampus(k));
 /** The period a page is drawn for: Coalition always shows the student one (coalitions begin with the 42cursus); the
  * chosen one stays in the address for the other pages. */
 export const pagePeriod = (key: PageKey, chosen: string) => (key === "coalition" ? "student" : chosen);

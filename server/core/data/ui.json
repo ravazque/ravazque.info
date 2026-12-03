@@ -729,6 +729,14 @@
     "span": 7
    }
   },
+  "coal-weeks": {
+   "mobile": {
+    "span": 12
+   },
+   "large": {
+    "span": 5
+   }
+  },
   "promo": {
    "mobile": {
     "span": 12

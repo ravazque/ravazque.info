@@ -9,13 +9,13 @@ const pageOf = (key: PageKey, projects: any[] = []) =>
 const base = { generated_at: "2026-11-23T03:00:00Z", requests: 1800, seconds: 2000, people: { total: 1200, by_state: { active: 400, blackholed: 700, transcender: 60, alumni: 40 } }, cohorts: [] };
 const tips = (html: string) => [...html.matchAll(/data-tip="([^"]*)"/g)].map((m) => m[1].replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"));
 
-test("last week in six modules, each tip saying the figures, then how it counts (who is left out, under 5)", () => {
+test("last week as one line of figures (stats), each tip saying the figures, then how it counts (who is left out, under 5)", () => {
   const week = { from: "2026-11-16", to: "2026-11-22", evaluations: 3120, students: 1300, per_student: 2.4, outstanding: 210, negative_flags: 95,
     passed: 480, failed: 160, exams_passed: 70, exams_failed: null, blackholed: 12 };
   const [w] = summaryPage(pageOf("madrid"), { ...base, week, weeks: [] });
   expect(w.id).toBe("week");
   expect(w.html).toContain("16 Nov – 22 Nov 2026");
-  expect((w.html.match(/<div data-tip=/g) || []).length).toBe(6);
+  expect((w.html.match(/<li class="wl-i[^"]*" data-tip=/g) || []).length).toBe(6);
   const [evals, , , exams] = tips(w.html);
   expect(evals.split("\n").slice(0, 3)).toEqual(["Evaluations · 16 Nov – 22 Nov 2026", "3,120 evaluations · 2.4 per student (1,300 students)", "---"]);
   expect(evals).toContain("# How it counts");
@@ -46,8 +46,8 @@ test("each exam: who signed up, passed, how many sittings failed, passed the fir
   expect(rows.map((r) => r[0])).toEqual(["Exam Rank 02", "Exam Rank 03"]);
   expect(rows[0].slice(1, 6)).toEqual(["1,222", "83% · 1,009", "4,121", "75%", "32%"]);
   expect(rows[0][7]).toBe("21.5");
-  expect(rows[0][8]).toBe("Passed, sitting 2");
-  expect(rows[1][8]).toBe("1 sitting, not passed");
+  expect(rows[0][8]).toBeUndefined(); // stats: nothing of yours
+  expect(rows[1][8]).toBeUndefined();
   expect(c.html).toContain("The hardest: Exam Rank 02. 75% of its sittings fail");
   expect(tips(c.html).find((t) => t.startsWith("Exam Rank 02\nMedian sitting: 2"))).toContain("Sitting 4 or later: 331 (33%)");
   expect(py.id).toBe("exams-python"); // 1 to 4 signed up: exact figures (policy v8)
@@ -125,4 +125,28 @@ test("a sale's end with no spread says the day once, not 'between that day and t
   const html = summaryPage(pageOf("madrid"), { ...base, weeks: [], pool }).map((s) => s.html).join("");
   expect(html).toContain(f.day("2026-12-04"));
   expect(html.split(f.day("2026-12-04")).length - 1).toBe(1);
+});
+
+test("stats: last week's leaders by login, the exams by rank, and each coalition's points last week and this week", () => {
+  const week = { from: "2026-11-16", to: "2026-11-22", evaluations: 300, passed: 40, failed: 9, exams_passed: 8, exams_failed: 20, blackholed: 6, transcended: null,
+    exams: { "rank-03": { passed: null, failed: 7 }, "rank-02": { passed: 8, failed: 13 } },
+    top: { evaluators: [{ login: "peer02", n: 31 }, { login: "peer07", n: 1 }], projects: [] } };
+  const coalitions = [{ name: "Zefiria", score: 1500, color: "#E39F0B", rank: 1 }, { name: "Tiamant", score: 1200, color: "#7FB238", rank: 2 }];
+  const coalition_weeks = [{ from: "2026-11-16", scores: { Zefiria: 1000, Tiamant: 1100 } }, { from: "2026-11-23", scores: { Zefiria: 1400, Tiamant: 1150 } }];
+  const S = summaryPage(pageOf("madrid"), { ...base, week, weeks: [], coalitions, coalition_weeks });
+  expect(S.map((s) => s.id).slice(0, 3)).toEqual(["week", "leaders", "coalitions"]);
+  const w = S[0].html;
+  expect(w.indexOf("Rank 02")).toBeLessThan(w.indexOf("Rank 03"));
+  expect(w).toContain("ft_transcendence validated");
+  const lead = S[1].html;
+  expect(lead).toMatch(/31<\/b><span class="ld-who">peer02<\/span><span class="ld-u">evaluations/);
+  expect(lead).toMatch(/1<\/b><span class="ld-who">peer07<\/span><span class="ld-u">evaluation</);
+  expect(lead).toContain("Nobody last week.");
+  const coal = S[2].html;
+  expect(coal).toMatch(/Zefiria<\/th><td class="num">1,500<\/td><td class="num">\+400<\/td><td class="num cw-now">\+100<\/td>/);
+  expect(coal).toMatch(/Tiamant<\/th><td class="num">1,200<\/td><td class="num">\+50<\/td><td class="num cw-now">\+50<\/td>/);
+  expect(coal).toContain("Points gained each week");
+  const first = summaryPage(pageOf("madrid"), { ...base, week, weeks: [], coalitions, coalition_weeks: coalition_weeks.slice(1) })[2].html;
+  expect(first).toContain("last week&#39;s points show from next Monday on");
+  expect(first).not.toContain("Points gained each week");
 });

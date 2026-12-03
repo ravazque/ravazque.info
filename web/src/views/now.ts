@@ -100,7 +100,7 @@ function firstPlay(): boolean {
 
 /** 42 Madrid's points pool as a piggy bank (owner, 2026-12-01; rounder and drawn in detail 2026-12-02): its body filled to
  * the share the count infers, with when it should fill; on sale it cracks and bursts. Slate: it is everyone's, not yours. */
-function huchaModule(f: Fmt, P: any, now: number): string {
+export function huchaModule(f: Fmt, P: any, now: number): string {
   if (!P?.state) return "";
   const sale = P.state === "sale", C = P.capacity?.median, share = sale ? 1 : C && P.net != null ? Math.max(0, Math.min(1, P.net / C)) : null;
   const top = 32, bottom = 116, fillY = share === null ? bottom : bottom - (bottom - top) * share; // the body spans y 32…116

@@ -1,12 +1,13 @@
 // The Campus side (owner, 2026-11-26): 42 Madrid as the weekly count sees it, apart from your own pages. Summary (last
 // week, the twelve before it, who is here) and Exams (how each exam of both tracks and of the Piscine goes, and you);
 // Projects and Piscine are holygraph.ts' campus figures. Every figure under 5 people says so; every tip says how it counts.
-import { esc, tipAttr } from "../lib/h";
+import { esc, safeColor, tipAttr } from "../lib/h";
 import { vbars, legend, S2, S2_SOFT, GOOD, BAD } from "../lib/charts";
 import { table, type Col } from "../lib/table";
 import { cohortsSection } from "./holygraph";
 import { standingsList } from "./coalition";
-import { type Page, type Section, cols, block, info, section } from "./page";
+import { huchaModule } from "./now";
+import { ONLY_MADRID, type Page, type Section, cols, block, info, section } from "./page";
 
 type Count = number | null | undefined;
 const num = (v: Count) => v ?? 0;
@@ -25,7 +26,8 @@ export function summaryPage(pg: Page, S: any): Section[] {
   const f = pg.f;
   // the four coalitions, live (owner, 2026-12-01: moved here from your Coalition page), with or without a count
   const coal: Section | null = S?.coalitions?.length ? { id: "coalitions", nav: f.t("standing.coalitions"),
-    html: section("coalitions", f.t("standing.coalitions"), cols(block("coalitions", standingsList(pg, S.coalitions)))) } : null;
+    html: section("coalitions", f.t("standing.coalitions"), ONLY_MADRID ? coalitionWeeks(pg, S.coalitions, S.coalition_weeks || [])
+      : cols(block("coalitions", standingsList(pg, S.coalitions)))) } : null;
   if (!S?.generated_at) return [...none(pg, "week"), ...(coal ? [coal] : [])];
   const n = (v: Count) => (v === null ? f.t("holy.under5") : f.num(num(v)));
   const out: Section[] = [];
@@ -46,7 +48,10 @@ export function summaryPage(pg: Page, S: any): Section[] {
         [f.t("campus.t_out", { out: n(W.outstanding), flags: n(W.negative_flags) }), ...how("campus.how_flags")]),
       mod(f.t("campus.w_bh"), esc(n(W.blackholed)), "", [f.t("campus.t_bh", { n: n(W.blackholed) }), ...how("campus.how_bh")]),
     ];
-    out.push({ id: "week", nav: f.t("campus.week"), html: section("week", f.t("campus.week"), `<div class="kpis six">${mods.join("")}</div>${when(pg, S)}`, { count: span(pg, W.from, W.to) }) });
+    out.push({ id: "week", nav: f.t("campus.week"), html: section("week", f.t("campus.week"),
+      ONLY_MADRID ? weekLine(pg, W, how) + when(pg, S) : `<div class="kpis six">${mods.join("")}</div>${when(pg, S)}`, { count: span(pg, W.from, W.to) }) });
+    const top = ONLY_MADRID ? leadersSection(pg, W) : null;
+    if (top) out.push(top);
   } else out.push({ id: "week", nav: f.t("campus.week"), html: section("week", f.t("campus.week"), `<p class="note">${esc(f.t("campus.week_pending"))}</p>${when(pg, S)}`) });
   const weeks: any[] = S.weeks || [];
   if (weeks.length) {
@@ -63,8 +68,13 @@ export function summaryPage(pg: Page, S: any): Section[] {
         + `${legend([[f.t("campus.w_passed"), GOOD], [f.t("campus.w_failed"), BAD]])}</div>${projects}</div>`)) });
   }
   const pool = poolSection(pg, S.pool);
-  if (pool) out.push(pool);
-  if (coal) out.push(coal);
+  if (ONLY_MADRID) { // stats: the money and the race first, the long trends after (owner, 2026-12-03)
+    if (pool) out.splice(out.findIndex((x) => x.id === "trend") < 0 ? out.length : out.findIndex((x) => x.id === "trend"), 0, pool);
+    if (coal) out.splice(out.findIndex((x) => x.id === "trend") < 0 ? out.length : out.findIndex((x) => x.id === "trend"), 0, coal);
+  } else {
+    if (pool) out.push(pool);
+    if (coal) out.push(coal);
+  }
   const p = S.people;
   if (p) out.push({ id: "people", nav: f.t("campus.people"), html: section("people", f.t("campus.people"),
     `<p class="hg-lead">${esc(f.t("holy.people_line", { total: n(p.total), active: n(p.by_state?.active), bh: n(p.by_state?.blackholed), tr: n(p.by_state?.transcender), al: n(p.by_state?.alumni) }))}</p>`
@@ -92,7 +102,10 @@ function poolSection(pg: Page, P: any): Section | null {
     const label = f.t("pool.meter", { net: pts(P.net), cap: pts(C.median) });
     meter = `<span class="meter" role="img" aria-label="${esc(label)}"${tipAttr(label)}><i style="width:${Math.min(100, (100 * Math.max(0, P.net)) / C.median).toFixed(1)}%"></i></span>`;
   }
-  const head = `<p class="hg-lead">${esc(lines[0])}</p>${meter}${lines[1] ? `<p class="note">${esc(lines[1])}</p>` : ""}<p class="note">${esc(f.t("pool.how"))}</p>`;
+  const head = ONLY_MADRID
+    ? `<div class="pool-top">${huchaModule(f, P.sale ? { ...P, sale: { ...P.sale, eta_end: null } } : P, Date.now())}<div class="pool-say"><p class="hg-lead">${esc(lines[0])}</p>${meter}`
+      + `${lines[1] ? `<p class="pool-eta">${esc(lines[1])}</p>` : ""}<p class="note">${esc(f.t("pool.how"))}</p></div></div>`
+    : `<p class="hg-lead">${esc(lines[0])}</p>${meter}${lines[1] ? `<p class="note">${esc(lines[1])}</p>` : ""}<p class="note">${esc(f.t("pool.how"))}</p>`;
   const week = table(f, [
     { k: "day", t: f.t("pool.c_day"), nw: true, f: (d: any) => esc(f.day(d.day)) },
     { k: "donated", t: f.t("pool.given"), num: true, f: (d: any) => esc(pts(d.donated)) },
@@ -109,12 +122,14 @@ function poolSection(pg: Page, P: any): Section | null {
     { k: "filled", t: f.t("pool.c_filled"), num: true, f: (r: any) => esc(r.filled == null ? "–" : pts(r.filled)) },
     { k: "refunded", t: f.t("pool.c_refunded"), num: true, f: (r: any) => esc(pts(r.refunded)) },
   ], [...(P.sales || [])].reverse(), { label: f.t("pool.sales") });
-  return { id: "pool", nav: f.t("pool.title"), html: section("pool", f.t("pool.title"), head + cols(
+  const detail = cols(
     block("pool-week", `<div class="table-wrap">${week}</div>`, f.t("pool.week"), f.t("pool.week_note")),
     `<div class="block" data-panel="pool-weeks"><div class="block-head"><h3>${esc(f.t("pool.weeks"))} ${info(f.t("pool.weeks_note"))}</h3>`
       + `${legend([[f.t("pool.given"), S2], [f.t("pool.refunded"), S2_SOFT]])}</div>${chart}</div>`)
     + block("pool-sales", `<div class="table-wrap">${sales}</div>`, f.t("pool.sales"), f.t("pool.sales_note"))
-    + saleEnds(pg, P.sale_ends)) };
+    + saleEnds(pg, P.sale_ends);
+  return { id: "pool", nav: f.t("pool.title"), html: section("pool", f.t("pool.title"), head
+    + (ONLY_MADRID ? `<details class="fold"><summary>${esc(f.t("pool.fold"))}</summary>${detail}</details>` : detail)) };
 }
 
 /** Each announced sale's start and its end told two ways, with how many cases back it (owner, 2026-12-02; core.SaleEnd):
@@ -185,7 +200,7 @@ export function examsPage(pg: Page, S: any): Section[] {
     // the hardest: the most sittings that failed, among the exams with a share to show
     const hard = rows.filter((e) => ratio(e.failed_attempts, e.attempts) !== null).sort((a, b) => ratio(b.failed_attempts, b.attempts)! - ratio(a.failed_attempts, a.attempts)!)[0];
     const lede = hard ? f.t("campus.exams_lede", { exam: hard.name, failed: share(hard.failed_attempts, hard.attempts), first: share(hard.first_try, hard.passed), days: hard.median_days == null ? "–" : f.num(hard.median_days, 1) }) : "";
-    const tbl = table(f, colsOf(true), rows, { label: f.t(`campus.exams_${track}`), sort: ["name", 1] });
+    const tbl = table(f, colsOf(!ONLY_MADRID), rows, { label: f.t(`campus.exams_${track}`), sort: ["name", 1] });
     out.push({ id: `exams-${track}`, nav: f.t(`campus.exams_${track}`), html: section(`exams-${track}`, "",
       (lede ? `<p class="lede">${esc(lede)}</p>` : "") + tries + `<div class="table-wrap">${tbl}</div>`, { head: head(f.t(`campus.exams_${track}`), f.t("campus.exams_note")) }) });
   }
@@ -201,4 +216,65 @@ export function examsPage(pg: Page, S: any): Section[] {
       { head: head(f.t("campus.exams_piscine"), f.t("campus.exams_piscine_note")) }) });
   }
   return out.length ? out : none(pg, "exams-c");
+}
+
+/** stats (owner, 2026-12-03): last week as one typeset line, each figure at poster size beside what it counts, then the
+ * exams by rank; every figure keeps its tip saying how it counts. */
+function weekLine(pg: Page, W: any, how: (key: string) => string[]): string {
+  const f = pg.f, n = (v: Count) => (v === null ? f.t("holy.under5") : f.num(num(v)));
+  const item = (v: Count, label: string, tip: string[], cls = "") =>
+    `<li class="wl-i${cls}"${tipAttr([`${label} · ${span(pg, W.from, W.to)}`, ...tip].join("\n"))}><b>${esc(n(v))}</b><span>${esc(label)}</span></li>`;
+  const items = [
+    item(W.evaluations, f.t("campus.w_evals"), [f.t("campus.t_evals", { n: n(W.evaluations), per: W.per_student != null ? f.num(W.per_student, 1) : f.t("holy.under5"), students: n(W.students) }), ...how("campus.how_evals")]),
+    item(W.passed, f.t("campus.w_passed"), [f.t("campus.t_passed", { n: n(W.passed) }), ...how("campus.how_projects")], " good"),
+    item(W.failed, f.t("campus.w_failed"), [f.t("campus.t_failed", { n: n(W.failed) }), ...how("campus.how_projects")], " bad"),
+    item(W.exams_passed, f.t("campus.w_exams"), [f.t("campus.t_exams", { passed: n(W.exams_passed), failed: n(W.exams_failed),
+      share: W.exams_passed != null && W.exams_failed != null && num(W.exams_passed) + num(W.exams_failed) ? f.pct(num(W.exams_passed), num(W.exams_passed) + num(W.exams_failed)) : "–" }), ...how("campus.how_exams")]),
+    ...(W.transcended !== undefined ? [item(W.transcended, f.t("campus.w_trans"), [f.t("campus.t_trans"), ...how("campus.how_projects")])] : []),
+    item(W.outstanding, f.t("campus.w_out"), [f.t("campus.t_out", { out: n(W.outstanding), flags: n(W.negative_flags) }), ...how("campus.how_flags")]),
+    item(W.blackholed, f.t("campus.w_bh"), [f.t("campus.t_bh", { n: n(W.blackholed) }), ...how("campus.how_bh")]),
+  ];
+  const ranks = Object.entries(W.exams || {}).sort(([a], [b]) => a.localeCompare(b));
+  const exams = ranks.length ? `<div class="wl-exams"><h3>${esc(f.t("campus.w_exams_rank"))}</h3><ul>${ranks.map(([r, e]: [string, any]) => {
+    const label = f.t("campus.rank_n", { n: r.slice(-2) });
+    return `<li${tipAttr(`${label} · ${f.t("campus.t_rank", { passed: n(e.passed), failed: n(e.failed) })}`)}><b>${esc(label)}</b>`
+      + `<span class="ok">${esc(f.t("campus.rank_passed", { n: n(e.passed) }))}</span><span>${esc(f.t("campus.rank_failed", { n: n(e.failed) }))}</span></li>`;
+  }).join("")}</ul></div>` : "";
+  return `<ul class="week-line">${items.join("")}</ul>${exams}`;
+}
+
+/** stats: last week's leaders, three each, by login (policy v11; the opted-out never). */
+function leadersSection(pg: Page, W: any): Section | null {
+  const f = pg.f, T = W?.top;
+  if (!T || (!T.evaluators?.length && !T.projects?.length)) return null;
+  const list = (title: string, rows: { login: string; n: number }[], unit: string) => `<div class="ld"><h3>${esc(title)}</h3>`
+    + (rows.length ? `<ol>${rows.map((r) => `<li><b class="ld-n">${esc(f.num(r.n))}</b><span class="ld-who">${esc(r.login)}</span><span class="ld-u">${esc(f.plural(r.n, unit))}</span></li>`).join("")}</ol>`
+      : `<p class="note">${esc(f.t("campus.lead_none"))}</p>`) + "</div>";
+  return { id: "leaders", nav: f.t("campus.leaders"), html: section("leaders", f.t("campus.leaders"),
+    `<div class="leaders">${list(f.t("campus.lead_evals"), T.evaluators || [], "campus.lead_evals_u")}${list(f.t("campus.lead_projects"), T.projects || [], "campus.lead_projects_u")}</div>`
+    + `<p class="note">${esc(f.t("campus.lead_note"))}</p>`, { count: span(pg, W.from, W.to) }) };
+}
+
+/** stats: the four coalitions live, with the points each gained last week and so far this week (the scores the server
+ * keeps on Monday, core.CoalitionWeeks), then the weeks before as bars in each coalition's colour. */
+function coalitionWeeks(pg: Page, C: any[], weeks: { from: string; scores: Record<string, number> }[]): string {
+  const f = pg.f, last = weeks[weeks.length - 1], prev = weeks[weeks.length - 2];
+  const gain = (a: any, b: any, name: string) => (a && b && a.scores[name] != null && b.scores[name] != null ? a.scores[name] - b.scores[name] : null);
+  const signed = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${f.num(v)}`);
+  const rows = C.map((c: any) => {
+    const now = last && last.scores[c.name] != null ? c.score - last.scores[c.name] : null, before = gain(last, prev, c.name);
+    return `<tr><th scope="row"><i class="cw-dot" style="background:${safeColor(c.color)}" aria-hidden="true"></i>${esc(c.name)}</th>`
+      + `<td class="num">${esc(f.num(c.score))}</td><td class="num">${esc(signed(before))}</td><td class="num cw-now">${esc(signed(now))}</td></tr>`;
+  }).join("");
+  const table = `<table class="cw"><thead><tr><th scope="col">${esc(f.t("coal.cw_name"))}</th><th scope="col" class="num">${esc(f.t("coal.cw_score"))}</th>`
+    + `<th scope="col" class="num">${esc(f.t("coal.cw_last"))}</th><th scope="col" class="num">${esc(f.t("coal.cw_now"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const pairs = weeks.slice(1).map((w, i) => ({ from: weeks[i].from, w, p: weeks[i] }));
+  const chart = pairs.length ? vbars(f, pairs.map((x) => f.day(x.from).replace(/ \d{4}$/, "")),
+    C.map((c: any) => [c.name, pairs.map((x) => Math.max(0, gain(x.w, x.p, c.name) ?? 0)), safeColor(c.color)] as [string, number[], string]),
+    { label: f.t("coal.cw_weeks"), colTips: true, fmt: (v) => f.num(v), tips: pairs.map((x) => [f.t("campus.t_week", { from: f.day(x.from) }),
+      ...C.map((c: any) => `${c.name}: ${signed(gain(x.w, x.p, c.name))}`)].join("\n")), emptyText: f.t("campus.none") }) : "";
+  const note = !last ? f.t("coal.cw_wait") : !prev ? f.t("coal.cw_first", { from: f.day(last.from) }) : "";
+  return cols(block("coalitions", standingsList(pg, C)), block("coal-weeks", table + (note ? `<p class="note">${esc(note)}</p>` : ""), f.t("coal.cw_title")))
+    + (chart ? `<div class="block" data-panel="coal-weeks-chart"><div class="block-head"><h3>${esc(f.t("coal.cw_weeks"))}</h3>`
+      + `${legend(C.map((c: any) => [c.name, safeColor(c.color)] as [string, string]))}</div>${chart}</div>` : "");
 }

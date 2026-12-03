@@ -6,7 +6,7 @@ import { useRouter } from "vue-router";
 import { api, fmt, pins, setLang, settings, state } from "../state";
 import { applyAccentChoice, applyTheme, commitAccent, setTheme, type Theme } from "../lib/look";
 import { closePops } from "../lib/behave";
-import { PATHS, bandPages, onCampus, testFlags, type PageKey } from "../views/page";
+import { ONLY_MADRID, PATHS, bandPages, onCampus, testFlags, type PageKey } from "../views/page";
 import BrandMark from "./BrandMark.vue";
 import AccentPicker from "./AccentPicker.vue";
 import { offline } from "../offline";
@@ -31,9 +31,9 @@ const yours = (color: string) => accent.value === "coalition" && color.toLowerCa
 
 // a section starred on Stats (before 2026-11-26) is on Campus · Projects now
 const was = (p: string) => (p === "statistics" ? "cc" : p) as PageKey;
-const label = (k: PageKey) => f.value.t(`pages.${was(k)}`);
-// 42 Madrid is one page of the band, current on any of its tabs
-const current = (k: PageKey) => k === props.page || (k === "madrid" && onCampus(props.page));
+const label = (k: PageKey) => f.value.t(ONLY_MADRID && k === "madrid" ? "campus.tab_madrid" : `pages.${was(k)}`);
+// 42 Madrid is one page of the band, current on any of its tabs (stats: each tab is a page of the band)
+const current = (k: PageKey) => k === props.page || (!ONLY_MADRID && k === "madrid" && onCampus(props.page));
 const starHref = (s: { page: string; id: string }) => `${PATHS[was(s.page)] || "/app"}#${s.id}`;
 // SPIKE ?test=… (views/page.ts testFlags): proposals follow you from page to page
 const tests = computed(() => testFlags(router.currentRoute.value.query.test));
