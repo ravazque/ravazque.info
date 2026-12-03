@@ -820,3 +820,81 @@ func TestCampusEveryFigureExactAndFewNamedReasonsToo(t *testing.T) {
 		t.Fatalf("who_reasons %s", got)
 	}
 }
+
+// Last week's leaders (owner, 2026-12-03, policy v11): the three who filled most evaluations and the three who validated
+// most projects (exams apart), by login, ties by login; the opted-out never; the exams by rank and ft_transcendence too.
+func TestCampusWeekLeadersAndExamsByRank(t *testing.T) {
+	c := NewCampusCount([]string{"peer90"}, campusNow) // last week: 2026-11-16 to 2026-11-22
+	c.People(append(many(900001, 6, "", "2024-10-07T08:00:00Z", "", true), cursusUser(900090, "peer90", "", "2024-10-07T08:00:00Z", "", true, false)))
+	pus := handedIn(uidRange(900001, 6)...)
+	pass := func(id, uid int, slug, marked string) any {
+		return projectUser(id, uid, slug, "finished", true, 100.0, "2026-11-01T00:00:00Z", marked, tm{id + 1, 100.0, true, "finished", "2026-11-01T00:00:00Z"})
+	}
+	pus = append(pus, pass(700000, 900005, "push_swap", "2026-11-17T09:00:00Z"), pass(700002, 900005, "pipex", "2026-11-18T09:00:00Z"),
+		pass(700004, 900002, "minitalk", "2026-11-19T09:00:00Z"), pass(700006, 900001, "so_long", "2026-11-20T09:00:00Z"),
+		pass(700008, 900003, "fdf", "2026-11-20T09:00:00Z"), pass(700010, 900004, "ft_transcendence", "2026-11-21T09:00:00Z"),
+		pass(700012, 900004, "libft", "2026-11-02T09:00:00Z"), // two weeks back: not last week
+		pass(700014, 900006, "exam-rank-03", "2026-11-19T12:00:00Z"))
+	for i := range 5 {
+		pus = append(pus, projectUser(710000+2*i, 900001+i, "exam-rank-02", "finished", false, 0.0, "2026-11-01T00:00:00Z", "2026-11-20T12:00:00Z", tm{710001 + 2*i, 0.0, false, "finished", "2026-11-20T00:00:00Z"}))
+	}
+	c.Attempts(pus)
+	ev := func(corrector string) any {
+		e := evaluation(1, "Ok", true, 100.0).(map[string]any)
+		e["filled_at"], e["corrector"], e["correcteds"] = "2026-11-19T10:00:00Z", map[string]any{"login": corrector}, []any{map[string]any{"login": "peer06"}}
+		return e
+	}
+	var evs []any
+	for _, x := range []struct {
+		login string
+		n     int
+	}{{"peer02", 7}, {"peer04", 3}, {"peer03", 3}, {"peer01", 1}, {"peer90", 9}} {
+		for range x.n {
+			evs = append(evs, ev(x.login))
+		}
+	}
+	c.Evaluations(evs)
+	w := campusResult(t, c)["week"].(map[string]any)
+	top := w["top"].(map[string]any)
+	if got := string(asJSON(top["evaluators"])); got != `[{"login":"peer02","n":7},{"login":"peer03","n":3},{"login":"peer04","n":3}]` {
+		t.Errorf("evaluators %s", got)
+	}
+	if got := string(asJSON(top["projects"])); got != `[{"login":"peer05","n":2},{"login":"peer01","n":1},{"login":"peer02","n":1}]` {
+		t.Errorf("projects %s", got)
+	}
+	if got := string(asJSON(w["exams"])); got != `{"rank-02":{"failed":5,"passed":0},"rank-03":{"failed":0,"passed":null}}` {
+		t.Errorf("exams %s", got)
+	}
+	if w["transcended"] != nil { // one: under 5
+		t.Errorf("transcended %v", w["transcended"])
+	}
+}
+
+// A count's week names its leaders (policy v11): three at most per list, each a login and a count, nothing else; the
+// opted-out go from them on load as from every other name.
+func TestCheckCampusStatsWeekLeaders(t *testing.T) {
+	count := func(top string) []byte {
+		return []byte(`{"generated_at":"2026-11-25T17:00:00Z","people":{"total":10},"funnel":{},"projects":[],"week":{"evaluations":40,"top":` + top + `}}`)
+	}
+	if err := CheckCampusStats(count(`{"evaluators":[{"login":"peer02","n":7},{"login":"peer-03","n":3}],"projects":[]}`)); err != nil {
+		t.Fatalf("refused: %v", err)
+	}
+	for name, top := range map[string]string{
+		"four":        `{"evaluators":[{"login":"a","n":4},{"login":"b","n":3},{"login":"c","n":2},{"login":"d","n":1}]}`,
+		"not a login": `{"projects":[{"login":"Peer One <a@example.invalid>","n":3}]}`,
+		"more fields": `{"projects":[{"login":"peer01","n":3,"email":"a@example.invalid"}]}`,
+		"no count":    `{"projects":[{"login":"peer01"}]}`,
+		"other list":  `{"seats":[{"login":"peer01","n":3}]}`,
+	} {
+		if CheckCampusStats(count(top)) == nil {
+			t.Errorf("%s accepted", name)
+		}
+	}
+	if CheckCampusStats([]byte(`{"generated_at":"2026-11-25T17:00:00Z","people":{"total":10},"funnel":{},"projects":[],"cohorts":{"top":{"projects":[{"login":"peer01","n":3}]}}}`)) == nil {
+		t.Error("leaders outside the week accepted")
+	}
+	out := string(DropLogins([]byte(`{"projects":[],"week":{"top":{"evaluators":[{"login":"peer01","n":7},{"login":"peer02","n":3}],"projects":[{"login":"peer02","n":2}]}}}`), []string{"peer02"}))
+	if out != `{"projects":[],"week":{"top":{"evaluators":[{"login":"peer01","n":7}],"projects":[]}}}` {
+		t.Fatalf("%s", out)
+	}
+}

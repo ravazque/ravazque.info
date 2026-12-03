@@ -183,6 +183,14 @@ func CheckCampusStats(raw []byte) error {
 	if Obj(v, "people") == nil || Obj(v, "funnel") == nil || v["projects"] == nil {
 		return errors.New("not a campus count")
 	}
+	if w := Obj(v, "week"); w != nil { // the week's leaders, checked apart: the one place a count holds a login beside a figure
+		if top, has := w["top"]; has {
+			if err := checkTop(top); err != nil {
+				return err
+			}
+			delete(w, "top")
+		}
+	}
 	var walk func(x any) error
 	walk = func(x any) error {
 		switch t := x.(type) {
@@ -285,6 +293,17 @@ func DropLogins(raw []byte, optout []string) []byte {
 	if json.Unmarshal(raw, &v) != nil {
 		return raw
 	}
+	if top := Obj(Obj(v, "week"), "top"); top != nil {
+		for k := range top {
+			keep := []any{}
+			for _, x := range List(top, k) {
+				if m, _ := x.(map[string]any); m != nil && !gone[Str(m, "login")] {
+					keep = append(keep, x)
+				}
+			}
+			top[k] = keep
+		}
+	}
 	for _, x := range List(v, "projects") {
 		row, _ := x.(map[string]any)
 		if row == nil {
@@ -328,4 +347,26 @@ func DropLogins(raw []byte, optout []string) []byte {
 		return raw
 	}
 	return out
+}
+
+// checkTop: last week's leaders (policy v11), evaluators and projects, three at most each, every one a login and a count.
+func checkTop(v any) error {
+	top, ok := v.(map[string]any)
+	if !ok {
+		return errors.New("week leaders: not an object")
+	}
+	for k, x := range top {
+		list, ok := x.([]any)
+		if (k != "evaluators" && k != "projects") || !ok || len(list) > 3 {
+			return fmt.Errorf("week leaders: %q", k)
+		}
+		for _, y := range list {
+			m, _ := y.(map[string]any)
+			n, isNum := m["n"].(float64)
+			if len(m) != 2 || !loginPattern.MatchString(Str(m, "login")) || !isNum || n < 1 {
+				return fmt.Errorf("week leaders: %q holds something other than a login and a count", k)
+			}
+		}
+	}
+	return nil
 }

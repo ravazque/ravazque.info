@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -380,7 +381,11 @@ func (s *Server) campusStats(w http.ResponseWriter, r *http.Request, si signedIn
 	if bloc := s.API.LastBloc(); len(core.Objs(bloc, "coalitions")) > 0 {
 		coalitions = core.CoalitionStandings(bloc, nil)
 	}
-	writeJSON(w, 200, map[string]any{"running": s.campusOn.Load(), "stats": stats, "coalitions": coalitions})
+	var weeks json.RawMessage
+	if b := s.coalWeeks.Load(); b != nil {
+		weeks = *b
+	}
+	writeJSON(w, 200, map[string]any{"running": s.campusOn.Load(), "stats": stats, "coalitions": coalitions, "coalition_weeks": weeks})
 }
 
 // campusRun: the owner starts a count now.
@@ -409,4 +414,38 @@ func (s *Server) campusRun(w http.ResponseWriter, r *http.Request, si signedIn) 
 		}
 	}()
 	writeJSON(w, 202, map[string]bool{"running": true})
+}
+
+// coalitionWeeksFile: the coalitions' weeks live beside the campus count's file (none without one: memory only).
+func (s *Server) coalitionWeeksFile() string {
+	if s.S.CampusStats == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(s.S.CampusStats), "coalition-weeks.json")
+}
+
+func (s *Server) loadCoalitionWeeks() {
+	if p := s.coalitionWeeksFile(); p != "" {
+		if b, err := os.ReadFile(p); err == nil && core.ParseWeeks(b) != nil {
+			s.coalWeeks.Store(&b)
+		}
+	}
+}
+
+// keepCoalitionWeek keeps the bloc's scores as this week's, the first read of each week (owner, 2026-12-03).
+func (s *Server) keepCoalitionWeek(bloc core.Raw) {
+	var prev []byte
+	if b := s.coalWeeks.Load(); b != nil {
+		prev = *b
+	}
+	b, changed := core.CoalitionWeeks(prev, bloc, s.now())
+	if !changed {
+		return
+	}
+	s.coalWeeks.Store(&b)
+	if p := s.coalitionWeeksFile(); p != "" {
+		if err := os.WriteFile(p+".tmp", b, 0o600); err != nil || os.Rename(p+".tmp", p) != nil {
+			slog.Warn("coalition weeks not saved")
+		}
+	}
 }

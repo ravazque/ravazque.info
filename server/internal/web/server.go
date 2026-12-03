@@ -55,6 +55,7 @@ type Server struct {
 	madridOn   atomic.Bool               // a read of Madrid's levels is under way
 	onCampusOn atomic.Bool               // a count of who is on campus is under way
 	campus     atomic.Pointer[[]byte]    // the campus statistics' last count (campus.go)
+	coalWeeks  atomic.Pointer[[]byte]    // the coalitions' scores by week (core.CoalitionWeeks), beside the count's file
 	campusOn   atomic.Bool               // a count is under way
 	holy       atomic.Pointer[[]byte]    // the owner's holy graph from the editor (holygraph.go); nil: the one built in
 	maint      atomic.Pointer[time.Time] // while Monday's count runs: when it should end (the site is closed but to the owner)
@@ -100,6 +101,7 @@ func New(s app.Settings, static fs.FS, o Options) *Server {
 	}
 	srv.Visitors = app.LoadVisitors(s.VisitorsLog, s.VisitorsSeed, o.Now())
 	srv.loadCampus()
+	srv.loadCoalitionWeeks()
 	srv.loadHolyGraph()
 	if s.DevProfiles != "" {
 		srv.seedDev()

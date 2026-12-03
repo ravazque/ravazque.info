@@ -298,6 +298,7 @@ func (s *Server) refreshCoalitions(ctx context.Context) {
 		slog.Warn("coalitions", "error", err.Error())
 		return
 	}
+	s.keepCoalitionWeek(bloc)
 	for _, c := range core.Objs(bloc, "coalitions") {
 		for _, k := range []string{"image_url", "cover_url"} {
 			if u := core.Str(c, k); u != "" {

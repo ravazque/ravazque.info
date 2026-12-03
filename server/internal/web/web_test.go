@@ -398,8 +398,9 @@ func TestStatusNeverStartsTheWholeHistory(t *testing.T) {
 	}
 }
 
-// Signing in reads the simple profile (about ten requests); a visit within the hour reads nothing again; 42 Madrid's
-// hourly figures come beside it (counts only); Delete my data takes the summary away.
+// stats (42 Madrid only, owner 2026-12-03): signing in reads nothing of yours; the simple profile is read only when
+// /api/me/now asks (about ten requests), a visit within the hour reads nothing again; 42 Madrid's hourly figures come
+// beside it (counts only); Delete my data takes the summary away.
 func TestSignInReadsTheSimpleProfile(t *testing.T) {
 	e := newEnv(t, nil)
 	e.f.light.Store(true)
@@ -408,11 +409,16 @@ func TestSignInReadsTheSimpleProfile(t *testing.T) {
 	if q := e.s.Jobs.Queued(); len(q) != 0 || e.s.Store.Status(990002).State == "queued" {
 		t.Fatalf("signing in started the whole history: %v", q)
 	}
+	if n := e.f.users.Load(); n != 0 {
+		t.Fatalf("signing in read you %d times", n)
+	}
 	get := func() map[string]any {
 		var v map[string]any
 		json.Unmarshal([]byte(readAll(e.do(t, "GET", "/api/me/now", nil, nil))), &v)
 		return v
 	}
+	get()
+	e.s.NowJobs.Drain()
 	v := get()
 	now, _ := v["now"].(map[string]any)
 	if now == nil || now["profile"].(map[string]any)["login"] != "tmidway" || v["refreshing"] != false {
@@ -1225,5 +1231,29 @@ func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
 	}
 	if strings.Contains(body, `"mine":true`) {
 		t.Fatalf("nothing of the reader: %s", body)
+	}
+}
+
+// The coalitions' points by week (owner, 2026-12-03): each read of the bloc keeps the week's scores once, beside the
+// campus count's file, and /api/campus-stats carries them; a restart reads them back.
+func TestCampusStatsCarryTheCoalitionWeeks(t *testing.T) {
+	dir := t.TempDir()
+	e := newEnv(t, func(s *app.Settings) { s.CampusStats = filepath.Join(dir, "campus.json") })
+	e.signIn(t)
+	e.f.bloc.Store([]any{map[string]any{"id": 1.0, "coalitions": []any{map[string]any{"id": 7.0, "name": "A", "score": 10.0, "color": "#112233"}}}})
+	e.s.refreshCoalitions(context.Background())
+	var got struct {
+		Weeks []map[string]any `json:"coalition_weeks"`
+	}
+	json.Unmarshal([]byte(readAll(e.do(t, "GET", "/api/campus-stats", nil, nil))), &got)
+	if len(got.Weeks) != 1 || got.Weeks[0]["scores"].(map[string]any)["A"] != 10.0 {
+		t.Fatalf("weeks %v", got.Weeks)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "coalition-weeks.json")); err != nil || !strings.Contains(string(b), `"A":10`) {
+		t.Fatalf("on disk: %s %v", b, err)
+	}
+	again := newEnv(t, func(s *app.Settings) { s.CampusStats = filepath.Join(dir, "campus.json") })
+	if w := core.ParseWeeks(*again.s.coalWeeks.Load()); len(w) != 1 {
+		t.Fatalf("after a restart: %v", w)
 	}
 }

@@ -90,7 +90,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	s.Visitors.Saw(core.Str(me, "login"), s.now())
 	s.Store.ClearRefusal(uid)
 	app.RecordConsent(s.Store, uid, s.now()) // the landing's checkbox
-	s.enqueueNow(uid) // the simple profile; the whole history only when its button asks
+	// stats: 42 Madrid only, nothing of yours is read (owner, 2026-12-03); main reads the light summary here (enqueueNow)
 	s.setCookie(w, app.SessionCookie, sid, s.S.SessionS)
 	http.Redirect(w, r, "/app", http.StatusSeeOther)
 }

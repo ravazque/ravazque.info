@@ -17,11 +17,12 @@ import (
 // figures (owner, 2026-11-26; policy v8).
 type CampusCount struct {
 	campusFold
-	now    time.Time
-	optout map[string]bool
-	people map[int]*campusPerson
-	anchor time.Time          // this week's Monday, 00:00 in Madrid: the weeks counted end there
-	weeks  [weeksBack]weekAcc // 0: last week, 11: twelve weeks back
+	now        time.Time
+	optout     map[string]bool
+	people     map[int]*campusPerson
+	anchor     time.Time          // this week's Monday, 00:00 in Madrid: the weeks counted end there
+	weeks      [weeksBack]weekAcc // 0: last week, 11: twelve weeks back
+	evaluators map[string]int     // last week's evaluations filled, by corrector login
 }
 
 // weeksBack: the weeks before the count's own that it adds up (last week, and the eleven before it, for the trend).
@@ -97,7 +98,7 @@ var pythonSlugs = sync.OnceValue(func() map[string]bool {
 })
 
 func NewCampusCount(optout []string, now time.Time) *CampusCount {
-	c := &CampusCount{campusFold: campusFold{cursus: MainCursus, flags: map[int]campusEvals{}}, now: now, optout: map[string]bool{}, people: map[int]*campusPerson{}, anchor: weekStart(now)}
+	c := &CampusCount{campusFold: campusFold{cursus: MainCursus, flags: map[int]campusEvals{}}, now: now, optout: map[string]bool{}, people: map[int]*campusPerson{}, anchor: weekStart(now), evaluators: map[string]int{}}
 	for _, l := range optout {
 		c.optout[strings.ToLower(l)] = true
 	}
@@ -244,6 +245,9 @@ func (c *CampusCount) Evaluations(batch []any) {
 		}
 		w := &c.weeks[k]
 		w.evals++
+		if l := strings.ToLower(Str(Obj(st, "corrector"), "login")); k == 0 && l != "" && !strings.HasPrefix(l, "3b3-") {
+			c.evaluators[l]++
+		}
 		if f := Obj(st, "flag"); f != nil && f["positive"] == true && Str(f, "name") == outstandingFlag {
 			w.out++
 		} else if f != nil && f["positive"] == false {
@@ -335,7 +339,8 @@ func (c *CampusCount) Result() map[string]any {
 	highest, python, lostOn := map[int]int{}, map[int]bool{}, map[string]map[int]bool{}
 	names := map[string]string{}
 	projects := map[string]*projectAcc{}
-	weeks := c.weeks // a copy: Result adds the attempts and black holes to it
+	weeks := c.weeks                                                        // a copy: Result adds the attempts and black holes to it
+	byLogin, exams, transcended := map[string]int{}, map[string][2]int{}, 0 // last week: projects validated, exams by rank (passed, failed)
 	for _, a := range c.attempts {
 		who := c.people[a.uid]
 		if who == nil || !handed[a.uid] {
@@ -344,6 +349,23 @@ func (c *CampusCount) Result() map[string]any {
 		// its last mark's week: passed, or failed with a mark (exams apart)
 		if k := c.weekOf(a.marked); k >= 0 && (a.validated || !a.unmarked) {
 			w, exam := &weeks[k], examSlug.MatchString(a.slug)
+			if k == 0 {
+				switch r := ranks[a.slug]; {
+				case exam && r != "":
+					e := exams[r]
+					if a.validated {
+						e[0]++
+					} else {
+						e[1]++
+					}
+					exams[r] = e
+				case a.validated && !exam && !who.erased:
+					byLogin[who.login]++
+				}
+				if a.validated && (a.slug == "ft_transcendence" || a.slug == "42cursus-ft_transcendence") {
+					transcended++
+				}
+			}
 			switch {
 			case a.validated && exam:
 				w.examsPassed++
@@ -658,7 +680,13 @@ func (c *CampusCount) Result() map[string]any {
 	}
 	week := map[string]any{"from": day(c.anchor.AddDate(0, 0, -7)), "to": day(c.anchor.AddDate(0, 0, -1)), "evaluations": kAnon(last.evals),
 		"students": kAnon(students), "per_student": perStudent, "outstanding": kAnon(last.out), "negative_flags": kAnon(last.flags),
-		"passed": kAnon(last.passed), "failed": kAnon(last.failed), "exams_passed": kAnon(last.examsPassed), "exams_failed": kAnon(last.examsFailed), "blackholed": kAnon(last.bh)}
+		"passed": kAnon(last.passed), "failed": kAnon(last.failed), "exams_passed": kAnon(last.examsPassed), "exams_failed": kAnon(last.examsFailed), "blackholed": kAnon(last.bh),
+		"transcended": kAnon(transcended), "top": map[string]any{"evaluators": leaders(c.evaluators), "projects": leaders(byLogin)}}
+	examsOut := map[string]any{}
+	for r, e := range exams {
+		examsOut[r] = map[string]any{"passed": kAnon(e[0]), "failed": kAnon(e[1])}
+	}
+	week["exams"] = examsOut
 	return map[string]any{
 		"week":      week,
 		"weeks":     weeksOut,
@@ -669,4 +697,23 @@ func (c *CampusCount) Result() map[string]any {
 		"projects":  projOut,
 		"reasons":   reasonOrder,
 	}
+}
+
+// leaders: the three with most, by login (policy v11: last week's leaders are named), ties by login.
+func leaders(n map[string]int) []any {
+	logins := make([]string, 0, len(n))
+	for l := range n {
+		logins = append(logins, l)
+	}
+	slices.SortFunc(logins, func(a, b string) int {
+		if n[a] != n[b] {
+			return n[b] - n[a]
+		}
+		return strings.Compare(a, b)
+	})
+	out := []any{}
+	for _, l := range logins[:min(3, len(logins))] {
+		out = append(out, map[string]any{"login": l, "n": n[l]})
+	}
+	return out
 }
