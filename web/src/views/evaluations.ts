@@ -26,7 +26,7 @@ export function tookPart(pg: Page, k: "received" | "given"): any[] {
 }
 
 /** A histogram's bins from its edges, each with its unit: "0–1h", "1–3h", "3+h". */
-export const binLabels = (edges: number[], unit: string) => edges.map((x, i) => `${i < edges.length - 1 ? `${x}–${edges[i + 1]}` : `${x}+`}${unit}`);
+export const binLabels = (edges: number[], unit: string) => edges.map((x, i) => `${i < edges.length - 1 ? `${x}–${edges[i + 1]}${unit}` : `${x}${unit}+`}`);
 
 /** The evaluations behind a histogram's long bars (bins from `from` on), for their tips: "project · the other side · value",
  * longest first, at most eight and "+N more". Durations count finished evaluations only, as the server's histogram does. */

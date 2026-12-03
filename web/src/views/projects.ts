@@ -260,7 +260,7 @@ export function projects(pg: Page, stats: any = null): Section[] {
     const chip = (a: FailedAttempt, i: number) => `${i ? `<span class="ft-step">${ARROW}</span>` : ""}<span class="ft-chip ${a.state}">`
       + `<b>${esc(a.mark ?? "–")}</b> · ${esc(a.days < 1 ? f.t("projects.fail_under_day") : f.t("projects.fail_days", { n: a.days }))}</span>`;
     out.push({ id: "failed-time", nav: f.t("projects.fail_title"), html: section("failed-time", f.t("projects.fail_title"),
-      `<ul class="ft-list">${ft.map((x) => `<li><p class="ft-head"><b>${esc(x.name)}</b><span>${esc(f.t("projects.fail_line",
+      `<ul class="ft-list list">${ft.map((x) => `<li><p class="ft-head"><b>${esc(x.name)}</b><span>${esc(f.t("projects.fail_line",
         { days: f.plural(x.days, "count.days"), attempts: f.plural(x.attempts.length, "projects.fail_attempts") }))}</span></p>`
         + `<p class="ft-chips">${x.attempts.map(chip).join("")}</p></li>`).join("")}</ul>`, { lede: esc(f.t("projects.fail_note")) }) });
   }

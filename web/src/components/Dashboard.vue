@@ -357,8 +357,9 @@ function fitTicks(root: HTMLElement) {
 function fitTitles(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>("section[id] > h2, section[id] > .panel-head > h2").forEach((h2) => {
     h2.style.fontSize = "";
-    h2.classList.toggle("fit", innerWidth < 600);
-    if (innerWidth >= 600) return;
+    // not laid out yet (a section drawn later): no one-line rule it can't be fitted to, so it wraps if long
+    h2.classList.toggle("fit", innerWidth < 600 && h2.offsetWidth > 0);
+    if (!h2.classList.contains("fit")) return;
     const over = () => h2.scrollWidth > h2.clientWidth || h2.offsetWidth > h2.parentElement!.clientWidth;
     let size = parseFloat(getComputedStyle(h2).fontSize);
     const floor = Math.max(18, Math.round(size * 0.7));

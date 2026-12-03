@@ -891,7 +891,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
   :where(body:not(.site)) .nx-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; border-bottom: 1px solid var(--rule); padding: 12px 0; }
   :where(body:not(.site)) .nx-table th, :where(body:not(.site)) .nx-table td { border: 0; padding: 0; }
   :where(body:not(.site)) .nx-table .nx-when { grid-column: 1 / -1; width: auto; margin-bottom: 6px; }
-  :where(body:not(.site)) .nx-first .nx-when { font-size: 56px; }
+  :where(body:not(.site)) .nx-first .nx-when { font-size: 56px; white-space: normal; }
   :where(body:not(.site)) .nx-table .nx-what { grid-column: 1 / -1; }
   :where(body:not(.site)) .nx-table .nx-who { margin-top: 6px; }
   :where(body:not(.site)) .nx-table .nx-state { margin-top: 6px; }
@@ -920,7 +920,9 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 
 
 /* Time on projects with a fail (views/projects.ts failedTime, owner 2026-12-01): each attempt a chip in its mark's colour */
-:where(body:not(.site)) .ft-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; max-width: 960px; }
+:where(body:not(.site)) .ft-list { list-style: none; padding: 0 14px 0 0; margin: 0; display: grid; gap: 0; max-width: 960px; }
+/* a long one scrolls in its own box, as the evaluation log does (owner, 2026-12-03) */
+:where(body:not(.site)) .ft-list.list { max-height: var(--c-table-tall-max-height); overflow: auto; }
 :where(body:not(.site)) .ft-list > li { border-bottom: 1px solid var(--rule); padding: 12px 0; }
 :where(body:not(.site)) .ft-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0 0 8px; }
 :where(body:not(.site)) .ft-head b { color: var(--ink); font-size: 17px; }

@@ -121,3 +121,10 @@ test("review: the Piscine coalition's switch points at its own section", () => {
   expect(html).toContain('#piscine-coalition"');
   expect(html).not.toContain('#coal-points"');
 });
+
+test("a Location award that is not a 50h/80h bonus reads Logtime, never a raw key", () => {
+  const html = allPoints(pageWith({ awards: [{ ...award(1), key: "logtime" }, { ...award(2), key: "logtime_50" }] }));
+  expect(html).not.toContain("coal.why");
+  expect(html).toContain("Logtime");
+  expect(html).toContain("over 50h in 7 days");
+});
