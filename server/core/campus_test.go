@@ -820,3 +820,21 @@ func TestCampusEveryFigureExactAndFewNamedReasonsToo(t *testing.T) {
 		t.Fatalf("who_reasons %s", got)
 	}
 }
+
+// A row the API recreated after its mark (marked before created) says nothing about how long the project took: it is
+// left out of the median days, never a negative one.
+func TestCampusMedianDaysLeaveOutMarkedBeforeCreated(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	c.People(many(900001, 11, "", "2024-10-07T08:00:00Z", "", true))
+	pus := handedIn(uidRange(900001, 11)...)
+	for i := range 5 {
+		pus = append(pus, projectUser(760000+i, 900001+i, "minitalk", "finished", true, 100.0, "2026-01-01T00:00:00Z", "2026-01-11T00:00:00Z", tm{761000 + i, 100.0, true, "finished", "2026-01-01T00:00:00Z"}))
+	}
+	for i := range 6 {
+		pus = append(pus, projectUser(762000+i, 900006+i, "minitalk", "finished", true, 100.0, "2026-06-01T00:00:00Z", "2025-01-01T00:00:00Z", tm{763000 + i, 100.0, true, "finished", "2026-06-01T00:00:00Z"}))
+	}
+	c.Attempts(pus)
+	if d := projectRow(t, campusResult(t, c), "minitalk")["median_days"]; d != 10.0 {
+		t.Fatalf("median days %v", d)
+	}
+}
