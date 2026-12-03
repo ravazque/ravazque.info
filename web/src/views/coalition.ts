@@ -178,7 +178,7 @@ export function allPoints(pg: Page): string {
   for (const e of pg.D.given) names.set(`evaluations|${e.id}`, e.project);
   return recent.map((r: any) => {
     const name = names.get(`${r.key}|${r.id}`);
-    const what = isTig(r) ? f.t("coal.src.tigs") : name || r.key.startsWith("logtime") ? f.t(`coal.why.${r.key}`, { name: name || "" }) : f.t(`coal.src.${r.key}`);
+    const what = isTig(r) ? f.t("coal.src.tigs") : name || /^logtime_\d/.test(r.key) ? f.t(`coal.why.${r.key}`, { name: name || "" }) : f.t(`coal.src.${r.key}`);
     const pts = r.points < 0 ? `<span class="when neg">${esc(f.num(r.points))}</span>` : `<span class="when">+${esc(f.num(r.points))}</span>`;
     return `<li><span>${esc(what)}<br><span class="note">${esc(f.stamp(msOf(r.at)))}</span></span>${pts}</li>`;
   }).join("") + fillRows(recent.length, f.t("standing.room"));
