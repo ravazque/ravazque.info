@@ -426,8 +426,9 @@ func (c *CampusCount) Result() map[string]any {
 					}
 				}
 			}
-			if a.created != "" && a.marked != "" {
-				p.days = append(p.days, TS(a.marked).Sub(TS(a.created)).Hours()/24)
+			// a row the API recreated after its mark (marked before created) says nothing of how long it took
+			if d := TS(a.marked).Sub(TS(a.created)).Hours() / 24; a.created != "" && a.marked != "" && d >= 0 {
+				p.days = append(p.days, d)
 			}
 			if r, ok := ranks[a.slug]; ok {
 				if i := slices.Index(milestones, r); i >= 0 && (highest[a.uid] == 0 || i+1 > highest[a.uid]) {
