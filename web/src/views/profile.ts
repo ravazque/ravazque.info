@@ -122,7 +122,7 @@ function modules(pg: Page): string {
   const f = pg.f, D = pg.D, S = D.summary, L = D.logtime;
   const mods: { key: string; label: string; aside?: string; value: string; lines: string[] }[] = [
     { key: "projects", label: f.t("home.k_projects"), aside: f.t("home.validated"), value: num(f, S.validated, 0, ` / ${f.num(S.projects)}`),
-      lines: [f.t("home.attempts", { attempts: S.attempts, retries: S.retries })] },
+      lines: [f.t("home.attempts", { attempts: f.plural(S.attempts, "count.attempts"), retries: f.plural(S.retries, "count.retries") })] },
     { key: "evals", label: f.t("home.k_evals"), aside: f.t("home.received_given"), value: num(f, S.received, 0, ` · ${f.num(S.given)}`),
       lines: [f.t("home.out", { received: S.received_outstanding, given: S.given_outstanding })] },
     { key: "hours", label: f.t("home.k_hours"), aside: f.t(`period.${pg.period}`), value: hoursFigure(f, L.total_seconds / 3600),
