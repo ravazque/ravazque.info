@@ -114,7 +114,7 @@ test("the log's title explains in its ⓘ that lateness is an estimate", async (
   expect(html).toMatch(/<span class="count"><span class="sep"> · <\/span>\d+ evaluations<\/span><\/h2>/); // the count stays
 });
 
-test("a project's milestone comes from the Common Core list; the rest of the 42cursus is OuterCore, anything else other", () => {
+test("a project's milestone comes from the Common Core list; the rest of the 42cursus is Outer Core, anything else other", () => {
   expect(milestoneOf({ slug: "42cursus-libft", cursus: ["42cursus"] })).toBe("rank-00");
   expect(milestoneOf({ slug: "exam-rank-02", cursus: ["42cursus"] })).toBe("rank-02");
   expect(milestoneOf({ slug: "42cursus-inception-of-things", cursus: ["42cursus"] })).toBe("outer-core");

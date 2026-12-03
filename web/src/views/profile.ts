@@ -24,7 +24,7 @@ function card(pg: Page): string {
   const title = (D.extras.titles || []).find((t: any) => t.selected)?.name;
   // the campus its own part: when the line doesn't fit it goes first, then the type shrinks (Dashboard fitCard)
   const who = esc(title || P.login) + (P.campus_current ? `<span class="pf-campus"> · ${esc(P.campus_current)}</span>` : "");
-  // beside your name, where you are: Student, OuterCore or Alumni; under it everything else as tags: the coalition (its
+  // beside your name, where you are: Student, Outer Core or Alumni; under it everything else as tags: the coalition (its
   // name alone), the milestone you are on, grade, track and your groups (Mentor…)
   const status = rank === "alumni" ? "st_alumni" : rank === "outer-core" ? "st_outer" : rank ? "st_student" : "";
   const kinds = ([coal ? [coal.name, "coal"] : null, rank?.startsWith("rank-") ? [f.t(`groups.${rank}`), "milestone"] : rank ? null : [f.t("home.no_cursus"), "milestone"],
@@ -72,7 +72,7 @@ function card(pg: Page): string {
 
 /** The path so far, one stop per moment by date: the Piscine, the 42cursus start, every campus moved to (and back home
  * from), Transcender (the Common Core Rank 06 quest validated), alumni, today and the estimated alumni date; solid up to
- * today, dashed after, each stretch in its colour (Piscine, Common Core, OuterCore). */
+ * today, dashed after, each stretch in its colour (Piscine, Common Core, Outer Core). */
 function path(pg: Page): string {
   const f = pg.f, D = pg.D, P = D.profile, dv = pg.v.derive || {};
   const cursus = new Map<string, any>((pg.v.all_cursus || D.extras.cursus || []).map((c: any) => [c.name, c]));

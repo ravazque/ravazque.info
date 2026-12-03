@@ -12,7 +12,7 @@ import tracks from "@data/tracks.json";
 const MILESTONE = new Map(Object.entries(tracks.common_core as Record<string, string[]>).flatMap(([rank, slugs]) => slugs.map((s) => [s, rank] as [string, string])));
 const MILESTONES = ["rank-00", "rank-01", "rank-02", "rank-03", "rank-04", "rank-05", "rank-06", "outer-core", "other"];
 
-/** An evaluation's project by milestone: the Common Core's from its list, the rest of the 42cursus OuterCore, anything
+/** An evaluation's project by milestone: the Common Core's from its list, the rest of the 42cursus Outer Core, anything
  * else (the Piscine, other cursus) other. */
 export const milestoneOf = (e: any) => MILESTONE.get(e.slug) || ((e.cursus || []).includes("42cursus") ? "outer-core" : "other");
 

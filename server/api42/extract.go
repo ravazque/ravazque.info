@@ -616,7 +616,7 @@ func (c *Client) LastBloc() raw {
 	return c.bloc
 }
 
-// Madrid reads the levels of Madrid's 42cursus students, OuterCore, frozen and alumni (core.MadridLevels: numbers only)
+// Madrid reads the levels of Madrid's 42cursus students, Outer Core, frozen and alumni (core.MadridLevels: numbers only)
 // at most once per hour: about 26 requests (2,584 rows, measured 2026-11-09). A failed read waits for the next hour.
 func (c *Client) Madrid(ctx context.Context, now time.Time) ([]float64, error) {
 	c.madridMu.Lock()

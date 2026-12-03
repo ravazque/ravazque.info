@@ -367,7 +367,7 @@ function fitTitles(root: HTMLElement) {
   });
 }
 /** Your name and the line under it (your title and campus) keep to one line at every width: when one doesn't fit, what
- * follows it (OuterCore, the campus) goes first, then its type shrinks until it fits, with no floor (owner, 2026-11-20). */
+ * follows it (Outer Core, the campus) goes first, then its type shrinks until it fits, with no floor (owner, 2026-11-20). */
 function fitCard(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>(".pf-name, .pf-who").forEach((el) => {
     el.style.fontSize = "";
