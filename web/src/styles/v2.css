@@ -1035,7 +1035,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .ld { padding-top: 10px; border-top: 2px solid var(--ink); }
 :where(body:not(.site)) .ld h3 { margin: 0 0 6px; }
 :where(body:not(.site)) .ld ol { list-style: none; margin: 0; padding: 0; counter-reset: ld; }
-:where(body:not(.site)) .ld li { counter-increment: ld; display: grid; grid-template-columns: 2ch 5ch minmax(0, 1fr) auto; align-items: baseline; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+:where(body:not(.site)) .ld li { counter-increment: ld; display: grid; grid-template-columns: 2ch minmax(5ch, max-content) minmax(0, 1fr) auto; align-items: baseline; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
 :where(body:not(.site)) .ld li::before { content: counter(ld); font-size: 15px; font-weight: 700; color: var(--muted); }
 :where(body:not(.site)) .ld-n { font: 900 40px/1 var(--type-font-display); letter-spacing: -.04em; text-align: right; }
 :where(body:not(.site)) .ld li:first-child .ld-n { font-size: 56px; }
@@ -1047,9 +1047,10 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .pool-say .hg-lead { margin-top: 0; }
 :where(body:not(.site)) .pool-eta { font-size: 19px; line-height: 1.4; max-width: 60ch; margin: 14px 0 0; }
 :where(body:not(.site)) details.fold { margin-top: 40px; border-top: 2px solid var(--ink); }
-:where(body:not(.site)) details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 17px; font-weight: 700; }
+:where(body:not(.site)) details.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 17px; font-weight: 700;
+  overflow: visible; white-space: normal; padding: 6px 0 6px 4px; }
 :where(body:not(.site)) details.fold > summary::-webkit-details-marker { display: none; }
-:where(body:not(.site)) details.fold > summary::before { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+:where(body:not(.site)) details.fold > summary::before { content: ""; flex: none; box-sizing: border-box; width: 9px; height: 9px; border: 0; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
 :where(body:not(.site)) details.fold[open] > summary::before { transform: rotate(45deg); }
 :where(body:not(.site)) details.fold > summary:hover { color: var(--accent-ink); }
 :where(body:not(.site)) details.fold > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
