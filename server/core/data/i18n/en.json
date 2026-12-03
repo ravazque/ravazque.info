@@ -368,7 +368,7 @@
  "about.title": "About",
  "about.p1": "ravazque.info shows statistics for 42 Madrid Fundación Telefónica students, built on the 42 API. It is an independent project, not affiliated with or endorsed by 42. Sign in with your 42 account and it reads your own data from the 42 API: logged-in time and seats, projects and attempts, evaluations received and given, feedback, correction points, skills and events.",
  "about.p2": "It is only for students whose main campus is 42 Madrid Fundación Telefónica and who have started the Cursus: students, transcenders and alumni. Staff, pisciners and blackholed or frozen accounts cannot use it.",
- "about.p3": "The 42 API limits how many requests an application can make, so your data can be refreshed once an hour. The first load takes about a minute. Every Monday from 04:00 the site closes for about an hour and a half while it counts 42 Madrid again (the Holy graph's figures).",
+ "about.p3": "The 42 API limits how many requests an application can make, so your data can be refreshed once an hour. The first load takes about a minute.",
  "about.p4": "Some figures are inferences and the page says so: where you sat during an evaluation and how late someone logged in come from login sessions, which canceled evaluation was of which project is deduced from your correction points, and the XP of each project is a calculation.",
  "about.contact": "Made by ravazque. Contact: {email}.",
  "privacy.title": "Privacy",
@@ -1455,5 +1455,8 @@
  "profile.unranked": "Not ranked yet: it starts with your first validated project",
  "pool.eta_one": "At the last four weeks' pace ({rate} a day) it fills around {full}; sales start two days later.",
  "now.sale_end_one": "Evaluating earns +2. It runs dry around {end}, once it has paid out about {drain} points like the last ones; evaluations booked during it still give +2 up to five days later.",
- "pool.sale_end_one": "At its pace so far it runs dry around {end}: the last sales paid out {low} to {high} points ({drain} as a rule) and stopped there. Evaluations booked during it still give +2 when they happen, up to about five days later."
+ "pool.sale_end_one": "At its pace so far it runs dry around {end}: the last sales paid out {low} to {high} points ({drain} as a rule) and stopped there. Evaluations booked during it still give +2 when they happen, up to about five days later.",
+ "nav.standing": "Coalitions",
+ "standing.title": "Coalitions",
+ "now.next_you": "What's next"
 }

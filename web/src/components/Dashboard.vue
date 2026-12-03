@@ -8,7 +8,7 @@ import { VIEW_TTL, viewCache } from "../viewcache";
 import { closePops, dragScroll, hideTip, settle } from "../lib/behave";
 import { esc, initials, keywords, plain } from "../lib/h";
 import { parseCsv } from "../lib/table";
-import { CAMPUS_TABS, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
+import { CAMPUS_TABS, MADRID, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
 import { lightView, nowPage } from "../views/now";
 import { offline } from "../offline";
 import { WIDGETS, profile as profileSections } from "../views/profile";
@@ -57,6 +57,7 @@ const madridCoalitions = shallowRef<any>(null);
 const holyDrawn = shallowRef<any>(null);
 // your exams beside 42 Madrid's on Projects; on Profile, last week and the hucha
 watch(key, (k) => {
+  if (!MADRID) return;
   const graph = onCampus(k) || k === "holygraph";
   if (!graph && k !== "projects" && k !== "home") return; // Profile: last week and the hucha beside you
   if (!campusStats.value) api<{ stats: any; coalitions: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; madridCoalitions.value = r.coalitions; }).catch(() => {});

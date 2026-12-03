@@ -4,7 +4,7 @@ import { madridParts } from "../fmt";
 import { BAD, S1, legend, vbars } from "../lib/charts";
 import { esc, safeColor, tipAttr } from "../lib/h";
 import { leaving, rule, tierRows, weekFigure } from "./bonus";
-import { Page, Section, block, cols, fillRows, headBlock, info, monthsBetween, msOf, section } from "./page";
+import { MADRID, Page, Section, block, cols, fillRows, headBlock, info, monthsBetween, msOf, section } from "./page";
 
 const when = (pg: Page, iso: string) => `<span class="nw">${esc(pg.f.stamp(msOf(iso)))}</span>`;
 
@@ -73,7 +73,7 @@ function piscineCoalition(pg: Page, switcher: string): Section[] {
     [f.t("coal.p_rank"), c.rank ? esc(f.t("coal.p_rank_v", { n: f.num(c.rank) })) : "–"],
     [f.t("coal.p_points"), pts.count ? esc(f.num(pts.total)) : esc(f.t("coal.p_none"))]].map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
   return [{ id: "piscine-coalition", nav: f.t("coal.p_title"), html: section("piscine-coalition", f.t("coal.p_title"),
-    `${facts}<p class="note">${esc(f.t("coal.p_note"))}</p>`, { head: switcher.replace(/#coal-points"/g, '#piscine-coalition"') }) }];
+    `${facts}<p class="note">${esc(f.t("coal.p_note"))}</p>`, { head: switcher.replace(/#(coal-points|standing)"/g, '#piscine-coalition"') }) }];
 }
 
 /** The coalitions' standing (42 Madrid → Summary since 2026-12-01, from the bloc the server reads every 15 minutes): with
@@ -102,10 +102,17 @@ export function coalition(pg: Page): Section[] {
   const hasPiscine = !!D.piscine_coalition, chosen = pg.params.period || pg.v.default_period || "all";
   const mode = coalitionMode(chosen, hasPiscine, pg.q("coal", "student", ["student", "piscine"]));
   const switcher = hasPiscine && chosen !== "piscine" && chosen !== "student"
-    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), "coal-points") : "";
+    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), MADRID ? "coal-points" : "standing") : "";
   if (mode === "piscine") return piscineCoalition(pg, switcher);
 
   const recent = allPoints(pg);
+  // without 42 Madrid's Summary the standing and every point you got lead the page, as before 2026-12-01 (owner, 2026-12-03)
+  const C = MADRID ? [] : pg.v.coalitions || [];
+  if (!MADRID && (C.length || recent)) out.push({ id: "standing", nav: f.t("nav.standing"), html: section("standing", f.t("standing.title"), cols(
+    C.length ? block("coalitions", standingsList(pg, C), f.t("standing.coalitions")) : "",
+    recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
+      + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""),
+    switcher ? { head: `<div class="panel-head"><h2>${esc(f.t("standing.title"))}</h2>${switcher}</div>` } : {}) });
 
   // the logtime bonus in detail (inferred rule) and every bonus given so far
   const W = D.logtime_bonus, tiers = dv.logtime_bonus as any[] | null, P = D.coalition_points;
@@ -154,12 +161,12 @@ export function coalition(pg: Page): Section[] {
       ((chart: string) => (bySource ? block("coal-months", chart, f.t("coal.months")) : headBlock("coal-months", f.t("coal.months"), legend(monthSeries.map(([n, , c]) => [n, c])), chart)))(
         vbars(f, months.map((m: any) => f.monthLabel(m.month)), monthSeries,
           { label: f.t("coal.months"), stacked: true, tight: true, colTips: !!bySource, fmt: (v) => f.num(v), tips: monthTips, every: Math.ceil(months.length / 6) || 1, emptyText: f.t("empty.period") })),
-      recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
+      MADRID && recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
         + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""),
-    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : ""), ...(switcher ? { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` } : {}) }) });
+    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : ""), ...(switcher && MADRID ? { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` } : {}) }) });
   }
   // the Student/Piscine switch rides on Coalition points; with none to draw, on a section of its own (review, 2026-12-02)
-  if (switcher && !out.some((x) => x.id === "coal-points")) out.unshift({ id: "coal-points", nav: f.t("nav.coal"), html: section("coal-points", f.t("coal.title"),
+  if (switcher && !out.some((x) => x.id === "coal-points" || x.id === "standing")) out.unshift({ id: "coal-points", nav: f.t("nav.coal"), html: section("coal-points", f.t("coal.title"),
     `<p class="note">${esc(f.t("empty.period"))}</p>`, { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` }) });
   return out;
 }

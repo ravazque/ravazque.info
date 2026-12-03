@@ -592,9 +592,13 @@
   :where(body:not(.site)) [data-panel="depth-projects"] .table-wrap { flex: 1; min-height: 0; max-height: none; }
   :where(body:not(.site)) [data-panel="depth-projects"] .table-wrap.fit > .fill-rows { display: block; flex: 1 0 0; min-height: 0; overflow: hidden; }
 }
-/* All points sits on a row of its own in Coalition points (2026-12-01; it took its neighbour's height when it stood beside
-   the Madrid standing, and collapsed alone): its own height, the list scrolling past a cap */
+/* All points: beside the standing (main, MADRID off) it takes the standing's height from 1280px; on a row of its own in
+   Coalition points (MADRID on) its own height, the list scrolling past a cap */
 :where(body:not(.site)) [data-panel="coal-recent"] .list { max-height: 480px; }
+@media (min-width: 1280px) {
+  :where(body:not(.site)) #standing [data-panel="coal-recent"] { height: 0; min-height: 100%; display: flex; flex-direction: column; }
+  :where(body:not(.site)) #standing [data-panel="coal-recent"] .list { flex: 1; min-height: 0; max-height: none; }
+}
 
 /* bars that are read by name (skills, domains): sizes in ui.json → chart.big-* */
 :where(body:not(.site)) .hchart.big { font-size: var(--c-chart-big-font-size); }

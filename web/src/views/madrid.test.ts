@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Fmt } from "../fmt";
-import { Page, type PageKey } from "./page";
+import { MADRID, Page, type PageKey } from "./page";
 import { examsPage, summaryPage } from "./madrid";
 
 // synthetic figures only
@@ -54,7 +54,7 @@ test("each exam: who signed up, passed, how many sittings failed, passed the fir
   expect(py.html).toContain("67% · 2");
 });
 
-test("42 Madrid is one link of the band, its tabs have addresses of their own and none repeats a page of yours", async () => {
+test.skipIf(!MADRID)("42 Madrid is one link of the band, its tabs have addresses of their own and none repeats a page of yours", async () => {
   const { PAGES, PATHS, CAMPUS_TABS } = await import("./page");
   expect(PAGES.at(-1)).toBe("madrid");
   expect(PAGES).not.toContain("exams");

@@ -25,7 +25,7 @@ func main() {
 	srv := web.New(s, web.Static(), web.Options{})
 	defer srv.Close()
 	go srv.FollowCoalitions()
-	go srv.FollowCampus()
+	// go srv.FollowCampus(): the weekly 42 Madrid counts are off on main (web/src/views/page.ts MADRID; owner, 2026-12-03)
 	go srv.FollowMadrid()
 	hs := &http.Server{Addr: s.Addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
 		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}

@@ -368,7 +368,7 @@
  "about.title": "Acerca de",
  "about.p1": "ravazque.info muestra estadísticas para estudiantes de 42 Madrid Fundación Telefónica a partir de la API de 42. Es un proyecto independiente, externo a 42 y sin su respaldo. Inicia sesión con tu cuenta de 42 y lee tus propios datos de la API de 42: tiempo logueado y asientos, proyectos e intentos, evaluaciones recibidas y hechas, feedback, puntos de corrección, skills y eventos.",
  "about.p2": "Solo es para estudiantes cuyo campus principal es 42 Madrid Fundación Telefónica y que han empezado el Cursus: estudiantes, transcenders y alumni. Las cuentas de staff, piscineros y cuentas en black hole o congeladas no pueden usarlo.",
- "about.p3": "La API de 42 limita cuántas peticiones puede hacer una aplicación, así que tus datos se pueden actualizar una vez por hora. La primera carga tarda alrededor de un minuto. Cada lunes desde las 04:00 el sitio cierra hora y media más o menos mientras vuelve a contar 42 Madrid (las cifras del Holy graph).",
+ "about.p3": "La API de 42 limita cuántas peticiones puede hacer una aplicación, así que tus datos se pueden actualizar una vez por hora. La primera carga tarda alrededor de un minuto.",
  "about.p4": "Algunas cifras son deducciones y la página lo indica: dónde te sentabas durante una evaluación y cuánto tardó alguien en conectarse salen de las sesiones de login, de qué proyecto era cada evaluación cancelada se deduce de tus puntos de corrección, y la XP de cada proyecto es un cálculo.",
  "about.contact": "Hecho por ravazque. Contacto: {email}.",
  "privacy.title": "Privacidad",
@@ -1455,5 +1455,8 @@
  "profile.unranked": "Sin posición todavía: empieza con tu primer proyecto validado",
  "pool.eta_one": "Al ritmo de las últimas cuatro semanas ({rate} al día) se llena hacia el {full}; las rebajas empiezan dos días después.",
  "now.sale_end_one": "Corregir da +2. Se agota hacia el {end}, cuando haya devuelto unos {drain} puntos como las anteriores; las correcciones reservadas durante la rebaja siguen dando +2 hasta cinco días después.",
- "pool.sale_end_one": "A su ritmo, se agota hacia el {end}: las últimas rebajas devolvieron de {low} a {high} puntos (lo normal, {drain}) y pararon ahí. Las correcciones reservadas durante la rebaja siguen dando +2 cuando se hacen, hasta unos cinco días después."
+ "pool.sale_end_one": "A su ritmo, se agota hacia el {end}: las últimas rebajas devolvieron de {low} a {high} puntos (lo normal, {drain}) y pararon ahí. Las correcciones reservadas durante la rebaja siguen dando +2 cuando se hacen, hasta unos cinco días después.",
+ "nav.standing": "Coaliciones",
+ "standing.title": "Coaliciones",
+ "now.next_you": "Lo próximo"
 }
