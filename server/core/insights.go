@@ -583,7 +583,7 @@ func AddInsights(r *OMap, d Raw, now time.Time) {
 // keep json imported for json.Number use in toFloat callers.
 var _ = json.Number("")
 
-// MadridLevels keeps the levels of Madrid's 42cursus students in the Common Core or OuterCore, frozen or alumni (numbers
+// MadridLevels keeps the levels of Madrid's 42cursus students in the Common Core or Outer Core, frozen or alumni (numbers
 // only: no one is named); staff, blackholed and those not started yet are left out.
 func MadridLevels(cursusUsers []any, now time.Time) []float64 {
 	out := []float64{}

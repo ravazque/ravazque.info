@@ -191,7 +191,7 @@
 :where(body:not(.site)) .pf-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: var(--card-who-gap, 8px) 0 0; color: var(--text-2); font-size: var(--card-sub, 15px); line-height: 1.5; }
 :where(body:not(.site)) .pf-sub + .pf-tags { margin-top: var(--card-tags-gap, 2px); }
 :where(body:not(.site)) .pf-sub > span { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
-/* your name and the line under it stay on one line: when one doesn't fit, what follows it (OuterCore, the campus) goes,
+/* your name and the line under it stay on one line: when one doesn't fit, what follows it (Outer Core, the campus) goes,
    then its type shrinks to fit (Dashboard fitCard) */
 :where(body:not(.site)) :is(.pf-name, .pf-who) { white-space: nowrap; overflow-wrap: normal; }
 :where(body:not(.site)) .pf-who > span { display: inline; }
