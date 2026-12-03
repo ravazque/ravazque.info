@@ -1227,3 +1227,24 @@ func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
 		t.Fatalf("nothing of the reader: %s", body)
 	}
 }
+
+// main (owner, 2026-12-03): with CampusOff no campus count is loaded or served (a file left from before, logins and all,
+// stays unreachable) and nobody's campus headcount is read.
+func TestCampusOffServesNoCampusCount(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "campus.json")
+	os.WriteFile(file, []byte(`{"filled_at":"2026-11-30T04:00:00Z"}`), 0o600)
+	e := newEnv(t, func(s *app.Settings) { s.CampusOff, s.CampusStats = true, file })
+	e.signIn(t)
+	for _, x := range [][2]string{{"GET", "/api/campus-stats"}, {"GET", "/api/campus-stats/export"}, {"POST", "/api/campus-stats/run"}, {"POST", "/api/campus-stats/import"}} {
+		if r := e.do(t, x[0], x[1], nil, nil); r.StatusCode != 404 {
+			t.Errorf("%s %s = %d", x[0], x[1], r.StatusCode)
+		}
+	}
+	if e.s.campus.Load() != nil {
+		t.Fatal("count loaded")
+	}
+	if m := e.s.madridNow(true); m["on_campus"] != nil || e.s.onCampusOn.Load() {
+		t.Fatalf("headcount read: %v", m)
+	}
+}

@@ -99,7 +99,9 @@ func New(s app.Settings, static fs.FS, o Options) *Server {
 		slog.Error("consent log", "error", err.Error())
 	}
 	srv.Visitors = app.LoadVisitors(s.VisitorsLog, s.VisitorsSeed, o.Now())
-	srv.loadCampus()
+	if !s.CampusOff {
+		srv.loadCampus()
+	}
 	srv.loadHolyGraph()
 	if s.DevProfiles != "" {
 		srv.seedDev()
@@ -200,13 +202,15 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/me/view", s.user(s.view))
 	m.HandleFunc("GET /api/me/now", s.user(s.nowAPI))
 	m.HandleFunc("GET /api/stats", s.user(s.stats))
-	m.HandleFunc("GET /api/campus-stats", s.user(s.campusStats))
-	m.HandleFunc("POST /api/campus-stats/run", s.user(s.csrf(s.campusRun)))
+	if !s.S.CampusOff { // main: a count left on disk, logins and all, stays unreachable (owner, 2026-12-03)
+		m.HandleFunc("GET /api/campus-stats", s.user(s.campusStats))
+		m.HandleFunc("POST /api/campus-stats/run", s.user(s.csrf(s.campusRun)))
+		m.HandleFunc("GET /api/campus-stats/export", s.user(s.campusExport))
+		m.HandleFunc("POST /api/campus-stats/import", s.user(s.csrf(s.campusImport)))
+	}
 	m.HandleFunc("GET /api/holygraph", s.user(s.holyGraph))
 	m.HandleFunc("PUT /api/holygraph", s.user(s.csrf(s.holyGraphSave)))
 	m.HandleFunc("DELETE /api/holygraph", s.user(s.csrf(s.holyGraphReset)))
-	m.HandleFunc("GET /api/campus-stats/export", s.user(s.campusExport))
-	m.HandleFunc("POST /api/campus-stats/import", s.user(s.csrf(s.campusImport)))
 	m.HandleFunc("GET /avatar/me", s.user(s.avatar))
 	m.HandleFunc("GET /api/me/coalition-image", s.user(s.coalitionImage))
 	m.HandleFunc("GET /api/me/coalitions", s.user(s.coalitions))

@@ -18,6 +18,7 @@ import (
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	s := app.SettingsFromEnv()
+	s.CampusOff = true // main: the 42 Madrid campus counts are off (web/src/views/page.ts MADRID; owner, 2026-12-03)
 	if err := s.Check(); err != nil {
 		slog.Error("settings", "error", err.Error())
 		os.Exit(1)
