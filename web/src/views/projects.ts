@@ -11,7 +11,7 @@ import tracks from "@data/tracks.json";
 import holy from "@data/holygraph.json";
 
 /** The skills 42's transcript associates with each project, by name (the owner's transcript, 2026-11-19: the C track's Common
- * Core and the OuterCore projects in it; "Work Experience" is the internship's, for every part of it). */
+ * Core and the Outer Core projects in it; "Work Experience" is the internship's, for every part of it). */
 const PROJECT_SKILLS = projectSkills as Record<string, string[]>;
 
 /** The students above you in Your promo: the slate faded toward the ground. */
@@ -61,7 +61,7 @@ const PROJECT_GROUPS = ["rank-00", "rank-01", "rank-02", "rank-03", "rank-04", "
 const groupLabel = (pg: Page, g: string) => (g === "piscine" ? pg.f.t("track.piscine") : g === "outside" ? pg.f.t("projects.outside") : pg.f.t(`groups.${g}`));
 
 /** The projects of another cursus (a Discovery piscine, a Piscine Reload…), by slug: the ones whose evaluations name
- * some cursus and never the 42cursus. The report files them under OuterCore; one never evaluated can't be told. */
+ * some cursus and never the 42cursus. The report files them under Outer Core; one never evaluated can't be told. */
 export function outsideCursus(D: any): Set<string> {
   const seen = new Map<string, Set<string>>();
   for (const e of [...(D.received || []), ...(D.given || [])]) {
@@ -325,7 +325,7 @@ export function projects(pg: Page, stats: any = null): Section[] {
   return out;
 }
 
-/** The attempts line's rows: one per milestone (then OuterCore, work experience, the Piscine, anything else), not per
+/** The attempts line's rows: one per milestone (then Outer Core, work experience, the Piscine, anything else), not per
  * project, with every attempt of its projects; attempts that overlap in time go on a row under it (no label). Exams
  * are left out: they have their own table. */
 export type FailedAttempt = { mark: number | null; days: number; state: "pass" | "fail" | "open" };
