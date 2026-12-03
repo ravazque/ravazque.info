@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"ravazque.info/server/api42"
+	"ravazque.info/server/internal/app"
 	"ravazque.info/server/core"
 )
 
@@ -372,6 +373,10 @@ func (s *Server) campusImport(w http.ResponseWriter, r *http.Request, si signedI
 
 // campusStats: the last count, for signed-in users only.
 func (s *Server) campusStats(w http.ResponseWriter, r *http.Request, si signedIn) {
+	if !app.ConsentCurrent(s.Store, si.u.ID) { // its logins only for whoever accepted the policy that names them
+		writeJSON(w, 409, errBody("consent"))
+		return
+	}
 	var stats json.RawMessage
 	if b := s.campus.Load(); b != nil {
 		stats = *b

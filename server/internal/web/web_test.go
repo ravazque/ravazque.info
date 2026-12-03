@@ -1257,3 +1257,25 @@ func TestCampusStatsCarryTheCoalitionWeeks(t *testing.T) {
 		t.Fatalf("after a restart: %v", w)
 	}
 }
+
+// stats (owner, 2026-12-03): with MadridOnly nothing of yours is served or read (no view, light summary, refresh or
+// publish), and the campus figures, logins included, go only to whoever accepted the current policy.
+func TestMadridOnlyServesNothingOfYoursAndCampusNeedsConsent(t *testing.T) {
+	e := newEnv(t, func(s *app.Settings) { s.MadridOnly = true })
+	e.signIn(t)
+	for _, x := range [][2]string{{"GET", "/api/me/view"}, {"GET", "/api/me/now"}, {"POST", "/api/me/refresh"}, {"POST", "/api/me/publish"}} {
+		if r := e.do(t, x[0], x[1], nil, nil); r.StatusCode != 404 {
+			t.Errorf("%s %s = %d", x[0], x[1], r.StatusCode)
+		}
+	}
+	if n := e.f.users.Load(); n != 0 {
+		t.Fatalf("read you %d times", n)
+	}
+	if r := e.do(t, "GET", "/api/campus-stats", nil, nil); r.StatusCode != 200 {
+		t.Fatalf("campus stats with consent = %d", r.StatusCode)
+	}
+	e.s.M.Set("consent:"+e.s.Store.Digest(990002), []byte(`{"v":1,"at":"2026-01-01T00:00:00+00:00"}`), time.Hour, false)
+	if r := e.do(t, "GET", "/api/campus-stats", nil, nil); r.StatusCode != 409 {
+		t.Fatalf("campus stats under an old policy = %d", r.StatusCode)
+	}
+}

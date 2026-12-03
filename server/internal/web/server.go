@@ -195,12 +195,14 @@ func (s *Server) routes() {
 	}
 	m.HandleFunc("GET /api/session", s.session)
 	m.HandleFunc("GET /api/me/status", s.user(s.status))
-	m.HandleFunc("POST /api/me/refresh", s.user(s.csrf(s.refresh)))
+	if !s.S.MadridOnly { // stats serves none of your own data (owner, 2026-12-03)
+		m.HandleFunc("POST /api/me/refresh", s.user(s.csrf(s.refresh)))
+		m.HandleFunc("POST /api/me/publish", s.user(s.csrf(s.publish)))
+		m.HandleFunc("GET /api/me/view", s.user(s.view))
+		m.HandleFunc("GET /api/me/now", s.user(s.nowAPI))
+	}
 	m.HandleFunc("POST /api/me/delete", s.user(s.csrf(s.deleteMe)))
 	m.HandleFunc("POST /api/me/consent", s.user(s.csrf(s.consent)))
-	m.HandleFunc("POST /api/me/publish", s.user(s.csrf(s.publish)))
-	m.HandleFunc("GET /api/me/view", s.user(s.view))
-	m.HandleFunc("GET /api/me/now", s.user(s.nowAPI))
 	m.HandleFunc("GET /api/stats", s.user(s.stats))
 	m.HandleFunc("GET /api/campus-stats", s.user(s.campusStats))
 	m.HandleFunc("POST /api/campus-stats/run", s.user(s.csrf(s.campusRun)))

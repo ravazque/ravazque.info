@@ -898,3 +898,26 @@ func TestCheckCampusStatsWeekLeaders(t *testing.T) {
 		t.Fatalf("%s", out)
 	}
 }
+
+// A corrector the count leaves out (staff, whoever never handed anything in) is never one of last week's leaders.
+func TestCampusWeekLeadersAreCountedPeopleOnly(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	c.People(append(many(900001, 2, "", "2024-10-07T08:00:00Z", "", true), cursusUser(900050, "staff1", "", "2024-10-07T08:00:00Z", "", true, true),
+		cursusUser(900051, "peer51", "", "2024-10-07T08:00:00Z", "", true, false))) // peer51 handed nothing in
+	c.Attempts(handedIn(900001, 900002))
+	ev := func(id int, login string) any {
+		e := evaluation(1, "Ok", true, 100.0).(map[string]any)
+		e["filled_at"], e["corrector"], e["correcteds"] = "2026-11-19T10:00:00Z", map[string]any{"id": float64(id), "login": login}, []any{map[string]any{"login": "peer02"}}
+		return e
+	}
+	var evs []any
+	for range 5 {
+		evs = append(evs, ev(900050, "staff1"), ev(900051, "peer51"), ev(999999, "outsider"))
+	}
+	evs = append(evs, ev(900001, "peer01"))
+	c.Evaluations(evs)
+	top := campusResult(t, c)["week"].(map[string]any)["top"].(map[string]any)
+	if got := string(asJSON(top["evaluators"])); got != `[{"login":"peer01","n":1}]` {
+		t.Fatalf("evaluators %s", got)
+	}
+}

@@ -18,6 +18,7 @@ import (
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	s := app.SettingsFromEnv()
+	s.MadridOnly = true // stats: 42 Madrid alone (owner, 2026-12-03)
 	if err := s.Check(); err != nil {
 		slog.Error("settings", "error", err.Error())
 		os.Exit(1)
@@ -26,7 +27,7 @@ func main() {
 	defer srv.Close()
 	go srv.FollowCoalitions()
 	go srv.FollowCampus()
-	go srv.FollowMadrid()
+	// no FollowMadrid on stats: its hourly levels and on-campus count are shown nowhere here
 	hs := &http.Server{Addr: s.Addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
 		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

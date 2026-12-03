@@ -681,7 +681,7 @@ func (c *CampusCount) Result() map[string]any {
 	week := map[string]any{"from": day(c.anchor.AddDate(0, 0, -7)), "to": day(c.anchor.AddDate(0, 0, -1)), "evaluations": kAnon(last.evals),
 		"students": kAnon(students), "per_student": perStudent, "outstanding": kAnon(last.out), "negative_flags": kAnon(last.flags),
 		"passed": kAnon(last.passed), "failed": kAnon(last.failed), "exams_passed": kAnon(last.examsPassed), "exams_failed": kAnon(last.examsFailed), "blackholed": kAnon(last.bh),
-		"transcended": kAnon(transcended), "top": map[string]any{"evaluators": leaders(c.evaluators), "projects": leaders(byLogin)}}
+		"transcended": kAnon(transcended), "top": map[string]any{"evaluators": leaders(inCount(c.evaluators, c.people, handed)), "projects": leaders(byLogin)}}
 	examsOut := map[string]any{}
 	for r, e := range exams {
 		examsOut[r] = map[string]any{"passed": kAnon(e[0]), "failed": kAnon(e[1])}
@@ -714,6 +714,24 @@ func leaders(n map[string]int) []any {
 	out := []any{}
 	for _, l := range logins[:min(3, len(logins))] {
 		out = append(out, map[string]any{"login": l, "n": n[l]})
+	}
+	return out
+}
+
+// inCount keeps the logins of people the count covers (handed something in, not erased): a staff corrector or anyone
+// else outside it is never named.
+func inCount(n map[string]int, people map[int]*campusPerson, handed map[int]bool) map[string]int {
+	in := map[string]bool{}
+	for uid, p := range people {
+		if handed[uid] && !p.erased {
+			in[p.login] = true
+		}
+	}
+	out := map[string]int{}
+	for l, k := range n {
+		if in[l] {
+			out[l] = k
+		}
 	}
 	return out
 }
