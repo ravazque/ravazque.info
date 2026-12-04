@@ -435,7 +435,7 @@ function piscineSections(pg: Page, stats: any): Section[] {
     tip: (k, v, sh) => `${label} · ${f.t(k === "st-active" ? "holy.admitted" : "holy.not_admitted")}: ${f.num(v)} (${Math.round(sh * 100)}%)` });
   const ps = (P.piscines || []).slice().reverse().filter((p: any) => num(p.people));
   // a Piscine whose admissions aren't out yet (none admitted, within three months of the count) says so, not "0%"
-  const at = Date.parse(P.generated_at || stats.generated_at || ""), pending = (p: any) => !num(p.admitted) && at - Date.parse(`${p.cohort}-01`) < 92 * 864e5;
+  const at = Date.parse(P.generated_at || stats.generated_at || ""), pending = (p: any) => p.admitted === 0 && at - Date.parse(`${p.cohort}-01`) < 92 * 864e5;
   const adm = splitBars(admBar(f.t("holy.sum"), ps.reduce((a: number, p: any) => a + num(p.people), 0), ps.reduce((a: number, p: any) => a + num(p.admitted), 0)),
     ps.map((p: any) => admBar(pending(p) ? `${p.cohort} · ${f.t("holy.adm_pending")}` : p.cohort, p.people, num(p.admitted))), { label: f.t("holy.admitted"), keys: [{ key: "st-active", label: f.t("holy.admitted") }] },
     { label: f.t("holy.not_admitted"), keys: [{ key: "st-piscine", label: f.t("holy.not_admitted") }] }, { lead: f.t("holy.admitted"), count: f.t("holy.h_people") }, f.t("holy.piscines"), f.num);
