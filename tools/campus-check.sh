@@ -8,6 +8,10 @@ vol=ravazque-info_consent
 main=server/cmd/ravazque-info/main.go
 
 if docker volume inspect "$vol" >/dev/null 2>&1 && docker run --rm -v "$vol:/d:ro" alpine test -s /d/campus.json 2>/dev/null; then
+  # a count over a week old is counted again a minute after the start, whatever is answered here: only said
+  if [ -n "$(docker run --rm -v "$vol:/d:ro" alpine find /d/campus.json -mtime +7 2>/dev/null)" ]; then
+    echo "42 Madrid's count in production is over a week old: the server counts again a minute after it starts (import a newer one from make dev to avoid it)." >&2
+  fi
   exit 0
 fi
 
