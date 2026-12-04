@@ -21,6 +21,7 @@ type Settings struct {
 	OptoutLogins                []string // students who asked to be left out of every report
 	ConsentLog                  string   // where acceptances of the privacy policy are kept
 	CampusStats                 string   // the campus statistics' last count (totals only), kept across restarts
+	CampusWait                  bool     // CAMPUS_WAIT: with no count kept, wait for Monday's rather than count at start-up (make production asks)
 	MadridOnly                  bool     // stats: 42 Madrid alone; nothing of yours is read (no refresh, view, light summary, publish)
 	HolyGraph                   string   // the holy graph the owner drew in the editor (empty file: the one built in)
 	ReportsDir                  string   // the analysed reports, encrypted, a week from their last use (empty: memory only)
@@ -87,7 +88,7 @@ func SettingsFromEnv() Settings {
 		SessionSecret: os.Getenv("SESSION_SECRET"),
 		CooldownS:     3600, CacheS: 3600, SessionS: 604_800,
 		ContactEmail: os.Getenv("CONTACT_EMAIL"), IssuesURL: os.Getenv("ISSUES_URL"), ControllerName: os.Getenv("CONTROLLER_NAME"),
-		OptoutLogins: optout, ConsentLog: os.Getenv("CONSENT_LOG"), VisitorsLog: os.Getenv("VISITORS_LOG"), ReportsDir: os.Getenv("REPORTS_DIR"), CampusStats: os.Getenv("CAMPUS_STATS"), HolyGraph: os.Getenv("HOLYGRAPH_FILE"), VisitorsSeed: strings.FieldsFunc(os.Getenv("VISITORS_SEED"), func(r rune) bool { return r == ',' || r == ' ' || r == '\n' }), DevProfiles: os.Getenv("DEV_PROFILES"),
+		OptoutLogins: optout, ConsentLog: os.Getenv("CONSENT_LOG"), VisitorsLog: os.Getenv("VISITORS_LOG"), ReportsDir: os.Getenv("REPORTS_DIR"), CampusStats: os.Getenv("CAMPUS_STATS"), CampusWait: os.Getenv("CAMPUS_WAIT") != "", HolyGraph: os.Getenv("HOLYGRAPH_FILE"), VisitorsSeed: strings.FieldsFunc(os.Getenv("VISITORS_SEED"), func(r rune) bool { return r == ',' || r == ' ' || r == '\n' }), DevProfiles: os.Getenv("DEV_PROFILES"),
 		OwnerLogin: os.Getenv("OWNER_LOGIN"), GithubToken: os.Getenv("GITHUB_TOKEN"), GithubRepo: os.Getenv("GITHUB_REPO"),
 		GithubBranch: env("GITHUB_BRANCH", "main"), Addr: env("ADDR", ":8000"),
 	}

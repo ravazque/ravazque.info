@@ -91,7 +91,7 @@ dev-logs: ## Follow dev's logs
 
 production: .env web/Caddyfile.local ## Build and start production at https://ravazque.info through the Cloudflare tunnel
 	@grep -q '^TUNNEL_TOKEN=.' .env || { echo "TUNNEL_TOKEN is empty in .env: create the tunnel in Cloudflare first (README)"; exit 1; }
-	@$(COMPOSE) --profile tunnel up -d --build
+	@wait=$$(bash tools/campus-check.sh) || exit 1; CAMPUS_WAIT=$$wait $(COMPOSE) --profile tunnel up -d --build
 	@echo "Public: https://ravazque.info (the FT_UID app needs the redirect URI https://ravazque.info/auth/callback)"
 
 production-down: ## Stop production and its tunnel (its volumes, the consent log among them, stay)
