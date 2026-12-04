@@ -829,7 +829,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .tries-bar .t1 { background: var(--ok); }
 :where(body:not(.site)) .tries-bar .t2, :where(body:not(.site)) .tries-key.t2 { background: color-mix(in oklab, var(--ok) 68%, var(--ground)); }
 :where(body:not(.site)) .tries-bar .t3, :where(body:not(.site)) .tries-key.t3 { background: color-mix(in oklab, var(--ok) 44%, var(--ground)); }
-:where(body:not(.site)) .tries-bar .t4, :where(body:not(.site)) .tries-key.t4 { background: color-mix(in oklab, var(--ok) 24%, var(--ground)); outline: 1px solid color-mix(in oklab, var(--ok) 50%, var(--ground)); outline-offset: -1px; }
+:where(body:not(.site)) .tries-bar .t4, :where(body:not(.site)) .tries-key.t4 { background: color-mix(in oklab, var(--ok) 32%, var(--ground)); outline: 1px solid color-mix(in oklab, var(--ok) 72%, var(--ground)); outline-offset: -1px; }
 :where(body:not(.site)) .tries-key.t1 { background: var(--ok); }
 
 /* 42 Madrid: its parts as tabs under the title (links, not a switch: never the segmented look), above the section index */
@@ -976,6 +976,8 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 /* By start year's retention (views/holygraph.ts retention, owner 2026-12-01): 42 Madrid's, slate darker the more stayed */
 :where(body:not(.site)) .ret-title { margin-top: 28px; }
 :where(body:not(.site)) .ret { border-collapse: separate; border-spacing: 4px; max-width: 760px; width: 100%; }
+/* the retention table in full, at the width it needs: no box of its own to scroll */
+:where(body:not(.site)) .table-wrap:has(> table.ret) { max-height: none; max-width: 780px; --fade-t: #000; --fade-b: #000; }
 :where(body:not(.site)) .ret th { text-align: left; font-size: 14px; font-weight: 600; color: var(--text-2); padding: 4px 8px 4px 0; white-space: nowrap; }
 :where(body:not(.site)) .ret tbody th { color: var(--ink); }
 :where(body:not(.site)) .ret td { text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 8px 6px; color: var(--ink);

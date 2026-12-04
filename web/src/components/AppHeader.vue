@@ -74,7 +74,8 @@ async function signOut() {
 }
 
 const tour = ref(false);
-onMounted(() => { tour.value = !offline && !settings.get("tour:star") && props.page !== undefined; });
+// stats: a read-only site, no tip over its first screen (critique, 2026-12-03)
+onMounted(() => { tour.value = !offline && !ONLY_MADRID && !settings.get("tour:star") && props.page !== undefined; });
 function tourDone() { tour.value = false; settings.set("tour:star", "1"); }
 function go(path: string) { closePops(); router.push(path); }
 // the page you are on, again (or the brand on Profile): back to its top, sliding unless the system asks for less motion
