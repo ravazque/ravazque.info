@@ -291,6 +291,9 @@ func (s *Server) FollowCampus() {
 	gaveUp := false
 	for {
 		at := s.campusGeneratedAt()
+		if at == "" && s.S.CampusWait { // make production was told not to count now: Monday's count, as if one had just run
+			at = s.now().UTC().Format(time.RFC3339)
+		}
 		if gaveUp { // three failures: wait for the next Monday rather than retry every minute
 			at, gaveUp = s.now().UTC().Format(time.RFC3339), false
 		}
