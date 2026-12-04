@@ -30,7 +30,7 @@ const campusAt = ref<string>("");
 const piscineAt = ref<string>(""); // the Piscine is read again only when it may have changed (2026-11-26)
 const imported = ref<string>("");
 async function loadCampus() { const r = await api<{ stats: any }>("/api/campus-stats").catch(() => null); campusAt.value = r?.stats?.generated_at || ""; piscineAt.value = r?.stats?.piscine?.generated_at || ""; }
-if (MADRID) onMounted(loadCampus);
+onMounted(loadCampus); // main too: its 42 Madrid page's count, moved from make dev by export and import
 // the holy graph the owner drew in the editor (make dev): imported here in production from the editor's download
 const holyCustom = ref(false), holyNote = ref("");
 async function loadHoly() { holyCustom.value = !!(await api("/api/holygraph").catch(() => null)); }
@@ -103,7 +103,7 @@ const intra = (login: string) => `https://profile.intra.42.fr/users/${encodeURIC
     <section class="stats-sec"><h2>{{ f.t("stats.sys_title") }}</h2>
       <div class="stat-tiles"><div v-for="[k, v] in tiles.sys" :key="k" class="stat"><b class="figure">{{ v }}</b><span class="k">{{ k }}</span></div></div>
       <p class="note">{{ tiles.note }}</p></section>
-    <section v-if="MADRID" class="stats-sec"><h2>{{ f.t("stats.campus_title") }}</h2>
+    <section class="stats-sec"><h2>{{ f.t("stats.campus_title") }}</h2>
       <p class="note">{{ campusAt ? f.t("stats.campus_at", { date: f.stamp(Date.parse(campusAt)) }) : f.t("stats.campus_none") }}<template v-if="piscineAt && piscineAt !== campusAt"> {{ f.t("stats.campus_piscine_at", { date: f.stamp(Date.parse(piscineAt)) }) }}</template></p>
       <div class="row-links">
         <a v-if="campusAt" class="btn secondary" href="/api/campus-stats/export" download="campus.json">{{ f.t("stats.campus_export") }}</a>
