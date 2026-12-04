@@ -24,10 +24,10 @@ cat >&2 <<EOF
 Without it the server counts 42 Madrid a minute after it starts: $cost.
 
 To bring a count instead (no requests to 42, the site stays open):
-  1. In make dev (https://localhost), signed in as the owner: Server stats (/app/stats) > Export the count.
+  1. In make dev (https://localhost), signed in as the owner: Server stats (/app/stats) > Download the count.
      That downloads campus.json.
   2. Then either, once production is up, signed in as the owner on https://ravazque.info:
-     Server stats (/app/stats) > Import a count, and pick that campus.json;
+     Server stats (/app/stats) > Import a count…, and pick that campus.json;
      or put the file in the volume yourself (from the folder that holds campus.json), then restart the api:
        docker run --rm -v $vol:/d -v "\$PWD":/s alpine sh -c 'cp /s/campus.json /d/campus.json && chown 1000:1000 /d/campus.json && chmod 600 /d/campus.json'
        docker compose restart api
