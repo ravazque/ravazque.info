@@ -16,7 +16,7 @@ publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en 
 
 ## Qué ves
 
-Siete páginas en la barra, y tu holy graph en una página propia. Cada elección (periodo, filtros, vistas) queda en la
+Ocho páginas en la barra (Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime, 42 Madrid y tu holy graph, en una página propia). Cada elección (periodo, filtros, vistas) queda en la
 dirección, así que cualquier vista se puede guardar o compartir.
 
 - **Perfil**, la página de inicio. Al entrar solo se lee un resumen ligero (unas diez peticiones): arriba, la hucha de
@@ -52,8 +52,8 @@ dirección, así que cualquier vista se puede guardar o compartir.
   o perdido; su tooltip da primero los porcentajes, luego los intentos
   suspendidos por flag y luego cómo aprobaron), el Outer Core por grupos con buscador, por qué fallan los intentos (las
   flags negativas a un lado de un eje, el resto al otro). *Piscina*: quién entró y cada día, rush y examen. Cada tooltip
-  dice cómo se cuenta su cifra. Una cifra que cubre a menos de 5 personas sale como "< 5", pero un proyecto que hicieron
-  solo de 1 a 4 personas muestra sus cifras y quién lo hizo.
+  dice cómo se cuenta su cifra. Las cifras de un proyecto son exactas, con los logins de las 1 a 4 personas que cubran;
+  cualquier otra cifra de menos de 5 personas sale como "< 5".
 - **Evaluaciones**: lo que devuelves (horas, personas, valoración, cuántas acabaron por debajo de 50, Outstanding en
   los dos sentidos, según el milestone de la otra persona), recibidas y hechas a lo largo del tiempo, cuándo ocurren
   (día × hora, duración, con cuánta antelación se reservaron), tu feedback (como estudiante solo
@@ -73,7 +73,7 @@ dirección, así que cualquier vista se puede guardar o compartir.
   el nombre "Borrada" y nunca con su antiguo id, no aparecen en las conexiones (una nota dice cuántas) y en las tablas salen
   como "Cuenta borrada"; el staff tiene su propio grupo. Un login de una tabla o lista
   abre la página de ese estudiante en acerezo.top, otro sitio independiente, en una pestaña nueva.
-- **Campus**: tu ritmo (racha, semanas activas, tu día hora a hora), el plano con cada ordenador que usaste (los que
+- **Logtime**: tu ritmo (racha, semanas activas, tu día hora a hora), el plano con cada ordenador que usaste (los que
   están fuera de los clústeres, aparte), días y horas (el primer año completo, con tu primer día marcado), el registro
   de sesiones, dónde ocurren las evaluaciones (las que recibiste o hiciste, por clúster, con el clúster de la otra
   persona en los últimos 60 días). Las sesiones en otros campus cuentan como horas pero no entran en los asientos ni
@@ -83,7 +83,7 @@ Cosas que merece la pena probar:
 
 - El **selector de periodo**: todo, solo el Cursus o solo la piscina.
 - La **estrella** junto al título de cada sección: las secciones marcadas se reúnen en el menú de la estrella de la barra, a un clic
-  (un perfil nuevo empieza con cinco).
+  (un perfil nuevo empieza sin ninguna).
 - **Actualizar** tus datos una vez por hora; la extracción va en segundo plano con el progreso en la barra. La copia que
   guarda el servidor dibuja la página al momento cuando vuelves, y una de más de un día se actualiza sola.
 - El botón de **ampliar** junto a una gráfica que comparte fila la abre en grande.
@@ -143,9 +143,10 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
 - **Estadísticas del campus** (42 Madrid, solo con sesión iniciada): una vez a la semana (lunes, 04:00 de Madrid) el
   servidor lee los estudiantes del Cursus y los candidatos de la Piscina de C de 42 Madrid y guarda totales por
   proyecto, promoción, Piscina y semana (la Piscina solo se vuelve a leer cuando termina una, seis semanas después por
-  sus admisiones, cuando alguien más pide salir y al menos cada ocho semanas); una cifra de menos de 5 personas sale como "< 5". En un proyecto en el que solo se
-  inscribieron de 1 a 4 personas se guardan y muestran sus cifras exactas y sus logins, así que a menudo se puede saber
-  cómo le fue a cada una, como ya lo muestra la intra. Mientras cuenta, el sitio se cierra para todos menos el
+  sus admisiones, cuando alguien más pide salir y al menos cada ocho semanas). Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
+  proyecto de cualquier tamaño (un resultado o un motivo de suspenso, incluida una flag negativa), muestra sus logins al
+  lado, así que a menudo se puede saber cómo le fue a cada una, como ya lo muestra la intra; cualquier otra cifra de
+  menos de 5 personas sale como "< 5". Mientras cuenta, el sitio se cierra para todos menos el
   responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera. Después, con el sitio abierto, lee el historial de puntos
   de corrección de cada estudiante del Cursus para estimar la hucha, y solo guarda totales por día.
 - **Resumen ligero**: al entrar, y en una visita más de una hora después de la última lectura, se leen unas diez
@@ -155,7 +156,7 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
   el número solo distingue a unas personas de otras dentro de ese informe, y su login desaparece también de los nombres
   de equipo y los comentarios.
 - Para tu posición en Madrid, el servidor lee el nivel de todos los estudiantes del Cursus de Madrid una vez por hora
-  (solo en las horas en que alguien abre una página) y guarda solo los números, en memoria: ningún login, nombre ni id.
+  y guarda solo los números, en memoria: ningún login, nombre ni id.
 - Un enlace de login a acerezo.top solo le manda ese login a ese sitio cuando haces clic, sin decirle desde qué página llegas.
 - El servidor corre en Amazon Web Services, en la UE (Estocolmo), y se llega a él a través de Cloudflare.
 
@@ -186,11 +187,11 @@ make dev-real        # dev-build más los perfiles reales de DEV_REAL_LOGINS (se
 make dev-live        # dev-real más edición en vivo: abre en Chrome la app del navegador desde web/src en http://localhost:5173
 make dev-logs        # sigue los logs de dev
                      # cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el código, los ajustes o el nivel; make dev-down baja de nivel
-make dev-down        # para dev (los navegadores conservan sus informes)
+make dev-down        # para dev (los informes guardados se quedan)
 make test            # tests de Go, comprobación de tipos y Vitest, tests del informe de evaluaciones y de tools/update.sh
 make holygraph       # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
 make update          # actualiza imágenes base, paquetes npm y Actions (parches y menores) y pasa make test; cada nivel de dev lista lo desactualizado
-make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare
+make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare; avisa si falta el recuento de 42 Madrid
 make production-down # para producción (el registro de aceptación se queda en su volumen)
 make logs            # sigue los logs de producción
 make snapshot        # data/42.json del sitio a partir del informe guardado: lo que enviaría el botón de publicar
@@ -230,6 +231,7 @@ CONTACT_EMAIL                # contacto para solicitudes de privacidad (páginas
 TUNNEL_TOKEN                 # producción: el token del túnel de Cloudflare
 DEV_REAL_LOGINS              # dev: logins de 42 (separados por comas) cuyos informes reales sirve make dev-real
 OPTOUT_LOGINS                # opcional: logins que se muestran como "Hidden"
+CAMPUS_RESERVE               # opcional: devtools campus/pool, peticiones por app y hora que quedan para entrar (400)
 VISITORS_SEED                # opcional, una vez: logins que entraron antes del registro de visitas (solo sin fichero)
 ISSUES_URL                   # opcional: enlace "Informar de un problema"
 OWNER_LOGIN, GITHUB_TOKEN,   # opcional: el botón de publicar (oculto salvo que OWNER_LOGIN,
@@ -268,9 +270,14 @@ make production      # reconstruye la imagen con el código que tienes y la vuel
 
 `make production` solo también sirve: reconstruye y sustituye solo lo que cambió, con unos segundos sin servicio.
 Nunca añadas `-v` a un `down` a mano: eso borra los volúmenes, también el registro de aceptación. Lo que se pierde al
-reiniciar es la memoria: todo el mundo vuelve a iniciar sesión y su informe vuelve desde su navegador (la firma del
-servidor sigue valiendo mientras `SESSION_SECRET` no cambie). Los datos nuevos que añade una versión al informe
-aparecen tras la siguiente actualización de cada persona.
+reiniciar es la memoria: todo el mundo vuelve a iniciar sesión y su informe vuelve desde el disco del servidor, cifrado
+(se abre mientras `SESSION_SECRET` no cambie). Los datos nuevos que añade una versión al informe aparecen tras la
+siguiente actualización de cada persona.
+
+Si el volumen de producción no tiene un recuento de 42 Madrid (`/data/campus.json`), `make production` lo dice antes de
+arrancar: lo que cuesta contar al arrancar y cómo traer uno de make dev (Estadísticas del servidor > *Descargar el
+recuento* allí y luego *Importar un recuento…* en producción, o el fichero copiado al volumen). Pregunta si contar ya;
+si no, el servidor espera al recuento del lunes (`CAMPUS_WAIT`).
 
 ### El presupuesto de la API de 42
 
@@ -283,8 +290,8 @@ aplicación las cuida:
 
 Una actualización completa son unas 120 peticiones y 40 segundos con tres apps, y cada actualización registra cuántas
 peticiones ha hecho. Cuando queda poco presupuesto en la hora, el trabajo espera a la siguiente. Los niveles de Madrid
-(tu posición en Perfil) cuestan unas 26 peticiones, como mucho una vez por hora, compartidas por todos, y solo en una
-hora en la que alguien abre una página. El recuento semanal del campus son unas 1.800 peticiones del Cursus, más 2
+(tu posición en Perfil) cuestan unas 26 peticiones una vez por hora, compartidas por todos, y cuánta gente hay en el
+campus unas 4 más. El recuento semanal del campus son unas 1.800 peticiones del Cursus, más 2
 para saber si cambió alguna Piscina y, solo entonces, unas 2.700 de la Piscina (medido el 2026-12-02: 4.476 peticiones
 y 1 h 48 min con ambas), y después unas 2.550 de la hucha (una hora, con el sitio abierto), a una petición por segundo por app, dejando 400 por hora para quien
 inicia sesión (60 mientras el sitio está cerrado por él).

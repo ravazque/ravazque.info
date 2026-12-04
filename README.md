@@ -15,7 +15,7 @@ The owner's public CV page (https://ravazque.github.io) and a page with a small 
 
 ## What you see
 
-Seven pages in the band, and your holy graph on a page of its own. Every choice (period, filters, views) lives in the
+Eight pages in the band (Profile, Projects, Evaluations, Coalition, People, Logtime, 42 Madrid and your holy graph, on a page of its own). Every choice (period, filters, views) lives in the
 address, so any view can be bookmarked or shared.
 
 - **Profile**, the home page. A sign-in reads only a light summary (about ten requests): on top, 42 Madrid's evaluation
@@ -47,8 +47,8 @@ address, so any view can be bookmarked or shared.
   failed, out of days, frozen or closed; an open attempt on the Common Core is on it, frozen or lost to the black hole,
   on the Outer Core on it, on it by an Alumni who can still do it, closed or lost; its tip gives the shares first, then the failed attempts by flag, then how they
   passed), the Outer Core by groups with a search, why attempts fail (negative flags left of one axis, the rest right
-  of it). *Piscine*: who got in and every day, rush and exam. Every tip says how its figure counts. A figure that
-  covers fewer than 5 people reads "< 5", but a project only 1 to 4 people did shows its figures and who did it.
+  of it). *Piscine*: who got in and every day, rush and exam. Every tip says how its figure counts. A project's
+  figures are exact, with the logins of any 1 to 4 people they cover; any other figure under 5 people reads "< 5".
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
   ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
@@ -66,7 +66,7 @@ address, so any view can be bookmarked or shared.
   they are today and your circle. Accounts that 42 erased are a group of their own in your circle, named "Deleted" and
   never by their old id, are left out of the connections (a note says how many) and read "Deleted account" in tables; staff get a group of their own. A login in a table or list opens that student's page
   on acerezo.top, another independent site, in a new tab.
-- **Campus**: your rhythm (streak, active weeks, your day hour by hour), the seat plan with every computer you used
+- **Logtime**: your rhythm (streak, active weeks, your day hour by hour), the seat plan with every computer you used
   (computers outside the clusters noted apart), days and hours (the first year in full, your first day marked), the
   sessions log, where evaluations happen (the ones you received or gave, by cluster, with the other side's cluster for
   the last 60 days). Sessions on other campuses count as time but stay off Madrid's seats and clusters.
@@ -75,7 +75,7 @@ Things worth trying:
 
 - The **period switch**: everything, the Cursus only, or the C Piscine only.
 - The **star** by every section's title: starred sections gather in the star menu of the band, one click away (a new
-  profile starts with five).
+  profile starts with none).
 - **Refresh** your data once an hour; the extraction runs in the background with the progress in the band. The copy
   the server keeps draws the page at once when you come back, and one over a day old is refreshed by itself.
 - The **enlarge** button by a chart that shares its row opens it large.
@@ -134,17 +134,16 @@ a page with the reason. Access is checked again on every refresh.
 - **Campus statistics** (42 Madrid, signed-in users only): once a week (Monday, 04:00 Madrid) the server reads the Cursus
   students and the C Piscine candidates of 42 Madrid and keeps totals per project, cohort, Piscine and week (the
   Piscine is read again only when one ends, six weeks later for its admissions, when someone new is left out, and at
-  least every eight weeks); a figure under 5
-  people reads "< 5". For a project only 1 to 4 people signed up for, its exact figures and their logins are kept and
-  shown, so how each did can often be told, as the intra shows it. The site is closed to everyone but the owner while it
+  least every eight weeks). Every figure of a project is exact, and one that 1 to 4 people share, in a project of any
+  size (an outcome, or a reason attempts failed for, a negative flag included), shows their logins beside it, so how each
+  did can often be told, as the intra shows it; any other figure under 5 people reads "< 5". The site is closed to everyone but the owner while it
   counts. Students in `OPTOUT_LOGINS` are left out of it. After it, with the site open, it reads each Cursus student's
   correction point history to estimate the evaluation points pool, keeping only daily totals.
 - **Light summary**: a sign-in, and a visit over an hour after the last read, reads about ten requests of your own data
   for Profile, kept in the server's memory for two hours; your whole history only from its button.
 - Students who ask to be left out appear as "Hidden N", with no name, photo or seat, in everyone's reports (`OPTOUT_LOGINS`):
   the number only tells people apart within that report, and their login goes from team names and comments too.
-- For your place in Madrid, the server reads every Madrid Cursus student's level once an hour (only in hours someone
-  opens a page) and keeps only the numbers, in memory: no login, name or id.
+- For your place in Madrid, the server reads every Madrid Cursus student's level once an hour and keeps only the numbers, in memory: no login, name or id.
 - A login link to acerezo.top sends that login to that site only when you click it, without saying which page you came from.
 - The server runs on Amazon Web Services in the EU (Stockholm) and is reached through Cloudflare.
 
@@ -173,11 +172,11 @@ make dev-real        # dev-build plus the real profiles of DEV_REAL_LOGINS (fetc
 make dev-live        # dev-real plus editing live: opens the browser app from web/src at http://localhost:5173 in Chrome
 make dev-logs        # follow dev's logs
                      # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
-make dev-down        # stop dev (browsers keep their reports)
+make dev-down        # stop dev (saved reports stay)
 make test            # Go tests, type check and Vitest, the evaluation report's and tools/update.sh's tests
 make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
 make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
-make production      # build and start https://ravazque.info through the Cloudflare tunnel
+make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
 make production-down # stop production (the consent log stays in its volume)
 make logs            # follow production's logs
 make snapshot        # the site's data/42.json from the saved report: what the publish button would send
@@ -217,6 +216,7 @@ CONTACT_EMAIL                # contact for privacy requests (About and Privacy p
 TUNNEL_TOKEN                 # production: the Cloudflare tunnel's token
 DEV_REAL_LOGINS              # dev: 42 logins (comma-separated) whose real reports make dev-real serves
 OPTOUT_LOGINS                # optional: logins shown as "Hidden"
+CAMPUS_RESERVE               # optional: devtools campus/pool, requests per app and hour left for sign-ins (400)
 VISITORS_SEED                # optional, once: logins that came before the visits record (taken while it has no file)
 ISSUES_URL                   # optional: "Report an issue" link
 OWNER_LOGIN, GITHUB_TOKEN,   # optional: the publish button (hidden unless OWNER_LOGIN,
@@ -254,9 +254,14 @@ make production      # rebuilds the image from the code you have and starts it a
 
 `make production` alone also works: it rebuilds and replaces only what changed, with a few seconds offline. Never
 add `-v` to a `down` by hand: that deletes the volumes, consent log included. What a restart clears is the memory:
-everyone signs in again, and their reports come back from their browsers (the server's signature still matches while
+everyone signs in again, and their reports come back from the server's disk, encrypted (they open while
 `SESSION_SECRET` stays the same). Data that a new version adds to the report appears after each person's next
 refresh.
+
+When the production volume holds no 42 Madrid count (`/data/campus.json`), `make production` says so before it starts:
+what a count at start-up costs, and how to bring one from make dev instead (Server stats > *Download the count* there,
+then *Import a count…* in production, or the file copied into the volume). It asks whether to count now; otherwise the
+server waits for Monday's count (`CAMPUS_WAIT`).
 
 ### The 42 API budget
 
@@ -268,7 +273,7 @@ Each 42 app may make 2 requests per second and 1200 per hour, shared by every us
 
 A full refresh takes about 120 requests and 40 seconds with three apps, and every refresh logs its request count.
 When the hourly budget runs low, the job waits for the next hour. Madrid's levels (your place on Profile) cost about 26
-requests, at most once per hour, shared by everyone, and only in an hour in which someone opens a page. The weekly campus
+requests once an hour, shared by everyone, and how many are on campus about 4 more. The weekly campus
 count takes about 1,800 requests for the Cursus, plus 2 to ask whether a Piscine changed and, only then, about 2,700
 for the Piscine (measured on 2026-12-02: 4,476 requests and 1 h 48 min with both), then about 2,550 for the evaluation
 points pool (about an hour, with the site open), at one request per second per app, leaving 400 an hour for people signing in (60 while the site is closed for it).
