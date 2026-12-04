@@ -56,12 +56,13 @@ const madridCoalitions = shallowRef<any>(null);
 // and the holy graph the owner drew in the editor, if any (none: the one built into the app)
 const holyDrawn = shallowRef<any>(null);
 // your exams beside 42 Madrid's on Projects; on Profile, last week and the hucha
-watch(key, (k) => {
+const campusFor = (k: PageKey) => {
   const graph = onCampus(k) || k === "holygraph";
   if (!graph && k !== "projects" && k !== "home") return; // Profile: last week and the hucha beside you
   if (!campusStats.value) api<{ stats: any; coalitions: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; madridCoalitions.value = r.coalitions; }).catch(() => {});
   if (graph) api<any>("/api/holygraph").then((g) => { holyDrawn.value = g || null; }).catch(() => {});
-}, { immediate: true });
+};
+watch(key, campusFor, { immediate: true });
 // a few titles' key words in the accent: [[marked]] in the texts, a span in the page, no mark in tips or the section index
 const sections = computed<Section[]>(() => drawn.value.map((s) => ({ ...s, html: keywords(s.html), nav: plain(s.nav) })));
 const drawn = computed<Section[]>(() => {
@@ -251,6 +252,7 @@ watch(sections, async () => {
 
 async function accept() {
   await api("/api/me/consent", { method: "POST", body: JSON.stringify({ accept: true }), headers: { "Content-Type": "application/json" } });
+  campusFor(key.value); // the count answers 409 until the current policy is accepted
   load();
 }
 async function retry() { await api("/api/me/refresh", { method: "POST" }).catch(() => {}); load(); }
