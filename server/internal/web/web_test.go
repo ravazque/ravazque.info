@@ -1202,11 +1202,11 @@ func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
 func TestCursusOnlyKeepsNoPiscineNorPool(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "campus.json")
-	os.WriteFile(file, []byte(`{"filled_at":"2026-11-30T04:00:00Z","piscine":{"x":1},"pool":{"y":2}}`), 0o600)
+	os.WriteFile(file, []byte(`{"filled_at":"2026-11-30T04:00:00Z","piscine":{"x":1},"pool":{"y":2},"cohorts":[{"retention":{}}]}`), 0o600)
 	e := newEnv(t, func(s *app.Settings) { s.CursusOnly, s.CampusStats = true, file })
 	e.signIn(t)
 	body := readAll(e.do(t, "GET", "/api/campus-stats", nil, nil))
-	if !strings.Contains(body, "filled_at") || strings.Contains(body, "piscine") || strings.Contains(body, "pool") {
+	if !strings.Contains(body, "filled_at") || strings.Contains(body, "piscine") || strings.Contains(body, "pool") || strings.Contains(body, "cohorts") {
 		t.Fatalf("stats %s", body)
 	}
 	if m := e.s.madridNow(true); m["on_campus"] != nil || e.s.onCampusOn.Load() {

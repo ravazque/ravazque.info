@@ -424,7 +424,8 @@ func (s *Server) campusRun(w http.ResponseWriter, r *http.Request, si signedIn) 
 	writeJSON(w, 202, map[string]bool{"running": true})
 }
 
-// cursusOnly: main keeps no Piscine nor pool, not even from a count made elsewhere (owner, 2026-12-03).
+// cursusOnly: main keeps no Piscine nor pool, not even from a count made elsewhere (owner, 2026-12-03), nor the start
+// years (retention and where each stands: on the Summary main doesn't serve; policy v12 keeps them out).
 func (s *Server) cursusOnly(b []byte) []byte {
 	if !s.S.CursusOnly {
 		return b
@@ -435,6 +436,7 @@ func (s *Server) cursusOnly(b []byte) []byte {
 	}
 	delete(m, "piscine")
 	delete(m, "pool")
+	delete(m, "cohorts")
 	out, _ := json.Marshal(m)
 	return out
 }
