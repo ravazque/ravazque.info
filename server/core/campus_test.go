@@ -712,9 +712,9 @@ func TestCampusCohortRetentionAndLevel(t *testing.T) {
 	}
 }
 
-// Review (2026-12-02): a Transcender or Alumni may carry a past blackholed_at: not lost. And a share must not give away
-// a count under 5: a cell where 1 to 4 were lost (or kept) is hidden like any count under 5.
-func TestCampusRetentionKeepsFinishersAndHidesSmallCounts(t *testing.T) {
+// Review (2026-12-02): a Transcender or Alumni may carry a past blackholed_at: not lost. The owner (2026-12-04): a
+// kickoff month of 5 or more shows its exact share even when 1 to 4 were lost (or kept): a figure of the cohort.
+func TestCampusRetentionKeepsFinishersAndShowsExactShares(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	c.People(many(900001, 6, "Transcender", "2024-09-02T08:00:00Z", "2025-01-01T00:00:00Z", true)) // finished: a past date, not lost
 	c.People(many(900011, 9, "Cadet", "2024-03-04T08:00:00Z", "2027-06-01T00:00:00Z", true))
@@ -727,8 +727,8 @@ func TestCampusRetentionKeepsFinishersAndHidesSmallCounts(t *testing.T) {
 	if got := fmt.Sprint(by["2024-09"]["retention"]); got != "map[12:1 18:1 3:1 6:1]" {
 		t.Fatalf("finishers are not lost: %s", got)
 	}
-	if got := fmt.Sprint(by["2024-03"]["retention"]); got != "map[12:<nil> 18:<nil> 3:<nil> 6:<nil>]" {
-		t.Fatalf("2 lost of 11 is a count under 5: %s", got)
+	if got := fmt.Sprint(by["2024-03"]["retention"]); got != "map[12:0.818 18:0.818 3:0.818 6:0.818]" {
+		t.Fatalf("2 lost of 11, exact: %s", got)
 	}
 }
 
