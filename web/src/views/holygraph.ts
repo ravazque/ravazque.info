@@ -431,14 +431,16 @@ function piscineSections(pg: Page, stats: any): Section[] {
     parts: [{ key: "st-active", value: admitted }, { key: "st-piscine", value: num(people) - admitted }],
     tip: (k, v, sh) => `${label} · ${f.t(k === "st-active" ? "holy.admitted" : "holy.not_admitted")}: ${f.num(v)} (${Math.round(sh * 100)}%)` });
   const ps = (P.piscines || []).slice().reverse().filter((p: any) => num(p.people));
+  // a Piscine whose admissions aren't out yet (none admitted, within three months of the count) says so, not "0%"
+  const at = Date.parse(P.generated_at || stats.generated_at || ""), pending = (p: any) => !num(p.admitted) && at - Date.parse(`${p.cohort}-01`) < 92 * 864e5;
   const adm = splitBars(admBar(f.t("holy.sum"), ps.reduce((a: number, p: any) => a + num(p.people), 0), ps.reduce((a: number, p: any) => a + num(p.admitted), 0)),
-    ps.map((p: any) => admBar(p.cohort, p.people, num(p.admitted))), { label: f.t("holy.admitted"), keys: [{ key: "st-active", label: f.t("holy.admitted") }] },
+    ps.map((p: any) => admBar(pending(p) ? `${p.cohort} · ${f.t("holy.adm_pending")}` : p.cohort, p.people, num(p.admitted))), { label: f.t("holy.admitted"), keys: [{ key: "st-active", label: f.t("holy.admitted") }] },
     { label: f.t("holy.not_admitted"), keys: [{ key: "st-piscine", label: f.t("holy.not_admitted") }] }, { lead: f.t("holy.admitted"), count: f.t("holy.h_people") }, f.t("holy.piscines"), f.num);
   return [
     { id: "madrid", nav: f.t("holy.glance"), html: section("madrid", f.t("holy.glance"), summary, { head: kindSwitch(pg, "piscine", f.t("holy.glance"), []) }) },
     { id: "by-milestone", nav: f.t("holy.by_project"), html: section("by-milestone", f.t("holy.by_project"), donutKey + strip(f.t("holy.pi_days"), days) + strip(f.t("holy.pi_rushes"), rushes) + strip(f.t("holy.pi_exams"), exams)) },
     { id: "why", nav: f.t("holy.why"), html: section("why", f.t("holy.why"), `<p class="note">${esc(f.t("holy.why_note"))}</p>` + whyBars(pg, [[f.t("holy.pi_days"), days.map(row)], [f.t("holy.pi_rushes"), rushes.map(row)], [f.t("holy.pi_exams"), exams.map(row)]])) },
-    { id: "piscines", nav: f.t("holy.piscines"), html: section("piscines", f.t("holy.piscines"), adm) },
+    { id: "piscines", nav: f.t("holy.piscines"), html: section("piscines", f.t("holy.piscines"), `<p class="note">${esc(f.t("holy.under5_sums"))}</p>${adm}`) },
   ];
 }
 
