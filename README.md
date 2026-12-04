@@ -30,7 +30,7 @@ Four tabs in the band, all from a weekly count of 42 Madrid (Monday, 04:00 Madri
 - **Piscine**: who got in, each Piscine (a recent one says its admissions are pending), every day, rush and exam.
 
 Every tip says how its figure counts. A project's figures are exact, with the logins of any 1 to 4 people they cover;
-any other figure under 5 people reads "< 5". The pool's fill and a sale's end are estimates, and the page says so.
+any other figure under 5 people reads "< 5", except retention, exact for a start month of 5 or more. The pool's fill and a sale's end are estimates, and the page says so.
 
 ## Who can sign in
 

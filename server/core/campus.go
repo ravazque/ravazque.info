@@ -561,8 +561,8 @@ func (c *CampusCount) Result() map[string]any {
 		ret := map[string]any{}
 		for _, m := range retentionMonths {
 			ret[strconv.Itoa(m)] = nil // too young, or under 5
-			// a share beside the exact people would give away a count under 5: hidden when 1 to 4 were lost or kept
-			if k2 := kept[k][m]; !last.IsZero() && n >= 5 && !c.now.Before(last.AddDate(0, m, 0)) && kAnon(k2) != nil && kAnon(n-k2) != nil {
+			// exact for a kickoff month of 5 or more, even when 1 to 4 were lost or kept (owner, 2026-12-04; policy v13)
+			if k2 := kept[k][m]; !last.IsZero() && n >= 5 && !c.now.Before(last.AddDate(0, m, 0)) {
 				ret[strconv.Itoa(m)] = pyRound(float64(k2)/float64(n), 3)
 			}
 		}

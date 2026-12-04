@@ -34,7 +34,7 @@ la dirección.
 - **Piscina**: quién entró, cada Piscina (una reciente dice que su admisión está pendiente), cada día, rush y examen.
 
 Cada tooltip dice cómo se cuenta su cifra. Las cifras de un proyecto son exactas, con los logins de las 1 a 4 personas
-que cubran; cualquier otra cifra de menos de 5 personas sale como "< 5". Lo lleno de la hucha y el final de una venta son
+que cubran; cualquier otra cifra de menos de 5 personas sale como "< 5", salvo la retención, exacta en un mes de inicio de 5 o más personas. Lo lleno de la hucha y el final de una venta son
 estimaciones, y la página lo dice.
 
 ## Quién puede entrar

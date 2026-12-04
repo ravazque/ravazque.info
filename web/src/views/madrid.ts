@@ -210,7 +210,7 @@ export function examsPage(pg: Page, S: any): Section[] {
       { k: "name", t: f.t("col.exam"), nw: true, f: (e: any) => esc(String(e.name).replace(/^C Piscine /, "")) },
       { k: "registered", t: f.t("campus.c_registered"), num: true, f: (e: any) => esc(n(e.registered)) },
       { k: "passed", t: f.t("campus.c_passed"), num: true, sv: (e: any) => ratio(e.passed, e.registered), f: (e: any) => esc(e.passed === null ? n(null) : `${share(e.passed, e.registered)} · ${n(e.passed)}`) },
-      { k: "median_mark", t: f.t("campus.c_mark"), num: true, f: (e: any) => esc(e.median_mark == null ? "–" : f.num(e.median_mark)) },
+      { k: "median_mark", t: f.t("campus.c_mark_piscine"), num: true, f: (e: any) => esc(e.median_mark == null ? "–" : f.num(e.median_mark)) },
     ], pis, { label: f.t("campus.exams_piscine"), sort: ["name", 1] });
     out.push({ id: "exams-piscine", nav: f.t("campus.exams_piscine"), html: section("exams-piscine", "", `<div class="table-wrap">${tbl}</div>${when(pg, S)}`,
       { head: head(f.t("campus.exams_piscine"), f.t("campus.exams_piscine_note")) }) });
