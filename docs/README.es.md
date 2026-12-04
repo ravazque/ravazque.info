@@ -16,44 +16,29 @@ publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en 
 
 ## Qué ves
 
-Ocho páginas en la barra (Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime, 42 Madrid y tu holy graph, en una página propia). Cada elección (periodo, filtros, vistas) queda en la
+Siete páginas en la barra: Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime y 42 Madrid. Cada elección (periodo, filtros, vistas) queda en la
 dirección, así que cualquier vista se puede guardar o compartir.
 
-- **Perfil**, la página de inicio. Al entrar solo se lee un resumen ligero (unas diez peticiones): arriba, la hucha de
-  puntos de evaluación de 42 Madrid dibujada como una hucha que se llena (y revienta en rebajas) y tu bonus de horas como
-  un anillo; después, un horario de lo que viene para ti y para 42 Madrid; *Tú y 42 Madrid*, cada cifra tuya junto a la
-  semana pasada del campus; tus milestones y los proyectos que validaste. Todo tu historial (unas 120 peticiones) solo
-  se lee desde su botón; entonces llegan la ficha (foto, nombre, título, coalición, milestone, curso de C o de Python,
-  grado, grupos), sus cuatro cifras (tu nivel y tu posición entre los estudiantes de Madrid, tu puesto en tu kickoff,
-  wallet, puntos de corrección), tres módulos de resumen, tu recorrido en una línea de tiempo y los widgets que añadas
-  desde el selector del final (ninguno para empezar): añádelos, quítalos, cambia su tamaño, arrástralos y pliégalos; se
-  guarda en tu navegador. **Mi holy graph** se abre desde Perfil.
-- **Mi holy graph** (desde Perfil): el Common Core de C o de Python y el Outer Core como los dibuja la intra, en toda la
-  ventana, para arrastrar y hacer zoom: cada proyecto en su estado (aprobado en el azul de la intra, con un anillo si
-  pasa de 100, en curso, suspendido, disponible, aún no disponible u otra opción elegida) y un panel por proyecto con tu
-  nota, cada intento y la flag negativa que lo suspendió, la XP y cómo le fue al campus. El selector muestra solo tus grafos:
-  el de la Piscina, si la hiciste, y el de tu curso.
+- **Perfil**, la página de inicio. El primer inicio de sesión lee todo tu historial (unas 120 peticiones, menos de un
+  minuto); luego la tarjeta (foto, nombre, título, coalición, milestone, track C o Python, grado, grupos), sus cuatro
+  cifras (tu nivel y posición entre los estudiantes de Madrid, tu puesto en tu kickoff, wallet, puntos de corrección),
+  tres módulos de resumen, tu camino en una línea de tiempo y tus widgets: un perfil nuevo empieza con algunos (ritmo,
+  comunidad, constancia, bonus de logtime, el registro de evaluaciones, las canceladas, feedback, dónde se evalúa);
+  añade más desde el selector de abajo, quítalos, cámbialos de tamaño, arrástralos y pliégalos; se guardan en tu
+  navegador.
 - **Proyectos**: tu avance (tiempo en el Cursus, XP por mes, tu promo por nivel), skills, cada proyecto e intento
   en un solo registro con su milestone (0 = Libft … 6, para el Common Core de C y el de Python; un proyecto hecho en los
   dos cursos dice cuál es cuál) y filtros por estado y milestone, los proyectos de otros cursus (Discovery, Reload…)
   aparte, exportación a CSV, exámenes, dominios técnicos (cada skill por su nivel en la escala del radar de skills, o
   las etiquetas RNCP de la intra con un cuadrado por proyecto validado y la XP que suman, con un portafolio para
   previsualizar o descargar) y tus reintentos y proyectos validados a lo largo del tiempo.
-- **42 Madrid**: una página con cuatro pestañas, 42 Madrid según un recuento semanal. *Resumen*: la semana pasada
-  en seis cifras (evaluaciones y por estudiante, proyectos aprobados y suspendidos, exámenes, Outstandings y flags
-  negativos, black holes), las doce semanas anteriores, la hucha de puntos de evaluación (cuánto está llena, cuándo se llena, sus rebajas: una
-  estimación), la clasificación de las cuatro coaliciones (en vivo, cada 15 minutos), quién hay y cada año de inicio:
-  dónde está hoy, cuántos seguían 3, 6, 12 y 18 meses después de empezar y el nivel medio de quienes siguen. *Exámenes*: cada
-  examen de los tracks de C y Python (inscritos, aprobados, sesiones suspendidas, a la primera, en qué sesión, mediana
-  de días y tú) y los de la Piscina (tu página Proyectos también enseña cada examen tuyo junto al de 42 Madrid).
-  *Cursus*: hasta dónde llega cada curso, cada proyecto como un donut (aprobado, aprobado con
-  tres Outstandings, suspendido, sin días, congelado o cerrado; un intento abierto en el Common Core está en ello,
-  congelado o perdido por el black hole, y en el Outer Core en ello, en ello por un alumni que aún puede hacerlo, cerrado
-  o perdido; su tooltip da primero los porcentajes, luego los intentos
-  suspendidos por flag y luego cómo aprobaron), el Outer Core por grupos con buscador, por qué fallan los intentos (las
-  flags negativas a un lado de un eje, el resto al otro). *Piscina*: quién entró y cada día, rush y examen. Cada tooltip
-  dice cómo se cuenta su cifra. Las cifras de un proyecto son exactas, con los logins de las 1 a 4 personas que cubran;
-  cualquier otra cifra de menos de 5 personas sale como "< 5".
+- **42 Madrid**: cada proyecto del Cursus de 42 Madrid a partir de un recuento semanal: hito a hito, cada proyecto
+  como un donut (aprobado, aprobado con tres Outstandings, suspendido, sin días, congelado o cerrado; un intento
+  abierto en el Common Core está en ello, congelado o perdido por el black hole, y en el Outer Core en ello, en ello
+  por un alumni que aún puede hacerlo, cerrado o perdido; su tooltip da primero los porcentajes, luego los intentos
+  suspendidos por flag y luego cómo aprobaron), del track de C o del de Python; el Outer Core por grupos con buscador;
+  por qué fallan los intentos (las flags negativas a un lado de un eje, el resto al otro). Las cifras de un proyecto
+  son exactas, con los logins de las 1 a 4 personas que cubran.
 - **Evaluaciones**: lo que devuelves (horas, personas, valoración, cuántas acabaron por debajo de 50, Outstanding en
   los dos sentidos, según el milestone de la otra persona), recibidas y hechas a lo largo del tiempo, cuándo ocurren
   (día × hora, duración, con cuánta antelación se reservaron), tu feedback (como estudiante solo
@@ -137,21 +122,15 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
 - Además de los informes, el servidor escribe el registro de aceptación (un hash con clave de tu id de 42, la versión de
   la política y la fecha, que se conserva dos años), el registro de visitas de la página de operaciones del responsable
   (tu login con tu primer y último inicio de sesión, que se va con *Borrar mis datos* o dos años después de tu último
-  inicio de sesión), el recuento del campus y el holy graph que dibujó el responsable.
+  inicio de sesión) y el recuento del campus.
 - *Borrar mis datos* elimina tu informe (memoria y disco), cancela una actualización pendiente y borra lo que guarda
   este navegador.
 - **Estadísticas del campus** (42 Madrid, solo con sesión iniciada): una vez a la semana (lunes, 04:00 de Madrid) el
-  servidor lee los estudiantes del Cursus y los candidatos de la Piscina de C de 42 Madrid y guarda totales por
-  proyecto, promoción, Piscina y semana (la Piscina solo se vuelve a leer cuando termina una, seis semanas después por
-  sus admisiones, cuando alguien más pide salir y al menos cada ocho semanas). Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
+  servidor lee los estudiantes del Cursus de 42 Madrid y guarda totales por proyecto, promoción y semana. Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
   proyecto de cualquier tamaño (un resultado o un motivo de suspenso, incluida una flag negativa), muestra sus logins al
   lado, así que a menudo se puede saber cómo le fue a cada una, como ya lo muestra la intra; cualquier otra cifra de
   menos de 5 personas sale como "< 5". Mientras cuenta, el sitio se cierra para todos menos el
-  responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera. Después, con el sitio abierto, lee el historial de puntos
-  de corrección de cada estudiante del Cursus para estimar la hucha, y solo guarda totales por día.
-- **Resumen ligero**: al entrar, y en una visita más de una hora después de la última lectura, se leen unas diez
-  peticiones de tus propios datos para el Perfil, que se guardan dos horas en la memoria del servidor; todo tu historial,
-  solo desde su botón.
+  responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera.
 - Quien pide no aparecer sale como "Hidden N", sin nombre, foto ni asiento, en los informes de los demás (`OPTOUT_LOGINS`):
   el número solo distingue a unas personas de otras dentro de ese informe, y su login desaparece también de los nombres
   de equipo y los comentarios.
@@ -249,10 +228,8 @@ GITHUB_REPO, GITHUB_BRANCH   #   GITHUB_TOKEN y GITHUB_REPO estén definidos)
   sintéticos movidos a la fecha de hoy, nunca personas reales, que no pueden publicar ni actualizar. `make dev-real`
   añade **Real · login** para los logins de `DEV_REAL_LOGINS`, guardados en `web/preview/` (solo en local). Un cambio
   en el código necesita `make dev-build` de nuevo; `make dev-live` muestra al momento los cambios de la app del navegador,
-  también los de `ui.json` y `colors.json` (el código del servidor sigue necesitando reconstruir). Dev tiene además el
-  editor del holy graph del responsable (`/app/holygraph/edit`): mover, cambiar de tamaño y de forma cada proyecto,
-  dibujar sus líneas y agrupar el Outer Core; guarda en el servidor y producción lo recibe con la importación de Server
-  stats, igual que un recuento del campus hecho en dev.
+  también los de `ui.json` y `colors.json` (el código del servidor sigue necesitando reconstruir). Producción recibe un
+  recuento del campus hecho en dev con la importación de Server stats.
 - **Producción** (`make production`, https://ravazque.info) se sirve a través de un túnel
   de Cloudflare con nombre (Zero Trust → Networks → Tunnels: un conector Docker cuyo hostname público apunta a
   `http://caddy:8080`; su token va en `TUNNEL_TOKEN`). Dev y producción son proyectos de Compose distintos y pueden
@@ -290,10 +267,8 @@ aplicación las cuida:
 
 Una actualización completa son unas 120 peticiones y 40 segundos con tres apps, y cada actualización registra cuántas
 peticiones ha hecho. Cuando queda poco presupuesto en la hora, el trabajo espera a la siguiente. Los niveles de Madrid
-(tu posición en Perfil) cuestan unas 26 peticiones una vez por hora, compartidas por todos, y cuánta gente hay en el
-campus unas 4 más. El recuento semanal del campus son unas 1.800 peticiones del Cursus, más 2
-para saber si cambió alguna Piscina y, solo entonces, unas 2.700 de la Piscina (medido el 2026-12-02: 4.476 peticiones
-y 1 h 48 min con ambas), y después unas 2.550 de la hucha (una hora, con el sitio abierto), a una petición por segundo por app, dejando 400 por hora para quien
+(tu posición en Perfil) cuestan unas 26 peticiones una vez por hora, compartidas por todos. El recuento semanal del campus son unas 1.800
+peticiones (solo el Cursus), a una petición por segundo por app, dejando 400 por hora para quien
 inicia sesión (60 mientras el sitio está cerrado por él).
 
 ## La página pública y su workflow
