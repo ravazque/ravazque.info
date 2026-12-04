@@ -1084,3 +1084,10 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 @media (prefers-reduced-motion: reduce) {
   :where(body:not(.site)) details.fold > summary::before { transition: none; }
 }
+
+/* phones: a switch beside a section's title takes the row under it, its options sharing the width and wrapping
+   rather than clipped ("Common Core · Python") */
+@media (max-width: 599.98px) {
+  :where(body:not(.site)) .panel-head > .seg { flex: 1 1 100%; display: flex; }
+  :where(body:not(.site)) .panel-head > .seg > a { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; }
+}
