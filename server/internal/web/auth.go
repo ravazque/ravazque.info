@@ -147,4 +147,3 @@ func madridCoalitions(bloc core.Raw) []map[string]string {
 	}
 	return out
 }
-

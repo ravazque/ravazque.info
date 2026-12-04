@@ -91,7 +91,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
       <RouterLink v-for="k in pages" :key="k" :to="href(k)" :aria-current="current(k) ? 'page' : undefined" @click="k === page && toTop()">{{ label(k) }}</RouterLink>
     </nav>
     <div class="topbar-end">
-      <div v-if="status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
+      <div v-if="!ONLY_MADRID && status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
         <span v-if="syncWait" :class="busy ? 'visually-hidden' : 'wait'">{{ syncWait }}</span>
         <div v-if="busy" class="progress"><i :style="{ width: Math.round(100 * (status.progress || 0)) + '%' }"></i></div>
         <button v-if="!simple" class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" :title="syncWait || undefined" @click="refresh">{{ f.t("refresh.button") }}</button>

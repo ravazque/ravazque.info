@@ -18,8 +18,8 @@ import (
 	"time"
 
 	"ravazque.info/server/api42"
-	"ravazque.info/server/internal/app"
 	"ravazque.info/server/core"
+	"ravazque.info/server/internal/app"
 )
 
 // campusReserve: the requests per app and hour the campus count leaves for people signing in.

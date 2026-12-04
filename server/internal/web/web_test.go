@@ -1271,6 +1271,14 @@ func TestMadridOnlyServesNothingOfYoursAndCampusNeedsConsent(t *testing.T) {
 	if n := e.f.users.Load(); n != 0 {
 		t.Fatalf("read you %d times", n)
 	}
+	e.s.Store.SaveRaw(990002, []byte(`{"user":{}}`)) // a report another branch kept: never opened here
+	if st := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); !strings.Contains(st, `"has_report":false`) {
+		t.Errorf("status = %s", st)
+	}
+	e.s.S.OwnerLogin, e.s.S.GithubToken, e.s.S.GithubRepo = "owner", "t", "o/r"
+	if e.s.canPublish(app.Session{Login: "owner"}) {
+		t.Error("publish offered")
+	}
 	if r := e.do(t, "GET", "/api/campus-stats", nil, nil); r.StatusCode != 200 {
 		t.Fatalf("campus stats with consent = %d", r.StatusCode)
 	}

@@ -315,5 +315,5 @@ func (s *Server) isOwner(u app.Session) bool {
 }
 
 func (s *Server) canPublish(u app.Session) bool {
-	return s.isOwner(u) && s.S.GithubToken != "" && s.S.GithubRepo != ""
+	return !s.S.MadridOnly && s.isOwner(u) && s.S.GithubToken != "" && s.S.GithubRepo != ""
 }

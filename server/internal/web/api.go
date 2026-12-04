@@ -34,7 +34,8 @@ type statusOut struct {
 func (s *Server) statusOf(uid int) statusOut {
 	st := s.Store.Status(uid)
 	pub, _ := s.M.Get("published:" + s.Store.Digest(uid))
-	return statusOut{st, s.Store.LoadRaw(uid) != nil, app.ConsentCurrent(s.Store, uid), string(pub), s.frozen(uid)}
+	return statusOut{st, !s.S.MadridOnly && s.Store.LoadRaw(uid) != nil, // a report kept by another branch stays shut here
+		app.ConsentCurrent(s.Store, uid), string(pub), s.frozen(uid)}
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, si signedIn) {
