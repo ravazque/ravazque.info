@@ -209,6 +209,14 @@ test("42 Madrid · 42cursus switches between the two tracks only, the graph itse
   expect(piscine[0].html).toMatch(/^<section id="madrid"><h2>At a glance<\/h2>/);
 });
 
+test("a recent Piscine is pending only with nobody admitted yet: 1 to 4 admitted (null) is not pending", () => {
+  const pg = pageOf([], {}, {}, "student", "piscine");
+  const of = (admitted: number | null) => campusPiscinePage(pg, { ...statsWith([]), generated_at: "2026-11-20T00:00:00Z",
+    piscine: { people: { total: 40, admitted: 10 }, piscines: [{ cohort: "2026-09", people: 20, admitted }], projects: [] } }).map((s) => s.html).join("");
+  expect(of(0)).toContain("2026-09 · admissions pending");
+  expect(of(null)).not.toContain("admissions pending");
+});
+
 test("the Holy graph page is the graph alone: no section title, the switch and key over it", () => {
   const [graph, ...rest] = holyPage(pageOf([done("42cursus-libft", 115)], { cursus: [{ name: "C Piscine" }, { name: "42cursus" }], quests: quests(0) }), statsWith([]));
   expect(rest).toEqual([]);
