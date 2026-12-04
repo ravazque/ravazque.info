@@ -103,8 +103,8 @@ watch([title, key, () => f.value], () => {
   document.title = `${onCampus(key.value) && key.value !== "madrid" ? `${tabLabel(key.value)} · ` : ""}${title.value} · ${f.value.t("site.name")}`;
 }, { immediate: true });
 
-async function status(kick = false): Promise<Status> {
-  const s = await api<Status>(`/api/me/status${kick ? "?kick=1" : ""}`);
+async function status(): Promise<Status> {
+  const s = await api<Status>("/api/me/status");
   state.status = s;
   return s;
 }
@@ -119,7 +119,9 @@ async function load() {
     if (s.state === "refused") return router.replace(`/refused?reason=${encodeURIComponent(s.message || "campus")}`);
     if (!s.consent) { screen.value = "consent"; return; }
     if (!MADRID && !s.has_report) { // main: the first extraction, as before the simple profile
-      if (["none", "done"].includes(s.state)) s = await status(true);
+      // nothing queued (a sign-in within the hour after Delete my data, a session older than its report): ask for it;
+      // a 429 carries the wait, which the boot screen shows, and the next poll asks again
+      if (["none", "done"].includes(s.state)) { await api("/api/me/refresh", { method: "POST" }).catch(() => {}); s = await status(); }
       if (!s.has_report) {
         screen.value = "boot";
         if (s.state !== "failed") poll = window.setTimeout(load, 2000);
@@ -265,6 +267,8 @@ watch(sections, async () => {
 
 async function accept() {
   await api("/api/me/consent", { method: "POST", body: JSON.stringify({ accept: true }), headers: { "Content-Type": "application/json" } });
+  // the campus count answers 409 until the current policy is accepted: asked again now
+  if (!campusStats.value && key.value === "cc") api<{ stats: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; }).catch(() => {});
   load();
 }
 async function retry() { await api("/api/me/refresh", { method: "POST" }).catch(() => {}); load(); }
