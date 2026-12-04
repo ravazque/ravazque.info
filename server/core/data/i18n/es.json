@@ -1483,5 +1483,6 @@
  "holy.under5_sums": "La cifra de una Piscina con menos de 5 personas se deja fuera de su fila y del total, así que pueden sumar menos que De un vistazo.",
  "holy.adm_pending": "admisión pendiente",
  "campus.c_mark_piscine": "Nota mediana de quien aprobó",
- "coal.cw_late": "Esta semana cuenta desde que el sitio leyó las puntuaciones por primera vez, después de su lunes; la semana pasada no tiene una semana entera que mostrar."
+ "coal.cw_late": "Esta semana cuenta desde que el sitio leyó las puntuaciones por primera vez, después de su lunes; la semana pasada no tiene una semana entera que mostrar.",
+ "widgets.show_all": "Ver todas ({n})"
 }
