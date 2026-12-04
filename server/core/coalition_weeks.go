@@ -26,11 +26,16 @@ func CoalitionWeeks(raw []byte, bloc Raw, now time.Time) ([]byte, bool) {
 			scores[n] = Num(c, "score")
 		}
 	}
-	weeks, from := ParseWeeks(raw), weekStart(now).Format("2006-01-02")
+	start := weekStart(now)
+	weeks, from := ParseWeeks(raw), start.Format("2006-01-02")
 	if len(scores) == 0 || (len(weeks) > 0 && Str(weeks[len(weeks)-1], "from") >= from) {
 		return raw, false
 	}
-	weeks = append(weeks, map[string]any{"from": from, "scores": scores})
+	week := map[string]any{"from": from, "scores": scores}
+	if now.Sub(start) > time.Hour { // first read after its Monday (the server started mid-week): not that Monday's scores
+		week["late"] = true
+	}
+	weeks = append(weeks, week)
 	if len(weeks) > coalitionWeeksKept {
 		weeks = weeks[len(weeks)-coalitionWeeksKept:]
 	}

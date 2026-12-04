@@ -257,9 +257,12 @@ function leadersSection(pg: Page, W: any): Section | null {
 
 /** stats: the four coalitions live, with the points each gained last week and so far this week (the scores the server
  * keeps on Monday, core.CoalitionWeeks), then the weeks before as bars in each coalition's colour. */
-function coalitionWeeks(pg: Page, C: any[], weeks: { from: string; scores: Record<string, number> }[]): string {
+function coalitionWeeks(pg: Page, C: any[], weeks: { from: string; scores: Record<string, number>; late?: boolean }[]): string {
   const f = pg.f, last = weeks[weeks.length - 1], prev = weeks[weeks.length - 2];
-  const gain = (a: any, b: any, name: string) => (a && b && a.scores[name] != null && b.scores[name] != null ? a.scores[name] - b.scores[name] : null);
+  // a gain only between two Mondays a week apart, both read on time: a week first read mid-week (a start then) or a week
+  // missing between two would show a short or a double week as one
+  const whole = (a: any, b: any) => !a.late && !b.late && Date.parse(a.from) - Date.parse(b.from) === 7 * 864e5;
+  const gain = (a: any, b: any, name: string) => (a && b && whole(a, b) && a.scores[name] != null && b.scores[name] != null ? a.scores[name] - b.scores[name] : null);
   const signed = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${f.num(v)}`);
   const rows = C.map((c: any) => {
     const now = last && last.scores[c.name] != null ? c.score - last.scores[c.name] : null, before = gain(last, prev, c.name);
@@ -268,12 +271,12 @@ function coalitionWeeks(pg: Page, C: any[], weeks: { from: string; scores: Recor
   }).join("");
   const table = `<table class="cw"><thead><tr><th scope="col">${esc(f.t("coal.cw_name"))}</th><th scope="col" class="num">${esc(f.t("coal.cw_score"))}</th>`
     + `<th scope="col" class="num">${esc(f.t("coal.cw_last"))}</th><th scope="col" class="num">${esc(f.t("coal.cw_now"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
-  const pairs = weeks.slice(1).map((w, i) => ({ from: weeks[i].from, w, p: weeks[i] }));
+  const pairs = weeks.slice(1).map((w, i) => ({ from: weeks[i].from, w, p: weeks[i] })).filter((x) => whole(x.w, x.p));
   const chart = pairs.length ? vbars(f, pairs.map((x) => f.day(x.from).replace(/ \d{4}$/, "")),
     C.map((c: any) => [c.name, pairs.map((x) => Math.max(0, gain(x.w, x.p, c.name) ?? 0)), safeColor(c.color)] as [string, number[], string]),
     { label: f.t("coal.cw_weeks"), colTips: true, fmt: (v) => f.num(v), tips: pairs.map((x) => [f.t("campus.t_week", { from: f.day(x.from) }),
       ...C.map((c: any) => `${c.name}: ${signed(gain(x.w, x.p, c.name))}`)].join("\n")), emptyText: f.t("campus.none") }) : "";
-  const note = !last ? f.t("coal.cw_wait") : !prev ? f.t("coal.cw_first", { from: f.day(last.from) }) : "";
+  const note = !last ? f.t("coal.cw_wait") : !prev ? f.t("coal.cw_first", { from: f.day(last.from) }) : last.late ? f.t("coal.cw_late") : "";
   return cols(block("coalitions", standingsList(pg, C)), block("coal-weeks", table + (note ? `<p class="note">${esc(note)}</p>` : ""), f.t("coal.cw_title")))
     + (chart ? `<div class="block" data-panel="coal-weeks-chart"><div class="block-head"><h3>${esc(f.t("coal.cw_weeks"))}</h3>`
       + `${legend(C.map((c: any) => [c.name, safeColor(c.color)] as [string, string]))}</div>${chart}</div>` : "");

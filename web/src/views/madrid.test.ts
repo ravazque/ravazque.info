@@ -149,4 +149,11 @@ test("stats: last week's leaders by login, the exams by rank, and each coalition
   const first = summaryPage(pageOf("madrid"), { ...base, week, weeks: [], coalitions, coalition_weeks: coalition_weeks.slice(1) })[2].html;
   expect(first).toContain("last week&#39;s points show from next Monday on");
   expect(first).not.toContain("Points gained each week");
+  // a week first read mid-week, or a week missing between two, has no gain to show: "–", never a short or double week
+  const late = [coalition_weeks[0], { ...coalition_weeks[1], late: true }];
+  const lateHtml = summaryPage(pageOf("madrid"), { ...base, week, weeks: [], coalitions, coalition_weeks: late })[2].html;
+  expect(lateHtml).toMatch(/Zefiria<\/th><td class="num">1,500<\/td><td class="num">–<\/td><td class="num cw-now">\+100<\/td>/);
+  expect(lateHtml).toContain("This week counts from");
+  const gap = [coalition_weeks[0], { ...coalition_weeks[1], from: "2026-11-30" }];
+  expect(summaryPage(pageOf("madrid"), { ...base, week, weeks: [], coalitions, coalition_weeks: gap })[2].html).toMatch(/Zefiria<\/th><td class="num">1,500<\/td><td class="num">–<\/td>/);
 });

@@ -30,6 +30,10 @@ func TestCoalitionWeeks(t *testing.T) {
 	if _, changed := CoalitionWeeks(got, Raw{}, mon.AddDate(0, 0, 7)); changed {
 		t.Fatal("kept a week from an empty bloc")
 	}
+	// a week first read after its Monday (a start mid-week) says so: its scores aren't that Monday's (review 2026-12-04)
+	if late, _ := CoalitionWeeks(nil, bloc(100, 90), mon.AddDate(0, 0, 2)); string(late) != `[{"from":"2026-11-30","late":true,"scores":{"Tiamant":90,"Zefiria":100}}]` {
+		t.Fatalf("late %s", late)
+	}
 	var many []byte
 	for i := range 15 {
 		many, _ = CoalitionWeeks(many, bloc(float64(i), 0), mon.AddDate(0, 0, 7*i))
