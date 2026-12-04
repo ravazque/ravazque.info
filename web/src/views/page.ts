@@ -18,7 +18,8 @@ export type View = {
  * 2026-12-03); their code stays, nothing links, asks for or counts them. */
 export const MADRID = false;
 const ALL = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
-export const PAGES: readonly (typeof ALL)[number][] = MADRID ? ALL : ALL.filter((k) => k !== "holygraph" && k !== "madrid");
+// main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band
+export const PAGES: readonly PageKey[] = MADRID ? ALL : [...ALL.filter((k) => k !== "holygraph" && k !== "madrid"), "cc"];
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");

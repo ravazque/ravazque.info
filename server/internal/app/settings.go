@@ -21,7 +21,7 @@ type Settings struct {
 	OptoutLogins                []string // students who asked to be left out of every report
 	ConsentLog                  string   // where acceptances of the privacy policy are kept
 	CampusStats                 string   // the campus statistics' last count (totals only), kept across restarts
-	CampusOff                   bool     // main: no campus count loaded, served or run, no campus headcount read
+	CursusOnly                  bool     // main: the campus count covers the Cursus alone (no Piscine, no pool), no campus headcount read
 	HolyGraph                   string   // the holy graph the owner drew in the editor (empty file: the one built in)
 	ReportsDir                  string   // the analysed reports, encrypted, a week from their last use (empty: memory only)
 	VisitorsLog                 string   // who signed in, first and last time, for the owner's Server stats (empty: memory only)

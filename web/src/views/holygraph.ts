@@ -310,7 +310,7 @@ function outerGroups(pg: Page): { key: string; name: string; slugs: string[] }[]
     ...(single.length ? [{ key: "single", name: pg.f.t("holy.o_single"), slugs: single }] : [])];
 }
 
-function campusSections(pg: Page, kind: "c" | "python", stats: any): Section[] {
+function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = true): Section[] {
   const f = pg.f, S = stats;
   if (!S?.people || !S.generated_at) return []; // no count yet, or one of another shape
   const n = (v: number | null | undefined) => (v === null ? f.t("holy.under5") : v === undefined ? "–" : f.num(v));
@@ -363,9 +363,12 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any): Section[] {
     + `<li><i class="dn-few"></i>${esc(f.t("holy.dn_few_key"))}</li><li><i class="dn-nobody"></i>${esc(f.t("holy.dn_nobody"))}</li></ul>`;
   // why attempts failed, per milestone and for the Outer Core
   const reasonBars = whyBars(pg, [...G.common_core[kind].map((items, k): [string, (Row | undefined)[]] => [f.t(`groups.${RANKS[k]}`), items.flatMap(slugsOf).map(row)]), [f.t("groups.outer-core"), outer]]);
+  // main (owner, 2026-12-03): no At a glance; its C/Python switch and the count's date go to By milestone
+  const milestones = glance ? section("by-milestone", f.t("holy.by_milestone"), donutKey + strips)
+    : section("by-milestone", f.t("holy.by_milestone"), `<p class="note">${esc(note)}</p>` + donutKey + strips, { head: kindSwitch(pg, kind, f.t("holy.by_milestone"), ["c", "python"]) });
   return [
-    { id: "madrid", nav: f.t("holy.glance"), html: section("madrid", f.t("holy.glance"), funnel, { head: kindSwitch(pg, kind, f.t("holy.campus"), ["c", "python"]) }) },
-    { id: "by-milestone", nav: f.t("holy.by_milestone"), html: section("by-milestone", f.t("holy.by_milestone"), donutKey + strips) },
+    ...(glance ? [{ id: "madrid", nav: f.t("holy.glance"), html: section("madrid", f.t("holy.glance"), funnel, { head: kindSwitch(pg, kind, f.t("holy.campus"), ["c", "python"]) }) }] : []),
+    { id: "by-milestone", nav: f.t("holy.by_milestone"), html: milestones },
     { id: "outer-core", nav: f.t("groups.outer-core"), html: section("outer-core", f.t("groups.outer-core"), donutKey + outerHtml) },
     { id: "why", nav: f.t("holy.why"), html: section("why", f.t("holy.why"), `<p class="note">${esc(f.t("holy.why_note"))}</p>${reasonBars}`) },
   ];
@@ -449,10 +452,10 @@ export function holyPage(pg: Page, stats: any, drawn: HolyData | null = null): S
 }
 
 /** Campus · Projects: a Common Core track's figures (C or Python, yours first) and the Outer Core's. */
-export function campusProjectsPage(pg: Page, stats: any, drawn: HolyData | null = null): Section[] {
+export function campusProjectsPage(pg: Page, stats: any, drawn: HolyData | null = null, glance = true): Section[] {
   G = drawn || BUILT_IN;
   // 42 Madrid's: either track, yours first (not holyKind: that one offers only your own graphs)
-  return campusSections(pg, pg.q("graph", myTrack(pg.D.extras) === "python" ? "python" : "c", ["c", "python"]) as "c" | "python", stats);
+  return campusSections(pg, pg.q("graph", myTrack(pg.D.extras) === "python" ? "python" : "c", ["c", "python"]) as "c" | "python", stats, glance);
 }
 
 /** Campus · Piscine: everyone who did the C Piscine in Madrid. */

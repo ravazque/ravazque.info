@@ -1459,5 +1459,6 @@
  "pool.sale_end_one": "A su ritmo, se agota hacia el {end}: las últimas rebajas devolvieron de {low} a {high} puntos (lo normal, {drain}) y pararon ahí. Las correcciones reservadas durante la rebaja siguen dando +2 cuando se hacen, hasta unos cinco días después.",
  "nav.standing": "Coaliciones",
  "standing.title": "Coaliciones",
- "now.next_you": "Lo próximo"
+ "now.next_you": "Lo próximo",
+ "projects.cum_section": "Reintentos y validados, acumulados"
 }

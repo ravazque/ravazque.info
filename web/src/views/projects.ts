@@ -320,8 +320,9 @@ export function projects(pg: Page, stats: any = null): Section[] {
     blocks.push(`<div class="block" data-panel="timeline"><div class="block-head"><h3>${esc(f.t("projects.timeline_title"))}</h3>${key}</div>`
       + `${gantt(f, groups, { label: f.t("projects.timeline_aria"), emptyText: f.t("empty.period") })}</div>`);
   }
-  // Projects and retries: dev only, hidden in production (owner, 2026-12-02)
-  if (pg.dev) out.push({ id: "timeline", nav: f.t("nav.projects"), html: section("timeline", f.t("projects.title"), cols(...blocks, ...cumulative)) });
+  // Projects and retries (the attempts line) dev only; production keeps the two cumulative charts (owner, 2026-12-03)
+  const head = pg.dev ? f.t("projects.title") : f.t("projects.cum_section");
+  out.push({ id: "timeline", nav: pg.dev ? f.t("nav.projects") : head, html: section("timeline", head, cols(...blocks, ...cumulative)) });
   return out;
 }
 

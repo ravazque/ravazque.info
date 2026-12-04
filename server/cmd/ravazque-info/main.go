@@ -18,7 +18,7 @@ import (
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	s := app.SettingsFromEnv()
-	s.CampusOff = true // main: the 42 Madrid campus counts are off (web/src/views/page.ts MADRID; owner, 2026-12-03)
+	s.CursusOnly = true // main: Monday's count covers the Cursus alone, for its one campus page (owner, 2026-12-03)
 	if err := s.Check(); err != nil {
 		slog.Error("settings", "error", err.Error())
 		os.Exit(1)
@@ -26,7 +26,7 @@ func main() {
 	srv := web.New(s, web.Static(), web.Options{})
 	defer srv.Close()
 	go srv.FollowCoalitions()
-	// go srv.FollowCampus(): the weekly 42 Madrid counts are off on main (web/src/views/page.ts MADRID; owner, 2026-12-03)
+	go srv.FollowCampus()
 	go srv.FollowMadrid()
 	hs := &http.Server{Addr: s.Addr, Handler: srv, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute,
 		WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 64 << 10}

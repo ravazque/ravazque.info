@@ -305,3 +305,13 @@ test("every tip reads the same whatever the size: each outcome line, 0 included,
     "# Failed attempts: 1", "· flag Empty work: 1 · peer01", "# How they passed", "Passed on the first try: 6"]) expect(lines).toContain(l);
   expect(lines.join("\n")).not.toMatch(/[<>] ?5/);
 });
+
+test("main's Cursus page has no At a glance: its C/Python switch and the count's date open By milestone (owner, 2026-12-03)", () => {
+  const stats = { generated_at: "2026-11-25T17:00:00Z", requests: 1, seconds: 60, people: { total: 10, by_state: {} }, funnel: { c: { people: 10, reached: [10, 0, 0, 0, 0, 0, 0] }, python: { people: 0, reached: [0, 0, 0, 0, 0, 0, 0] } },
+    blackhole: { by_milestone: {}, lost_on: [] }, cohorts: [], reasons: [], projects: [] };
+  const secs = campusProjectsPage(pageOf([], { quests: quests(0) }), stats, null, false);
+  expect(secs.find((s) => s.id === "madrid")).toBeUndefined();
+  const m = secs.find((s) => s.id === "by-milestone")!.html;
+  expect(m).toContain("graph=python");
+  expect(campusProjectsPage(pageOf([], { quests: quests(0) }), stats).find((s) => s.id === "madrid")).toBeDefined();
+});

@@ -3,7 +3,8 @@ import { api, hasPin, loadPins, moveWidget, pins, relabelStars, setWidget, toggl
 
 beforeEach(() => { localStorage.clear(); pins.login = ""; });
 
-const fresh = (login: string) => loadPins(login);
+/** A profile that has been through the first load: the tests below look at what they add themselves. */
+const fresh = (login: string) => { localStorage.setItem(`widgets:${login}:seeded`, "6"); loadPins(login); };
 
 test("stars and widgets are kept per login, in the order they were added, and a second toggle takes one away", () => {
   fresh("peer01");
@@ -73,11 +74,12 @@ test("Activity starts taken away; a profile that showed it (open or folded) keep
   expect(hasPin("widgets", "home", "activity")).toBe(false);
 });
 
-test("a new profile starts with no widgets and no stars (owner, 2026-12-01)", () => {
+test("main: a new profile starts with the first widgets, given once, and no stars (owner, 2026-12-03)", () => {
   loadPins("peer20");
-  expect(pins.widgets).toEqual([]);
+  expect(pins.widgets.map((p) => `${p.page}:${p.id}`)).toEqual(["projects:pace", "evaluations:community", "campus:rhythm", "coalition:bonus",
+    "evaluations:log", "evaluations:cancelled", "evaluations:feedback", "campus:where"]);
   expect(pins.stars).toEqual([]);
-  expect(localStorage.getItem("widgets:peer20:seeded")).toBeNull();
+  expect(localStorage.getItem("widgets:peer20:seeded")).toBe("6");
 });
 
 test("a profile seeded before keeps its lists as they are", () => {

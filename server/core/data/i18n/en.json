@@ -1459,5 +1459,6 @@
  "pool.sale_end_one": "At its pace so far it runs dry around {end}: the last sales paid out {low} to {high} points ({drain} as a rule) and stopped there. Evaluations booked during it still give +2 when they happen, up to about five days later.",
  "nav.standing": "Coalitions",
  "standing.title": "Coalitions",
- "now.next_you": "What's next"
+ "now.next_you": "What's next",
+ "projects.cum_section": "Retries and validated, cumulative"
 }

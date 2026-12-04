@@ -22,7 +22,8 @@ export const router = createRouter({
       { path: "/app/madrid/:sub(exams|42cursus|piscine)?", component: () => import("./components/Dashboard.vue") },
       { path: "/app/:page(projects|holygraph|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") },
     ] : [
-      { path: "/app/:old(statistics|madrid|holygraph)/:rest(.*)*", redirect: "/app" },
+      { path: "/app/madrid/:sub(42cursus)", component: () => import("./components/Dashboard.vue") },
+      { path: "/app/:old(statistics|madrid|holygraph)/:rest(.*)*", redirect: (to: any) => (to.params.old === "madrid" ? "/app/madrid/42cursus" : "/app") },
       { path: "/app/:page(projects|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") },
     ]),
     { path: "/:rest(.*)*", redirect: "/" },
