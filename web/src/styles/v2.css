@@ -1025,3 +1025,4 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 /* 42 Madrid's weeks: each date under its own bar (the columns are wide; "edge" ends names at their column) */
 :where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span { justify-content: center; }
 :where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span:last-child { justify-content: flex-end; }
+:where(body:not(.site)) .more-rows { margin: 12px 0 0; } /* Profile's widgets: the link to every row (evaluations.ts capped) */

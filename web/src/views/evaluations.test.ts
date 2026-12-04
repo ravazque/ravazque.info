@@ -493,3 +493,15 @@ test("evaluations you received and gave are both yours: the accent and its soft 
   expect(html).toContain("var(--accent-data)");
   expect(html).not.toContain("var(--slate)");
 });
+
+test("on Profile the log widget draws the latest 50 evaluations and a link to all of them; the Evaluations page draws them all", () => {
+  const given = Array.from({ length: 60 }, (_, i) => ({ ...ev({ id: 100 + i, project: "Libft", slug: "42cursus-libft", mark: 100 }), begin: `2026-0${1 + (i % 9)}-${String(1 + (i % 28)).padStart(2, "0")} 10:00` }));
+  const at = (key: "home" | "evaluations", q: Record<string, string> = {}) => logSection(new Page(new Fmt("en"), { period: "student", layout: {},
+    report: { profile: { login: "peer01" }, received: [], projects: [], given }, all_projects: [] } as any, key, { log: "given", ...q })).html;
+  const rows = (html: string) => (html.match(/<tbody class="pair">|<tbody><tr>/g) || []).length;
+  expect(rows(at("home"))).toBe(50);
+  expect(at("home")).toContain("Show all (60)");
+  expect(rows(at("home", { log_all: "1" }))).toBe(60);
+  expect(rows(at("evaluations"))).toBe(60);
+  expect(at("evaluations")).not.toContain("Show all");
+});

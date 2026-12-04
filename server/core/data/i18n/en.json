@@ -1463,5 +1463,6 @@
  "projects.cum_section": "Retries and validated, cumulative",
  "holy.under5_sums": "A Piscine's figure under 5 people is left out of its row and of the total, so they can add up to less than At a glance.",
  "holy.adm_pending": "admissions pending",
- "campus.c_mark_piscine": "Median mark of who passed"
+ "campus.c_mark_piscine": "Median mark of who passed",
+ "widgets.show_all": "Show all ({n})"
 }

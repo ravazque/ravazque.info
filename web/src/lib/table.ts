@@ -9,7 +9,7 @@ export type Col<R> = {
 
 type Opts<R> = {
   label: string; sort?: [string, 1 | -1]; empty?: string; sticky?: boolean; detail?: (r: R) => string; rowCls?: (r: R) => string;
-  group?: { key: (r: R) => string; order: string[]; label: (g: string) => string }; id?: string;
+  group?: { key: (r: R) => string; order: string[]; label: (g: string) => string }; id?: string; limit?: number; // limit: the first rows once sorted
 };
 
 const cmp = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b)));
@@ -28,6 +28,7 @@ export function table<R extends Record<string, any>>(f: Fmt, cols: Col<R>[], inp
     const at = (r: R) => (g.order.includes(g.key(r)) ? g.order.indexOf(g.key(r)) : 99);
     rows = rows.map((r, i) => [r, i] as const).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([r]) => r);
   }
+  if (o.limit) rows = rows.slice(0, o.limit);
   const cls = (c: Col<R>) => [c.num && "num", c.nw && "nowrap", c.hide && "narrow-hide", c.ph && "phone-hide", c.cls].filter(Boolean).join(" ");
   const cell = (c: Col<R>, r: R) => {
     const v = c.f ? c.f(r) : esc(r[c.k] ?? "");

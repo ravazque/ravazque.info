@@ -226,7 +226,8 @@ export function evaluations(pg: Page): Section[] {
   const lowItem = (x: any) => fbItem(x, byLine(f, "feedback.by", x.by, { project: x.project }));
   // the lists that open: a rating you got under the maximum shows its squares, the rest one plain line each
   const plain = (e: any, sub: string) => `<li><span>${esc(e.project)}<br><span class="note">${sub}</span></span><span class="when">${esc(f.day(e.begin))}</span></li>`;
-  const lowItems = low.map(lowItem).join("") || `<li class="note">${esc(f.t(rated.length ? "feedback.all_max" : "empty.ratings"))}</li>`;
+  const lowCap = capped(pg, "fb_all", low.length);
+  const lowItems = low.slice(0, lowCap.limit).map(lowItem).join("") || `<li class="note">${esc(f.t(rated.length ? "feedback.all_max" : "empty.ratings"))}</li>`;
   // what was left out, and the averages if it counted
   let apart = "";
   if (outside.length) {
@@ -246,7 +247,7 @@ export function evaluations(pg: Page): Section[] {
     }).join("")}</ul></details>` : "";
   out.push({ id: "feedback", nav: f.t("nav.feedback"), html: section("feedback", f.t("feedback.title"), cols(
     crit ? block("table-feedback", `<div class="table-wrap">${crit}</div>`, f.t("feedback.criteria_title"), f.t("feedback.criteria_note")) : "",
-    block("low-feedback", `<ul class="list">${lowItems}</ul>${apart}${autoApart}`, f.t("feedback.low_title"),
+    block("low-feedback", `<ul class="list">${lowItems}</ul>${lowCap.more}${apart}${autoApart}`, f.t("feedback.low_title"),
       rated.length ? f.t("feedback.low_note", { low: low.length, ratings: f.plural(rated.length, "count.ratings") }) : "")),
   ) });
 
@@ -474,6 +475,15 @@ export const seatMatch = (role: string, seat: string, e: any) =>
   : seat === "late" ? (role === "received" ? !!e.my_late_min : (e.correcteds || []).some((c: any) => c.late_min))
   : true;
 
+/** Profile's widgets draw their first 50 rows only (audit 2026-12-04: the log and feedback were ~7,000 nodes there), with a
+ * link to the rest that stays in the address like every choice; the Evaluations page always draws them all. */
+const WIDGET_ROWS = 50;
+function capped(pg: Page, key: string, n: number): { limit?: number; more: string } {
+  if (pg.key !== "home" || n <= WIDGET_ROWS || pg.q(key, "") === "1") return { more: "" };
+  return { limit: WIDGET_ROWS, more: `<p class="more-rows"><a class="btn secondary" href="${esc(pg.url(undefined, { [key]: "1" }))}" data-keep>`
+    + `${esc(pg.f.t("widgets.show_all", { n: pg.f.num(n) }))}</a></p>` };
+}
+
 export function logSection(pg: Page): Section {
   const f = pg.f, D = pg.D;
   const role = pg.q("log", "received", ["received", "given"]);
@@ -496,7 +506,7 @@ export function logSection(pg: Page): Section {
     const hay = JSON.stringify([e.corrector?.login, (e.correcteds || []).map((c: any) => c.login), e.comment, e.feedback, e.feedbacks, e.my_host, e.other_host, e.project, e.begin]).toLowerCase();
     return !q || hay.includes(q);
   };
-  const rows = evs[role].map(shownLate).filter(match);
+  const rows = evs[role].map(shownLate).filter(match), cap = capped(pg, "log_all", rows.length);
   const fbText = (e: any) => {
     if (!e.comment && !e.feedbacks?.length) return "";
     const parts = e.comment ? [`<div class="txt"><b>${esc(f.t("log.corrector_comment"))}</b>\n${esc(e.comment)}</div>`] : [];
@@ -543,7 +553,7 @@ export function logSection(pg: Page): Section {
     + search("q", pg.q("q", "").slice(0, 80), f.t("common.search"), f.t("log.search_placeholder"))
     + (flag || proj || milestone || seat || q ? `<a class="btn secondary log-clear" href="${esc(pg.url(undefined, { flag: "", project: "", milestone: "", seat: "", q: "" }))}" data-keep>${esc(f.t("log.clear"))}</a>` : ""));
   return { id: "log", nav: f.t("nav.log"), html: section("log", f.t("log.title"), form + `<div id="log-results">`
-    + cols(block("table-log", `<div class="table-wrap tall">${table(f, columns as any, rows, { label: f.t("log.title"), sort: ["begin_ms", -1], empty: f.t("empty.search_log"), sticky: true, detail: fbText })}</div>`)) + "</div>",
+    + cols(block("table-log", `<div class="table-wrap tall">${table(f, columns as any, rows, { label: f.t("log.title"), sort: ["begin_ms", -1], empty: f.t("empty.search_log"), sticky: true, detail: fbText, limit: cap.limit })}</div>${cap.more}`)) + "</div>",
   // lateness is an estimate: how, and what it can't tell, in the title's ⓘ (owner, 2026-11-24)
   { head: `<h2>${esc(f.t("log.title"))} ${info(f.t("log.late_note"))}<span class="count"><span class="sep"> · </span>${esc(f.plural(rows.length, "count.evaluations"))}</span></h2>` }) };
 }
