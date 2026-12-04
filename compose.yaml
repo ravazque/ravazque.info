@@ -23,6 +23,7 @@ services:
       CONSENT_LOG: /data/consent.log
       VISITORS_LOG: /data/visitors.json  # who signed in (Server stats, privacy policy v5)
       CAMPUS_STATS: /data/campus.json  # campus statistics: totals only, weekly (privacy policy v6)
+      CAMPUS_WAIT: ${CAMPUS_WAIT:-}  # make production: no count kept and told not to count now (tools/campus-check.sh)
       HOLYGRAPH_FILE: /data/holygraph.json  # the holy graph the owner drew in the editor (none: the built-in one)
       REPORTS_DIR: /reports  # analysed reports, AES-GCM, 7 days from the last use (privacy policy v6)
       BASE_URL: https://ravazque.info
