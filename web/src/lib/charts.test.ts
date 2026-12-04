@@ -54,7 +54,7 @@ test("a line chart's month labels are real months, counted back from the last, w
   const xs = labels(html);
   expect(xs.at(-1)).toBe("Nov 26|end"); // the line reaches the report's day, and so does the axis
   expect(new Set(xs).size).toBe(xs.length); // no month twice
-  expect(xs).toEqual(["Nov 25", "Jan 26", "Mar 26", "May 26", "Jul 26", "Sep 26", "Nov 26|end"]); // every other month, from the end
+  expect(xs).toEqual(["Nov 25", "Feb 26", "May 26", "Aug 26", "Nov 26|end"]); // six labels at most (audit 2026-12-04): every third month, from the end
   const plain = labels(lines(f, [["a", [{ x: at("2026-01-10"), y: 1 }, { x: at("2026-04-20"), y: 3 }], "red"]], { label: "x" }));
   expect(plain).toEqual(["Jan 26", "Feb 26", "Mar 26", "Apr 26|end"]);
 });

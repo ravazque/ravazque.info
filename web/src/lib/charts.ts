@@ -175,7 +175,7 @@ function monthTicks(f: Fmt, lo: number, hi: number, end: number) {
   // up to the month the data ends in (named at the edge when it ends before its 15th), never the margin after it
   for (let k = 0, t = mid(lo, 0); t <= last; t = mid(lo, ++k)) if (t >= lo) months.push(t);
   if (months.at(-1) !== last) months.push(last);
-  const every = Math.max(1, Math.round(months.length / 8));
+  const every = Math.max(1, Math.ceil(months.length / 6)); // six labels at most: "Sep 26" fits a half-width chart (audit 2026-12-04)
   return months.filter((_, i) => (months.length - 1 - i) % every === 0).map((t, i, xs) =>
     `<span${i === xs.length - 1 ? ' class="end"' : ""} style="left:${((100 * (Math.min(t, hi) - lo)) / span).toFixed(2)}%">${esc(f.monthOf(t))}</span>`).join("");
 }

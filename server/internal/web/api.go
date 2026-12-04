@@ -285,6 +285,8 @@ func (s *Server) coalitionImageBytes(ctx context.Context, u string) (string, []b
 	}
 	if ct = strings.TrimSpace(strings.Split(ct, ";")[0]); !imageTypes[ct] && ct != "image/svg+xml" {
 		ct, b = "", nil
+	} else if ct == "image/jpeg" {
+		b = shrinkJPEG(b)
 	}
 	s.M.Set(key, append([]byte(ct+"\n"), b...), 24*time.Hour, false)
 	return ct, b

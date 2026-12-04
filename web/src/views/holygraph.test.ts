@@ -80,15 +80,15 @@ test("the Outer Core lists every project of the holy graph, tried or not, branch
   const outer = (params: Record<string, string> = {}) => campusProjectsPage(pageOf([], { quests: quests(0) }, params), stats).find((s) => s.id === "outer-core")!.html;
   const all = outer();
   expect(all).toContain("<b>scop</b>");
-  expect(all).toContain("<b>kfs-x</b>"); // never tried at 42 Madrid: still there, its donut empty
+  expect(all).toContain("<b>kfs-<wbr>x</b>"); // never tried at 42 Madrid: still there, its donut empty
   expect(all).toContain("no one at 42 Madrid has tried it yet");
   expect(all).toMatch(/<h3>scop<span class="count">/); // a branch of its own, named after its root
   const found = outer({ oq: "kfs" });
-  expect(found).toContain("<b>kfs-7</b>");
+  expect(found).toContain("<b>kfs-<wbr>7</b>");
   expect(found).not.toContain("<b>scop</b>");
   const branch = outer({ branch: "42cursus-scop" });
   expect(branch).toContain("<b>humangl</b>");
-  expect(branch).not.toContain("<b>kfs-x</b>");
+  expect(branch).not.toContain("<b>kfs-<wbr>x</b>");
 });
 
 const statsWith = (projects: any[]) => ({ generated_at: "2026-11-25T17:00:00Z", requests: 1, seconds: 60, people: { total: 10, by_state: {} },
@@ -128,7 +128,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
 test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 50, outstanding_3: 10, failed: 20, lost_blackhole: 5, in_progress: 15, frozen: 0, closed: 5, closed_unmarked: 5 }]);
   const ring = donutOf(html, "libasm");
-  expect([...ring.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "out", "pass", "failed", "open", "none"]);
+  expect([...ring.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "open", "none"]);
   expect(ring).toContain(">50%</text>"); // gomoku's case: the ring no longer looks whole green at 50 %
 });
 
@@ -231,7 +231,7 @@ test("a project 1 to 4 people did (policy v8): its slices and its whole tip with
     logins: ["peer01", "peer02"], reasons: { norme: 2 } }]);
   const b = donutOf(html, "B");
   expect(b).toContain(">&lt; 5</text>");
-  expect([...b.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["track", "pass", "failed"]);
+  expect([...b.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["pass", "failed"]);
   const lines = b.match(/data-tip="([^"]*)"/)![1].split("\n");
   expect(lines.slice(0, 4)).toEqual(["B", "2 signed up, 3 attempts", "Who did it: peer01, peer02", "---"]);
   for (const s of ["50% passed · 1", "50% failed, never passed · 1", "· flag Norm: 2", "Passed on the first try: 1"]) expect(lines).toContain(s);

@@ -341,7 +341,7 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
     }).join("");
     const rs = items.flatMap(slugsOf).map(row).filter(Boolean) as Row[];
     const avg = rs.length ? Math.round((100 * rs.reduce((a, r) => a + num(r.passed), 0)) / Math.max(1, rs.reduce((a, r) => a + num(r.registered), 0))) : 0;
-    return `<div class="hg-strip"><h3>${esc(f.t(`groups.${RANKS[k]}`))}<span class="count"><span class="sep"> · </span>${esc(f.t("holy.strip_avg", { n: avg }))}</span></h3><ol class="donuts">${donuts}</ol></div>`;
+    return `<div class="hg-strip"><h3>${esc(f.t(`groups.${RANKS[k]}`))}<span class="count"><span class="sep"> · </span>${esc(f.t("holy.strip_avg", { n: avg }))}</span></h3><ol class="donuts" data-roving>${donuts}</ol></div>`;
   }).join("");
   // the Outer Core's projects as the graph draws them (no internship part, no project 42 retired)
   const drawn = new Set([...G.outer.roots, ...G.outer.edges.map(([, x]) => x), ...Object.values(G.outer.boxes).flat().map((b) => b.slug)].map(base));
@@ -357,7 +357,7 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
     + select("branch", f.t("holy.o_branch"), [["", f.t("holy.o_all")], ...groups.map((b) => [b.key, b.name] as [string, string])], branch));
   const outerHtml = `<p class="note">${esc(f.t("holy.o_lead", { n: every.length, tried }))}</p>${outerForm}`
     + (shown.length ? shown.map((b) => `<div class="hg-strip"><h3>${esc(b.name)}<span class="count"><span class="sep"> · </span>${esc(f.plural(b.slugs.length, "holy.o_count"))}</span></h3>`
-      + `<ol class="donuts">${b.slugs.map((x) => projectDonut(pg, pname(x), row(x), row(x)?.median_days != null ? f.t("holy.dn_days", { n: f.num(row(x)!.median_days!) }) : "")).join("")}</ol></div>`).join("")
+      + `<ol class="donuts" data-roving>${b.slugs.map((x) => projectDonut(pg, pname(x), row(x), row(x)?.median_days != null ? f.t("holy.dn_days", { n: f.num(row(x)!.median_days!) }) : "")).join("")}</ol></div>`).join("")
       : `<p class="note">${esc(f.t("holy.o_none"))}</p>`);
   const donutKey = `<ul class="sb-key">${(["out", "pass", "failed", "open", "rest"] as const).map((k) => `<li><i class="dn-${k === "rest" ? "none" : k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}`
     + `<li><i class="dn-few"></i>${esc(f.t("holy.dn_few_key"))}</li><li><i class="dn-nobody"></i>${esc(f.t("holy.dn_nobody"))}</li></ul>`;
@@ -426,7 +426,7 @@ function piscineSections(pg: Page, stats: any): Section[] {
     + `<div class="hg-funnel-text"><p class="hg-lead">${esc(f.t("holy.piscine_lead", { total: n(P.people.total), adm: n(P.people.admitted), share }))}</p>`
     + (P.people.excluded !== undefined && P.people.excluded !== 0 ? `<p class="note">${esc(f.t("holy.excluded", { n: n(P.people.excluded) }))}</p>` : "")
     + (stats.generated_at ? `<p class="note">${esc(f.t("holy.piscine_note", { date: f.stamp(Date.parse(stats.generated_at)) }))}</p>` : "") + "</div></div>";
-  const strip = (title: string, slugs: string[]) => `<div class="hg-strip"><h3>${esc(title)}</h3><ol class="donuts">${slugs.map((s) => projectDonut(pg, G.projects[s]?.name.replace(/^C Piscine /, "") || s, row(s),
+  const strip = (title: string, slugs: string[]) => `<div class="hg-strip"><h3>${esc(title)}</h3><ol class="donuts" data-roving>${slugs.map((s) => projectDonut(pg, G.projects[s]?.name.replace(/^C Piscine /, "") || s, row(s),
     row(s)?.median_mark != null ? f.t("holy.dn_mark", { n: f.num(row(s)!.median_mark!) }) : "")).join("")}</ol></div>`;
   const days = G.piscine.slice(0, 2).flat().sort(), [rushes, exams] = [G.piscine[2], G.piscine[3]];
   const donutKey = `<ul class="sb-key">${(["pass", "failed", "rest"] as const).map((k) => `<li><i class="dn-${k === "rest" ? "none" : k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}</ul>`;

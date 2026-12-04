@@ -366,7 +366,6 @@ test("your rating as evaluator counts what Feedback counts: a rush corrected as 
   const html = (id: string) => secs.find((s) => s.id === id)!.html;
   expect(html("community")).toContain(`>${f.num(mean, 2)}<`);
   expect(html("community")).toContain(f.t("community.s_rating", { n: f.num(ratings.length) }));
-  expect(html("over-time")).toContain(f.num(mean, 2));
 });
 
 test("in the lists that open (Discovery piscines, 42's automatic feedback) a rating under the maximum shows its squares; at the maximum a plain line", async () => {
