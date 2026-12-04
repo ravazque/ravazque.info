@@ -7,7 +7,8 @@ const f1 = (v: number) => v.toFixed(1);
 
 /** An arc of the circle of radius r around (cx, cy), from share a to share b of a full turn, starting at the top. */
 function arc(cx: number, cy: number, r: number, a: number, b: number): string {
-  if (b - a >= 0.9999) return `M${f1(cx)} ${f1(cy - r)} A${f1(r)} ${f1(r)} 0 1 1 ${f1(cx - 0.01)} ${f1(cy - r)}`;
+  // a whole ring: two half arcs (one whose end rounds back onto its start draws nothing)
+  if (b - a >= 0.9999) return `M${f1(cx)} ${f1(cy - r)} A${f1(r)} ${f1(r)} 0 1 1 ${f1(cx)} ${f1(cy + r)} A${f1(r)} ${f1(r)} 0 1 1 ${f1(cx)} ${f1(cy - r)}`;
   const p = (t: number) => [cx + r * Math.sin(2 * Math.PI * t), cy - r * Math.cos(2 * Math.PI * t)];
   const [x0, y0] = p(a), [x1, y1] = p(b);
   return `M${f1(x0)} ${f1(y0)} A${f1(r)} ${f1(r)} 0 ${b - a > 0.5 ? 1 : 0} 1 ${f1(x1)} ${f1(y1)}`;
