@@ -208,6 +208,8 @@
   /* the mark is as big as the band's buttons; the pages' menu is the last button on the right (owner, 2026-11-13) */
   :where(body:not(.site)) .topbar .brand-mark { width: 48px; height: 48px; }
   :where(body:not(.site)) .tour::before { display: none; }
+  /* the note hangs just under the band, the band's width less its margins: the title below it stays in view */
+  :where(body:not(.site)) .tour { top: calc(100% + 8px); left: 12px; right: 12px; width: auto; padding: 12px 14px; font-size: 14px; }
 }
 
 /* Preview: a download's table on screen */
