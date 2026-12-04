@@ -47,11 +47,14 @@ export function donut(slices: Slice[], middle: string, name: string, under: stri
   const edge = `<circle class="dn-edge" r="${r + 5}"/><circle class="dn-edge" r="${r - 5}"/>`;
   const coloured = slices.some((s) => s.value > 0 && s.cls !== "none");
   const ring = parts ? `<path class="dn-track" d="${arc(0, 0, r, 0, 1)}"/>${parts}${coloured ? "" : edge}` : edge;
-  return `<li class="donut${parts ? "" : " empty"}"${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(tip)}">${ring}`
+  return `<li class="donut${parts ? "" : " empty"}"${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(spoken(tip))}">${ring}`
     + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name)}</b><span>${esc(under)}</span></li>`;
 }
 
-export type Bar = { label: string; count: string; parts: { key: string; value: number }[]; tip: (key: string, value: number, share: number) => string };
+/** A tip read aloud: its rules ("---") and heading marks ("# ") are for the eye only. */
+export const spoken = (tip: string) => tip.split("\n").filter((l) => l !== "---").map((l) => l.replace(/^# /, "")).join(". ");
+
+export type Bar = { label: string; count: string; lead?: string; parts: { key: string; value: number }[]; tip: (key: string, value: number, share: number) => string };
 export type Side = { label: string; keys: { key: string; label: string }[] };
 
 /** Bars split at one axis: the left side's parts grow left from it and the right side's right, each row as shares of its
@@ -68,7 +71,7 @@ export function splitBars(sum: Bar, rows: Bar[], left: Side, right: Side, heads:
     const v = value(r.b, k.key);
     return v ? `<i class="sb-${k.key}" style="width:${f1((100 * v) / r.t / max)}%"${tipAttr(r.b.tip(k.key, v, v / r.t))}></i>` : "";
   }).join("");
-  const li = (r: (typeof all)[number], cls: string) => `<li${cls}><span class="sb-label">${esc(r.b.label)}</span><span class="spl-lead">${Math.round(100 * r.l)}%</span>`
+  const li = (r: (typeof all)[number], cls: string) => `<li${cls}><span class="sb-label">${esc(r.b.label)}</span><span class="spl-lead">${r.b.lead ?? `${Math.round(100 * r.l)}%`}</span>`
     + `<span class="spl-bar"><span class="spl-l">${cell(r, left, maxL)}</span><span class="spl-r">${cell(r, right, maxR)}</span></span><span class="sb-count">${esc(r.b.count)}</span></li>`;
   const head = `<li class="spl-head"><span></span><span class="spl-lead">${esc(heads.lead)}</span><span class="spl-bar"><span class="spl-l">${esc(left.label)}</span>`
     + `<span class="spl-r">${esc(right.label)}</span></span><span class="sb-count">${esc(heads.count)}</span></li>`;

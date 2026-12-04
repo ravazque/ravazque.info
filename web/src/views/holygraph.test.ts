@@ -214,6 +214,7 @@ test("a recent Piscine is pending only with nobody admitted yet: 1 to 4 admitted
   const of = (admitted: number | null) => campusPiscinePage(pg, { ...statsWith([]), generated_at: "2026-11-20T00:00:00Z",
     piscine: { people: { total: 40, admitted: 10 }, piscines: [{ cohort: "2026-09", people: 20, admitted }], projects: [] } }).map((s) => s.html).join("");
   expect(of(0)).toContain("2026-09 · admissions pending");
+  expect(of(0)).toMatch(/admissions pending<\/span><span class="spl-lead">–<\/span>/); // no share yet, not 0%
   expect(of(null)).not.toContain("admissions pending");
 });
 
@@ -312,4 +313,11 @@ test("every tip reads the same whatever the size: each outcome line, 0 included,
   for (const l of ["50% passed · 6", "8% failed, never passed · 1 · peer01", "0% ran out of days (black hole) · 0", "42% still on it · 5", "0% frozen · 0", "0% account closed · 0",
     "# Failed attempts: 1", "· flag Empty work: 1 · peer01", "# How they passed", "Passed on the first try: 6"]) expect(lines).toContain(l);
   expect(lines.join("\n")).not.toMatch(/[<>] ?5/);
+});
+
+test("an older count with no failed_attempts says \"–\" over its failed attempts, never 0 above a list of them", () => {
+  const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 40, passed: 20, failed: 20, attempts: 60, reasons: { norme: 12 } }]);
+  const b = donutOf(html, "B");
+  expect(b).not.toMatch(/Failed attempts: 0/);
+  expect(b).toMatch(/Failed attempts: –/);
 });
