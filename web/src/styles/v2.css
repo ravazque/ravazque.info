@@ -1014,3 +1014,10 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .pool-ends > li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
 :where(body:not(.site)) .pool-ends b { color: var(--ink); }
 :where(body:not(.site)) .pool-ends .note { margin: 0; font-size: 13px; }
+
+/* phones: a switch beside a section's title takes the row under it, its options sharing the width and wrapping
+   rather than clipped ("Common Core · Python") */
+@media (max-width: 599.98px) {
+  :where(body:not(.site)) .panel-head > .seg { flex: 1 1 100%; display: flex; }
+  :where(body:not(.site)) .panel-head > .seg > a { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; }
+}
