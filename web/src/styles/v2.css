@@ -695,7 +695,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
   :where(body:not(.site)) .hg-funnel { grid-template-columns: 1fr; gap: 20px; }
   :where(body:not(.site)) .ring-funnel { max-width: 280px; margin: 0 auto; }
   :where(body:not(.site)) .split-bars > ol { grid-template-columns: 88px auto minmax(0, 1fr) auto; column-gap: 8px; }
-  :where(body:not(.site)) .split-bars .sb-label { font-size: 14px; }
+  :where(body:not(.site)) .split-bars .sb-label { font-size: 14px; white-space: normal; overflow: visible; line-height: 1.2; } /* wraps, never under the figure */
   :where(body:not(.site)) .spl-head :is(.spl-lead, .sb-count) { font-size: 0; } /* the side names stay; the key says the rest */
   :where(body:not(.site)) .spl-sum .spl-lead { font-size: 18px; }
   :where(body:not(.site)) .spl-key { grid-template-columns: 1fr; }
@@ -1021,3 +1021,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
   :where(body:not(.site)) .panel-head > .seg { flex: 1 1 100%; display: flex; }
   :where(body:not(.site)) .panel-head > .seg > a { flex: 1 1 0; min-width: 0; white-space: normal; text-align: center; }
 }
+
+/* 42 Madrid's weeks: each date under its own bar (the columns are wide; "edge" ends names at their column) */
+:where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span { justify-content: center; }
+:where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span:last-child { justify-content: flex-end; }
