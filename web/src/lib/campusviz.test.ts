@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { donut, ringFunnel } from "./campusviz";
+import { donut, ringFunnel, spoken } from "./campusviz";
 
 // a whole ring must draw: an arc whose end rounds back onto its start draws nothing (the Piscine's track, a 100% donut)
 test("a whole ring is drawn as two half arcs, never one that ends where it starts", () => {
@@ -8,4 +8,8 @@ test("a whole ring is drawn as two half arcs, never one that ends where it start
     whole(donut([{ cls: "pass", value: 10, label: "" }], "100%", "p", "", ""), "dn-track")]) {
     expect(d.match(/A/g)?.length).toBe(2);
   }
+});
+
+test("a donut's aria-label reads its tip without the rules and heading marks", () => {
+  expect(spoken("B\nSigned up: 3\n---\n# Failed attempts: 2\nNorme: 2")).toBe("B. Signed up: 3. Failed attempts: 2. Norme: 2");
 });

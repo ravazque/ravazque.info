@@ -67,7 +67,7 @@ export function summaryPage(pg: Page, S: any): Section[] {
   if (coal) out.push(coal);
   const p = S.people;
   if (p) out.push({ id: "people", nav: f.t("campus.people"), html: section("people", f.t("campus.people"),
-    `<p class="hg-lead">${esc(f.t("holy.people_line", { total: n(p.total), active: n(p.by_state?.active), bh: n(p.by_state?.blackholed), tr: n(p.by_state?.transcender), al: n(p.by_state?.alumni) }))}</p>`
+    `<p class="hg-lead">${esc(f.t("holy.people_line", { total: n(p.total), active: n(p.by_state?.active), bh: n(p.by_state?.blackholed), tr: n(p.by_state?.transcender), al: n(p.by_state?.alumni), in: n(p.by_state?.inactive) }))}</p>`
     + `<p class="note">${esc(f.t("campus.people_note"))}</p>`) });
   const cohorts = cohortsSection(pg, S);
   if (cohorts) out.push(cohorts);
