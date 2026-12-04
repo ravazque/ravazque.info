@@ -61,7 +61,7 @@ function card(pg: Page): string {
     ["points", esc(f.t("head.points")), "", has(P.correction_point) ? num(f, P.correction_point) : "–", points]] as [string, string, string, string, string][])
     .map(([k, t, aside, v, line]) => `<article class="module" data-module="${k}"><h3 class="tab">${t}${aside ? `<span>${esc(aside)}</span>` : ""}</h3><p class="figure">${v}</p>`
       + (line ? `<p class="line">${line}</p>` : "") + "</article>").join("") + "</div>";
-  return `<section id="profile" class="pf" aria-label="${esc(f.t("profile.title"))}">`
+  return `<section id="profile" class="pf" aria-label="${esc(f.t("profile.title"))}"><h2 class="visually-hidden">${esc(P.name || P.login)}</h2>` // its figures' h3 under an h2
     + `<div class="pf-head"><div class="avatar-lg pf-photo"><span aria-hidden="true">${esc(initials(P.name || P.login))}</span>${P.image ? `<img src="${esc(P.image)}" alt="">` : ""}</div>`
     + `<div class="pf-id"><p class="pf-name">${esc(P.name || P.login)}${status ? `<span class="pf-status">${esc(f.t(`profile.${status}`))}</span>` : ""}</p>`
     + `<p class="pf-sub pf-who"><span>${who}</span></p><div class="pf-sub pf-tags">${tags}</div>`

@@ -259,6 +259,19 @@ export function hintScroll(root: ParentNode = document) {
     if (!box.dataset.hint) { box.dataset.hint = "1"; box.addEventListener("scroll", scrolled, { passive: true }); }
     update();
   });
+  $$(".list, .table-wrap, .cal-scroll, .radar-bars, .gantt-scroll", root).forEach(reachable);
+}
+
+/** A box that scrolls with nothing inside to Tab to takes the Tab stop itself, named by its heading, so a keyboard
+ * scrolls it too (Chrome does this alone, Safari doesn't). */
+function reachable(box: HTMLElement) {
+  const scrolls = box.scrollWidth > box.clientWidth + 2 || box.scrollHeight > box.clientHeight + 2;
+  if (!scrolls || box.hasAttribute("tabindex")) return;
+  if (box.querySelector("a[href], button, input, select, summary, [tabindex]:not([tabindex='-1'])")) return;
+  box.tabIndex = 0;
+  box.setAttribute("role", "region");
+  const head = box.closest(".block, section")?.querySelector("h3, h2")?.textContent?.trim();
+  if (head) box.setAttribute("aria-label", head);
 }
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;

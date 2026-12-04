@@ -37,18 +37,21 @@ export type Slice = { cls: string; value: number; label: string };
 export function donut(slices: Slice[], middle: string, name: string, under: string, tip: string): string {
   const total = slices.reduce((a, s) => a + Math.max(0, s.value), 0), r = 30;
   let at = 0;
-  const parts = total ? slices.filter((s) => s.value > 0).map((s) => {
+  // the slices cover the whole ring with no track behind them: the gaps between them are the page, so two greys side by
+  // side still read as two slices; one slice alone is the whole ring
+  const shown = slices.filter((s) => s.value > 0);
+  const parts = total ? shown.map((s) => {
     const a = at, b = at + s.value / total;
     at = b;
-    return `<path class="dn-${s.cls}" d="${arc(0, 0, r, a + 0.004, Math.max(a + 0.004, b - 0.004))}"/>`;
+    return `<path class="dn-${s.cls}" d="${shown.length === 1 ? arc(0, 0, r, 0, 1) : arc(0, 0, r, a + 0.006, Math.max(a + 0.006, b - 0.006))}"/>`;
   }).join("") : "";
   // nothing to show: the ring's outline alone; a ring with no colour at all (everyone in the empty track) keeps the outline
   // too, so it doesn't read as a figure cut or missing (owner, 2026-12-02)
   const edge = `<circle class="dn-edge" r="${r + 5}"/><circle class="dn-edge" r="${r - 5}"/>`;
   const coloured = slices.some((s) => s.value > 0 && s.cls !== "none");
-  const ring = parts ? `<path class="dn-track" d="${arc(0, 0, r, 0, 1)}"/>${parts}${coloured ? "" : edge}` : edge;
-  return `<li class="donut${parts ? "" : " empty"}"${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(spoken(tip))}">${ring}`
-    + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name)}</b><span>${esc(under)}</span></li>`;
+  const ring = parts ? `${parts}${coloured ? "" : edge}` : edge;
+  return `<li class="donut${parts ? "" : " empty"}" data-cell${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(spoken(tip))}">${ring}`
+    + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name).replace(/([_-])/g, "$1<wbr>")}</b><span>${esc(under)}</span></li>`;
 }
 
 /** A tip read aloud: its rules ("---") and heading marks ("# ") are for the eye only. */
@@ -69,7 +72,8 @@ export function splitBars(sum: Bar, rows: Bar[], left: Side, right: Side, heads:
   const maxL = Math.max(0, ...all.map((r) => r.l)), maxR = Math.max(0, ...all.map((r) => 1 - r.l));
   const cell = (r: (typeof all)[number], s: Side, max: number) => s.keys.map((k) => {
     const v = value(r.b, k.key);
-    return v ? `<i class="sb-${k.key}" style="width:${f1((100 * v) / r.t / max)}%"${tipAttr(r.b.tip(k.key, v, v / r.t))}></i>` : "";
+    const tip = r.b.tip(k.key, v, v / r.t); // one Tab stop for the figure, arrow keys through its parts (behave.ts data-roving)
+    return v ? `<i class="sb-${k.key}" style="width:${f1((100 * v) / r.t / max)}%" data-cell role="img" aria-label="${esc(tip)}"${tipAttr(tip)}></i>` : "";
   }).join("");
   const li = (r: (typeof all)[number], cls: string) => `<li${cls}><span class="sb-label">${esc(r.b.label)}</span><span class="spl-lead">${r.b.lead ?? `${Math.round(100 * r.l)}%`}</span>`
     + `<span class="spl-bar"><span class="spl-l">${cell(r, left, maxL)}</span><span class="spl-r">${cell(r, right, maxR)}</span></span><span class="sb-count">${esc(r.b.count)}</span></li>`;
@@ -79,6 +83,6 @@ export function splitBars(sum: Bar, rows: Bar[], left: Side, right: Side, heads:
   const key = (s: Side) => `<div><p class="spl-side">${esc(s.label)}</p><ul>${s.keys.map((k) => `<li><i class="sb-${k.key}"></i><span>${esc(k.label)}</span>`
     + `<b>${esc(num(value(sum, k.key)))}</b><em>${sumT ? Math.round((100 * value(sum, k.key)) / sumT) : 0}%</em></li>`).join("")}</ul></div>`;
   const body = all.map((r) => li(r, r.b === sum ? ' class="spl-sum"' : "")).join("");
-  return `<div class="split-bars" role="group" aria-label="${esc(label)}"><ol style="--l:${f1((100 * maxL) / (maxL + maxR || 1))}%">${head}${body}</ol>`
+  return `<div class="split-bars" role="group" aria-label="${esc(label)}"><ol data-roving style="--l:${f1((100 * maxL) / (maxL + maxR || 1))}%">${head}${body}</ol>`
     + `<div class="spl-key">${key(left)}${key(right)}</div></div>`;
 }

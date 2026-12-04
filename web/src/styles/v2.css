@@ -51,7 +51,7 @@
 :where(body:not(.site)) .tier p { color: var(--text-2); font-size: 15px; line-height: 1.4; }
 :where(body:not(.site)) .tier p.state { font: 700 16px/1.4 var(--type-font-display); color: var(--ink); }
 :where(body:not(.site)) .tier.cooldown { border-top-color: var(--ok); }
-:where(body:not(.site)) .tier.cooldown p.state { color: var(--ok); }
+:where(body:not(.site)) .tier.cooldown p.state { color: color-mix(in oklab, var(--ok) 70%, var(--ink)); } /* green as text: 5.4:1 on the light ground (the plain ok is 3.1) */
 :where(body:not(.site)) .tier.ready { border-top-color: var(--accent-line, var(--accent)); }
 :where(body:not(.site)) .tier.ready p.state { color: var(--accent-ink); }
 /* the days the coming hours leave on: one line each, opening to the times and the sessions */
@@ -635,7 +635,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .donut svg { width: 92px; height: 92px; }
 :where(body:not(.site)) .donut path { fill: none; stroke-width: 10; }
 :where(body:not(.site)) .donut text { font-size: 17px; font-weight: 800; fill: var(--ink); }
-:where(body:not(.site)) .donut b { font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; }
+:where(body:not(.site)) .donut b { font-size: 14px; line-height: 1.25; overflow-wrap: break-word; /* names break after _ and - (campusviz wbr), a word only if it must */ }
 :where(body:not(.site)) .donut span { font-size: 13px; color: var(--muted); }
 :where(body:not(.site)) .donut-alt { grid-column: span var(--n, 2); }
 :where(body:not(.site)) .donut-alt > ol { list-style: none; display: grid; grid-template-columns: repeat(var(--n, 2), 1fr); gap: 14px; padding: 6px 0 0; margin: 0; border-top: 1px dashed var(--muted); }
@@ -784,7 +784,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .donut .dn-edge { fill: none; stroke: var(--control); stroke-width: 1.5; } /* nobody tried it: the ring's outline */
 :where(body:not(.site)) .dn-few { stroke: color-mix(in oklab, var(--control) 55%, var(--ground)); } /* 1 to 4 signed up: the ring, figures hidden */
 :where(body:not(.site)) .dn-open { stroke: color-mix(in oklab, var(--slate) 60%, var(--ground)); background: color-mix(in oklab, var(--slate) 60%, var(--ground)); } /* still on it (signed up) */
-:where(body:not(.site)) .dn-none { stroke: color-mix(in oklab, var(--slate) 22%, var(--ground)); background: color-mix(in oklab, var(--slate) 22%, var(--ground)); } /* the rest (out of days, frozen, closed, closed without a mark): a pale ring that keeps the figure whole; a project nobody tried has only the outline */
+:where(body:not(.site)) .dn-none { stroke: color-mix(in oklab, var(--slate) 40%, var(--ground)); background: color-mix(in oklab, var(--slate) 40%, var(--ground)); } /* the rest (out of days, frozen, closed, closed without a mark): a pale ring that keeps the figure whole; a project nobody tried has only the outline */
 :where(body:not(.site)) .donut:is(.empty, :has(.dn-few)) text { fill: var(--muted); font-weight: 600; }
 /* the editor's hand on each project: grab to move, the picked one outlined, the square on its edge to size it */
 :where(body:not(.site)) .hge-node { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; min-height: 56px; padding-bottom: 10px; }
