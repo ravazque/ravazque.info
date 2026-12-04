@@ -1459,5 +1459,6 @@
  "pool.sale_end_one": "At its pace so far it runs dry around {end}: the last sales paid out {low} to {high} points ({drain} as a rule) and stopped there. Evaluations booked during it still give +2 when they happen, up to about five days later.",
  "holy.under5_sums": "A Piscine's figure under 5 people is left out of its row and of the total, so they can add up to less than At a glance.",
  "holy.adm_pending": "admissions pending",
- "campus.c_mark_piscine": "Median mark of who passed"
+ "campus.c_mark_piscine": "Median mark of who passed",
+ "widgets.show_all": "Show all ({n})"
 }

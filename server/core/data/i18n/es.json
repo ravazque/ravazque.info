@@ -1459,5 +1459,6 @@
  "pool.sale_end_one": "A su ritmo, se agota hacia el {end}: las últimas rebajas devolvieron de {low} a {high} puntos (lo normal, {drain}) y pararon ahí. Las correcciones reservadas durante la rebaja siguen dando +2 cuando se hacen, hasta unos cinco días después.",
  "holy.under5_sums": "La cifra de una Piscina con menos de 5 personas se deja fuera de su fila y del total, así que pueden sumar menos que De un vistazo.",
  "holy.adm_pending": "admisión pendiente",
- "campus.c_mark_piscine": "Nota mediana de quien aprobó"
+ "campus.c_mark_piscine": "Nota mediana de quien aprobó",
+ "widgets.show_all": "Ver todas ({n})"
 }
