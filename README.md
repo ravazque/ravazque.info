@@ -118,7 +118,7 @@ a page with the reason. Access is checked again on every refresh.
   sign-in, gone with *Delete my data* or two years after your last sign-in), and the campus count.
 - *Delete my data* removes your report (memory and disk), cancels a pending refresh and clears what this browser keeps.
 - **Campus statistics** (42 Madrid, signed-in users only): once a week (Monday, 04:00 Madrid) the server reads the Cursus
-  students of 42 Madrid and keeps totals per project, cohort and week. Every figure of a project is exact, and one that 1 to 4 people share, in a project of any
+  students of 42 Madrid and keeps totals per project and week. Every figure of a project is exact, and one that 1 to 4 people share, in a project of any
   size (an outcome, or a reason attempts failed for, a negative flag included), shows their logins beside it, so how each
   did can often be told, as the intra shows it; any other figure under 5 people reads "< 5". The site is closed to everyone but the owner while it
   counts. Students in `OPTOUT_LOGINS` are left out of it.

@@ -126,7 +126,7 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
 - *Borrar mis datos* elimina tu informe (memoria y disco), cancela una actualización pendiente y borra lo que guarda
   este navegador.
 - **Estadísticas del campus** (42 Madrid, solo con sesión iniciada): una vez a la semana (lunes, 04:00 de Madrid) el
-  servidor lee los estudiantes del Cursus de 42 Madrid y guarda totales por proyecto, promoción y semana. Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
+  servidor lee los estudiantes del Cursus de 42 Madrid y guarda totales por proyecto y semana. Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
   proyecto de cualquier tamaño (un resultado o un motivo de suspenso, incluida una flag negativa), muestra sus logins al
   lado, así que a menudo se puede saber cómo le fue a cada una, como ya lo muestra la intra; cualquier otra cifra de
   menos de 5 personas sale como "< 5". Mientras cuenta, el sitio se cierra para todos menos el
