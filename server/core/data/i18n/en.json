@@ -1132,7 +1132,7 @@
  "holy.track_python": "Python",
  "holy.key_reached": "Reached it",
  "holy.key_bh": "Hit the black hole on it",
- "holy.people_line": "{total} students in all: {active} active, {bh} black hole, {tr} Transcenders, {al} Alumni.",
+ "holy.people_line": "{total} students in all: {active} active, {bh} black hole, {tr} Transcenders, {al} Alumni, {in} inactive (frozen…).",
  "holy.by_milestone": "By [[milestone]]",
  "holy.why": "Why attempts [[fail]]",
  "holy.why_note": "Each failed attempt counts once, for the first of: cheat, a negative flag, an exam under the pass mark, evaluation marks under 50, the automatic grading (inferred: every evaluation was fine), closed without an evaluation.",

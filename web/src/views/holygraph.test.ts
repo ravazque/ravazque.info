@@ -214,6 +214,7 @@ test("a recent Piscine is pending only with nobody admitted yet: 1 to 4 admitted
   const of = (admitted: number | null) => campusPiscinePage(pg, { ...statsWith([]), generated_at: "2026-11-20T00:00:00Z",
     piscine: { people: { total: 40, admitted: 10 }, piscines: [{ cohort: "2026-09", people: 20, admitted }], projects: [] } }).map((s) => s.html).join("");
   expect(of(0)).toContain("2026-09 · admissions pending");
+  expect(of(0)).toMatch(/admissions pending<\/span><span class="spl-lead">–<\/span>/); // no share yet, not 0%
   expect(of(null)).not.toContain("admissions pending");
 });
 
@@ -322,4 +323,11 @@ test("main's Cursus page has no At a glance: its C/Python switch and the count's
   const m = secs.find((s) => s.id === "by-milestone")!.html;
   expect(m).toContain("graph=python");
   expect(campusProjectsPage(pageOf([], { quests: quests(0) }), stats).find((s) => s.id === "madrid")).toBeDefined();
+});
+
+test("an older count with no failed_attempts says \"–\" over its failed attempts, never 0 above a list of them", () => {
+  const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 40, passed: 20, failed: 20, attempts: 60, reasons: { norme: 12 } }]);
+  const b = donutOf(html, "B");
+  expect(b).not.toMatch(/Failed attempts: 0/);
+  expect(b).toMatch(/Failed attempts: –/);
 });

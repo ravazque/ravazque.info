@@ -247,7 +247,7 @@ function donutTip(pg: Page, name: string, r: Row): string {
     share("passed", r.passed),
     ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", r.in_progress], ["open_alumni", r.in_progress_alumni], ["frozen", r.frozen], ["closed", r.closed], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
       .filter(([, v]) => has(v)).map(([k, v]) => share(k, v)), // every outcome the count has, 0 included: every tip reads the same (owner, 2026-12-02)
-    ...(has(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: n(r.failed_attempts) })}`, ...failing] : []),
+    ...(has(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: has(r.failed_attempts) ? n(r.failed_attempts) : "–" })}`, ...failing] : []),
     ...(passing.length ? ["---", `# ${f.t("holy.t.how_passed")}`, ...passing] : []),
   ];
   return [name, ...lines].join("\n");
@@ -325,7 +325,7 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
   const funnel = `<div class="hg-funnel">${ringFunnel(rings, f.num(people), f.t("holy.funnel"))}<div class="hg-funnel-text">`
     + `<p class="hg-lead">${esc(f.t("holy.funnel_lead", { people: n(F.people), track: f.t(`holy.track_${kind}`), m6: Math.round((100 * num(F.reached[6])) / Math.max(1, people)) }))}</p>`
     + `<ul class="sb-key"><li><i class="rf-reached"></i>${esc(f.t("holy.key_reached"))}</li><li><i class="rf-lost"></i>${esc(f.t("holy.key_bh"))}</li></ul>`
-    + `<p class="note">${esc(f.t("holy.people_line", { total: n(S.people.total), active: n(S.people.by_state.active), bh: n(S.people.by_state.blackholed), tr: n(S.people.by_state.transcender), al: n(S.people.by_state.alumni) }))}</p>`
+    + `<p class="note">${esc(f.t("holy.people_line", { total: n(S.people.total), active: n(S.people.by_state.active), bh: n(S.people.by_state.blackholed), tr: n(S.people.by_state.transcender), al: n(S.people.by_state.alumni), in: n(S.people.by_state.inactive) }))}</p>`
     + (S.people.excluded !== undefined && S.people.excluded !== 0 ? `<p class="note">${esc(f.t("holy.excluded", { n: n(S.people.excluded) }))}</p>` : "")
     + `<p class="note">${esc(note)}</p></div></div>`;
   // every project of the track's milestones as a donut; alternatives side by side; a series of modules as one
@@ -437,7 +437,7 @@ function piscineSections(pg: Page, stats: any): Section[] {
   // a Piscine whose admissions aren't out yet (none admitted, within three months of the count) says so, not "0%"
   const at = Date.parse(P.generated_at || stats.generated_at || ""), pending = (p: any) => p.admitted === 0 && at - Date.parse(`${p.cohort}-01`) < 92 * 864e5;
   const adm = splitBars(admBar(f.t("holy.sum"), ps.reduce((a: number, p: any) => a + num(p.people), 0), ps.reduce((a: number, p: any) => a + num(p.admitted), 0)),
-    ps.map((p: any) => admBar(pending(p) ? `${p.cohort} · ${f.t("holy.adm_pending")}` : p.cohort, p.people, num(p.admitted))), { label: f.t("holy.admitted"), keys: [{ key: "st-active", label: f.t("holy.admitted") }] },
+    ps.map((p: any) => pending(p) ? { ...admBar(`${p.cohort} · ${f.t("holy.adm_pending")}`, p.people, 0), lead: "–" } : admBar(p.cohort, p.people, num(p.admitted))), { label: f.t("holy.admitted"), keys: [{ key: "st-active", label: f.t("holy.admitted") }] },
     { label: f.t("holy.not_admitted"), keys: [{ key: "st-piscine", label: f.t("holy.not_admitted") }] }, { lead: f.t("holy.admitted"), count: f.t("holy.h_people") }, f.t("holy.piscines"), f.num);
   return [
     { id: "madrid", nav: f.t("holy.glance"), html: section("madrid", f.t("holy.glance"), summary, { head: kindSwitch(pg, "piscine", f.t("holy.campus"), []) }) },

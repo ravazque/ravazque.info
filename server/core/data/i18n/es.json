@@ -1132,7 +1132,7 @@
  "holy.track_python": "Python",
  "holy.key_reached": "Llegaron",
  "holy.key_bh": "Black hole en él",
- "holy.people_line": "{total} estudiantes en total: {active} activos, {bh} en black hole, {tr} Transcenders, {al} Alumni.",
+ "holy.people_line": "{total} estudiantes en total: {active} activos, {bh} en black hole, {tr} Transcenders, {al} Alumni, {in} inactivos (congelados…).",
  "holy.by_milestone": "Por [[milestone]]",
  "holy.why": "Por qué se [[suspende]]",
  "holy.why_note": "Cada intento suspendido cuenta una vez, por lo primero de: trampa, una flag negativa, un examen por debajo del aprobado, notas de las evaluaciones por debajo de 50, la corrección automática (deducido: todas las evaluaciones bien), cerrado sin evaluación.",
