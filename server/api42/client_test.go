@@ -32,7 +32,7 @@ func newTestClient(t *testing.T, h http.HandlerFunc) (*Client, *nopLimiter) {
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	lim := &nopLimiter{}
-	c := New([]App{{"u1", "s1"}, {"u2", "s2"}}, "https://localhost/auth/callback", lim, srv.Client())
+	c := New([]App{{UID: "u1", Secret: "s1"}, {UID: "u2", Secret: "s2"}}, "https://localhost/auth/callback", lim, srv.Client())
 	c.Base, c.CDN = srv.URL, srv.URL+"/cdn/"
 	c.sleep = func(ctx context.Context, d time.Duration) error { return ctx.Err() }
 	return c, lim
@@ -337,5 +337,38 @@ func TestSaleSamplesJoinBookingsWithTheirPoints(t *testing.T) {
 	}
 	if len(got) != 2 || got[0].Sum+got[1].Sum != 3 || len(asked) == 0 || !strings.HasPrefix(asked[0], "2026-10-01") {
 		t.Fatalf("samples %+v asked %v", got, asked)
+	}
+}
+
+// A secret 42 refuses (rotated away) falls back to the app's next one, which is then used first.
+func TestTokenFallsBackToNextSecret(t *testing.T) {
+	var tried []string
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/oauth/token" {
+			r.ParseForm()
+			tried = append(tried, r.PostForm.Get("client_secret"))
+			if r.PostForm.Get("client_secret") != "new" {
+				w.WriteHeader(401)
+				return
+			}
+			tokenOK(w, "T")
+			return
+		}
+		w.Write([]byte(`{}`))
+	})
+	c.apps = []App{{UID: "u1", Secret: "old", Next: "new"}}
+	if _, err := c.ExchangeCode(context.Background(), "code"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Get(context.Background(), "/v2/x", nil); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(tried, ",") != "old,new,new" {
+		t.Fatalf("secrets tried %v", tried)
+	}
+	c.apps = []App{{UID: "u1", Secret: "old"}}
+	tried = nil
+	if _, err := c.ExchangeCode(context.Background(), "code"); err == nil || len(tried) != 1 {
+		t.Fatal("no next secret: one try, the error", err, tried)
 	}
 }
