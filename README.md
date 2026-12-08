@@ -140,7 +140,7 @@ The full policy is on the Privacy page of the app. Security issues: see [SECURIT
 - **Serving**: Docker Compose, Caddy 2.11 (HTTPS, headers, compression) and, in production, a Cloudflare tunnel. The
   image is built in stages (Node 26 → Go 1.27 → distroless) and runs as a non-root user; every base image is pinned by
   digest.
-- **Tests**: Go's `testing`, Vitest 5 and Python's `unittest`.
+- **Tests**: Go's `testing` and Vitest 5.
 
 ## Build and run
 
@@ -154,7 +154,7 @@ make dev-live        # dev-real plus editing live: opens the browser app from we
 make dev-logs        # follow dev's logs
                      # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
 make dev-down        # stop dev (saved reports stay)
-make test            # Go tests, type check and Vitest and tools/update.sh's tests
+make test            # Go tests, type check, Vitest and tools/update.sh's tests
 make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
 make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
 make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
@@ -187,8 +187,10 @@ Everything lives in one `.env`, never committed. `.env.example` explains each va
 
 ```
 FT_UID, FT_SECRET            # 42 app that signs users in, production and dev; also answers requests
+FT_SECRET_NEXT               # optional: its rotated secret, tried when 42 refuses FT_SECRET, then used first
 FT_UID_2, FT_SECRET_2        # optional: more request budget, never signs anyone in
 FT_UID_3, FT_SECRET_3        # optional: more request budget, never signs anyone in
+FT_SECRET_2_NEXT, _3_NEXT    # optional: the rotated secrets of those two apps
 SESSION_SECRET               # openssl rand -hex 32
 CONTROLLER_NAME              # data controller named by the privacy policy
 CONTACT_EMAIL                # contact for privacy requests (About and Privacy pages)
@@ -274,7 +276,7 @@ Setup:
 
 ## CI/CD
 
-Every push and pull request runs `.github/workflows/ci.yml`:
+Every pull request and every push to `main` runs `.github/workflows/ci.yml`:
 
 - `go`: vet, tests with the race detector and govulncheck;
 - `web`: type check, tests, build and `npm audit` of the browser app;
@@ -297,7 +299,8 @@ The web app itself is not deployed by CI: production runs on one machine (today 
 
 - the Go tests next to their code in `server/`. The analysis is checked against saved golden files, key order
   included;
-- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages.
+- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages;
+- `tools/update.sh selftest`, the update script's own checks.
 
 Fixtures are anonymised or synthetic.
 
