@@ -92,7 +92,7 @@ make dev-live        # dev-real más edición en vivo: abre en Chrome la app del
 make dev-logs        # sigue los logs de dev
                      # cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el código, los ajustes o el nivel; make dev-down baja de nivel
 make dev-down        # para dev (los informes guardados se quedan)
-make test            # tests de Go, comprobación de tipos y Vitest, tests del informe de evaluaciones y de tools/update.sh
+make test            # tests de Go, comprobación de tipos y Vitest y tests de tools/update.sh
 make holygraph       # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
 make update          # actualiza imágenes base, paquetes npm y Actions (parches y menores) y pasa make test; cada nivel de dev lista lo desactualizado
 make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare; avisa si falta el recuento de 42 Madrid
@@ -100,8 +100,6 @@ make production-down # para producción (el registro de aceptación se queda en 
 make logs            # sigue los logs de producción
 make snapshot        # data/42.json del sitio a partir del informe guardado: lo que enviaría el botón de publicar
 make site-sync       # ui.css y fonts.css del sitio a partir del aspecto de la app (el sitio clonado en ../ravazque.github.io)
-make eval-report     # pide un login de 42 y escribe su historial de evaluaciones en una página HTML privada (~130 peticiones)
-make report          # lo mismo, y abre la página en Chrome
 make clean           # dev-down y los ficheros generados
 make fclean          # clean, la imagen, volúmenes e informes guardados de dev, y web/node_modules
 make re              # fclean y dev-build
@@ -196,7 +194,7 @@ hora para quien inicia sesión (60 mientras el sitio está cerrado por él).
 Cada push y cada pull request ejecutan `.github/workflows/ci.yml`:
 
 - `go`: vet, tests con el detector de carreras y govulncheck;
-- `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador, y los tests del informe de evaluaciones;
+- `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador;
 - `image`: la imagen de Docker compila;
 - `secrets`: gitleaks sobre todo el historial, y un control de que no se sube ningún fichero privado (`.env`,
   resultados de compilación, carpetas locales).
@@ -217,18 +215,9 @@ con `make production`.
 - los tests de Go junto a su código en `server/`. El análisis se compara con ficheros golden guardados, incluido el
   orden de las claves;
 - los tests de la aplicación del navegador en `web/src/` (Vitest), que también comprueban que cada texto existe en
-  los dos idiomas;
-- los tests del informe de evaluaciones en `tools/evaluation-report/`.
+  los dos idiomas.
 
 Los datos de prueba están anonimizados o son sintéticos.
-
-## Herramientas
-
-- [`tools/evaluation-report`](../tools/evaluation-report/README.md): `make eval-report` pide un login de 42 y escribe el historial de
-  evaluaciones de ese estudiante en una página HTML privada: cada intento con sus correctores, tiempos y asientos. Se ejecuta
-  en local, no forma parte de la aplicación desplegada y podría convertirse en una página de ella más adelante. Oculta a los
-  estudiantes de `OPTOUT_LOGINS` igual que la aplicación, pero queda fuera de la política de privacidad del sitio: mira su
-  sección Privacy.
 
 ## Personalizar
 
