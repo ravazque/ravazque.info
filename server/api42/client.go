@@ -23,7 +23,8 @@ const (
 	retries  = 4
 )
 
-type App struct{ UID, Secret string }
+// App is one 42 application; Next is its rotated secret, tried when 42 refuses Secret (and used first from then on).
+type App struct{ UID, Secret, Next string }
 
 // Limiter is the request budget shared by every caller (internal/app.Limiter in the server).
 type Limiter interface {
@@ -121,6 +122,28 @@ func (c *Client) postToken(ctx context.Context, form url.Values) (string, int, e
 	return body.AccessToken, body.ExpiresIn, nil
 }
 
+// tokenFor asks for a token with app's secret and, when 42 refuses it (401) and the app has a next one, with that one,
+// which then stays first.
+func (c *Client) tokenFor(ctx context.Context, app int, form url.Values) (string, int, error) {
+	c.mu.Lock()
+	a := c.apps[app]
+	c.mu.Unlock()
+	form.Set("client_id", a.UID)
+	form.Set("client_secret", a.Secret)
+	tok, exp, err := c.postToken(ctx, form)
+	var e *Error
+	if err == nil || a.Next == "" || !errors.As(err, &e) || e.Status != http.StatusUnauthorized {
+		return tok, exp, err
+	}
+	form.Set("client_secret", a.Next)
+	if tok, exp, err = c.postToken(ctx, form); err == nil {
+		c.mu.Lock()
+		c.apps[app].Secret, c.apps[app].Next = a.Next, a.Secret
+		c.mu.Unlock()
+	}
+	return tok, exp, err
+}
+
 func (c *Client) appToken(ctx context.Context, app int, refresh bool) (string, error) {
 	c.mu.Lock()
 	t, ok := c.tokens[app]
@@ -128,8 +151,7 @@ func (c *Client) appToken(ctx context.Context, app int, refresh bool) (string, e
 	if ok && !refresh && time.Now().Before(t.until) {
 		return t.value, nil
 	}
-	a := c.apps[app]
-	v, exp, err := c.postToken(ctx, url.Values{"grant_type": {"client_credentials"}, "client_id": {a.UID}, "client_secret": {a.Secret}})
+	v, exp, err := c.tokenFor(ctx, app, url.Values{"grant_type": {"client_credentials"}})
 	if err != nil {
 		return "", err
 	}
@@ -292,9 +314,7 @@ func (c *Client) ExchangeCode(ctx context.Context, code string) (string, error) 
 	if _, err := c.lim.Acquire(ctx, 0); err != nil {
 		return "", err
 	}
-	a := c.apps[0]
-	tok, _, err := c.postToken(ctx, url.Values{"grant_type": {"authorization_code"}, "client_id": {a.UID}, "client_secret": {a.Secret},
-		"code": {code}, "redirect_uri": {c.redirectURI}})
+	tok, _, err := c.tokenFor(ctx, 0, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {c.redirectURI}})
 	return tok, err
 }
 
