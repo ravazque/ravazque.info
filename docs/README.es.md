@@ -78,7 +78,7 @@ La política completa está en la página de Privacidad de la aplicación. Probl
 - **Despliegue**: Docker Compose, Caddy 2.11 (HTTPS, cabeceras, compresión) y, en producción, un túnel de Cloudflare.
   La imagen se construye por etapas (Node 26 → Go 1.27 → distroless) y corre sin root; todas las imágenes base van
   fijadas por digest.
-- **Tests**: `testing` de Go, Vitest 5 y `unittest` de Python.
+- **Tests**: `testing` de Go y Vitest 5.
 
 ## Compilar y arrancar
 
@@ -92,7 +92,7 @@ make dev-live        # dev-real más edición en vivo: abre en Chrome la app del
 make dev-logs        # sigue los logs de dev
                      # cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el código, los ajustes o el nivel; make dev-down baja de nivel
 make dev-down        # para dev (los informes guardados se quedan)
-make test            # tests de Go, comprobación de tipos y Vitest y tests de tools/update.sh
+make test            # tests de Go, comprobación de tipos, Vitest y tests de tools/update.sh
 make holygraph       # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
 make update          # actualiza imágenes base, paquetes npm y Actions (parches y menores) y pasa make test; cada nivel de dev lista lo desactualizado
 make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare; avisa si falta el recuento de 42 Madrid
@@ -125,8 +125,10 @@ Todo vive en un único `.env`, que nunca se sube al repositorio. `.env.example` 
 
 ```
 FT_UID, FT_SECRET            # app de 42 con la que se entra, en producción y en dev; también responde peticiones
+FT_SECRET_NEXT               # opcional: su secreto rotado, se prueba cuando 42 rechaza FT_SECRET y luego va primero
 FT_UID_2, FT_SECRET_2        # opcional: más presupuesto de peticiones, nunca inicia sesión
 FT_UID_3, FT_SECRET_3        # opcional: más presupuesto de peticiones, nunca inicia sesión
+FT_SECRET_2_NEXT, _3_NEXT    # opcional: los secretos rotados de esas dos apps
 SESSION_SECRET               # openssl rand -hex 32
 CONTROLLER_NAME              # responsable del tratamiento que nombra la política de privacidad
 CONTACT_EMAIL                # contacto para solicitudes de privacidad (páginas Acerca de y Privacidad)
@@ -191,7 +193,7 @@ hora para quien inicia sesión (60 mientras el sitio está cerrado por él).
 
 ## CI/CD
 
-Cada push y cada pull request ejecutan `.github/workflows/ci.yml`:
+Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`:
 
 - `go`: vet, tests con el detector de carreras y govulncheck;
 - `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador;
@@ -215,7 +217,8 @@ con `make production`.
 - los tests de Go junto a su código en `server/`. El análisis se compara con ficheros golden guardados, incluido el
   orden de las claves;
 - los tests de la aplicación del navegador en `web/src/` (Vitest), que también comprueban que cada texto existe en
-  los dos idiomas.
+  los dos idiomas;
+- `tools/update.sh selftest`, las comprobaciones del propio script de actualización.
 
 Los datos de prueba están anonimizados o son sintéticos.
 
