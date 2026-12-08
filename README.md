@@ -48,7 +48,8 @@ address, so any view can be bookmarked or shared.
   on the Outer Core on it, on it by an Alumni who can still do it, closed or lost; its tip gives the shares first, then the failed attempts by flag, then how they
   passed), the Outer Core by groups with a search, why attempts fail (negative flags left of one axis, the rest right
   of it). *Piscine*: who got in and every day, rush and exam. Every tip says how its figure counts. A project's
-  figures are exact, with the logins of any 1 to 4 people they cover; any other figure under 5 people reads "< 5".
+  figures are exact, with the logins of any 1 to 4 people they cover; any other figure under 5 people reads "< 5", except
+  retention, exact for a start month of 5 or more.
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
   ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
@@ -159,7 +160,7 @@ The full policy is on the Privacy page of the app. Security issues: see [SECURIT
 - **Serving**: Docker Compose, Caddy 2.11 (HTTPS, headers, compression) and, in production, a Cloudflare tunnel. The
   image is built in stages (Node 26 → Go 1.27 → distroless) and runs as a non-root user; every base image is pinned by
   digest.
-- **Tests**: Go's `testing`, Vitest 5 and Python's `unittest`.
+- **Tests**: Go's `testing` and Vitest 5.
 
 ## Build and run
 
@@ -173,7 +174,7 @@ make dev-live        # dev-real plus editing live: opens the browser app from we
 make dev-logs        # follow dev's logs
                      # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
 make dev-down        # stop dev (saved reports stay)
-make test            # Go tests, type check and Vitest and tools/update.sh's tests
+make test            # Go tests, type check, Vitest and tools/update.sh's tests
 make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
 make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
 make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
@@ -206,8 +207,10 @@ Everything lives in one `.env`, never committed. `.env.example` explains each va
 
 ```
 FT_UID, FT_SECRET            # 42 app that signs users in, production and dev; also answers requests
+FT_SECRET_NEXT               # optional: its rotated secret, tried when 42 refuses FT_SECRET, then used first
 FT_UID_2, FT_SECRET_2        # optional: more request budget, never signs anyone in
 FT_UID_3, FT_SECRET_3        # optional: more request budget, never signs anyone in
+FT_SECRET_2_NEXT, _3_NEXT    # optional: the rotated secrets of those two apps
 SESSION_SECRET               # openssl rand -hex 32
 CONTROLLER_NAME              # data controller named by the privacy policy
 CONTACT_EMAIL                # contact for privacy requests (About and Privacy pages)
@@ -295,11 +298,35 @@ Setup:
    hand.
 3. Since the button commits to the site's `main`, run `git pull --rebase` there before pushing local work.
 
+## Awards
+
+Peer-voted awards for 42 Madrid: a separate small app in `awards/` (Go, SQLite, pages rendered on the server) at
+https://awards.ravazque.info, with its own Compose project, Cloudflare tunnel and privacy policy (its Privacy page).
+Students, transcenders and alumni sign in with 42; signing in accepts that policy and makes you a nominee (staff never).
+The admin sets sections and categories, each with its own voting window, everyone or chosen nominees, and people left
+out; one vote per category (changeable while it is open if the category allows it), never for yourself; staff can look
+but not vote. The admin releases results per category or section, ranking alone or with percentages, and only once
+that category's voting has closed. Votes are not secret from the admin, who can also compare voters' states then and now
+through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, voters are made anonymous
+and accounts deleted.
+
+```
+make awards-dev        # http://localhost:8090 in dev mode: dev-admin, dev-student and dev-staff enter without 42 (synthetic data)
+make awards-dev-reset  # drop the dev database and start again
+make awards-test       # go vet and go test -race of awards/
+make awards-production # https://awards.ravazque.info through its own tunnel (AWARDS_TUNNEL_TOKEN)
+make awards-down       # stop dev and production (the votes stay in the awards volume)
+make awards-logs       # follow production's logs
+```
+
+Its settings live in the same `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (and
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`; `.env.example` explains each.
+
 ## CI/CD
 
-Every push and pull request runs `.github/workflows/ci.yml`:
+Every pull request and every push to `main` runs `.github/workflows/ci.yml`:
 
-- `go`: vet, tests with the race detector and govulncheck;
+- `go`: vet, tests with the race detector and govulncheck, of the server and of the awards;
 - `web`: type check, tests, build and `npm audit` of the browser app;
 - `image`: the Docker image builds;
 - `secrets`: gitleaks over the whole history, plus a guard that no private file (`.env`, build output, local folders)
@@ -320,7 +347,8 @@ The web app itself is not deployed by CI: production runs on one machine (today 
 
 - the Go tests next to their code in `server/`. The analysis is checked against saved golden files, key order
   included;
-- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages.
+- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages;
+- `tools/update.sh selftest`, the update script's own checks.
 
 Fixtures are anonymised or synthetic.
 

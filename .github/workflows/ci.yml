@@ -33,6 +33,9 @@ jobs:
         run: go test -race ./...
       - name: Known vulnerabilities in the Go code and its standard library
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+      - name: The awards (vet, tests with the race detector, known vulnerabilities)
+        working-directory: awards
+        run: go vet ./... && go test -race ./... && go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
 
   web:
     runs-on: ubuntu-24.04
