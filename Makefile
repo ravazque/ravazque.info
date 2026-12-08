@@ -11,7 +11,7 @@ OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
 .DEFAULT_GOAL := help
-.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot eval-report report site-sync holygraph certs clean fclean re update awards-dev awards-test awards-production awards-down awards-logs
+.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot eval-report report site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs
 
 help: ## Show this help
 	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
@@ -103,9 +103,14 @@ production-down: ## Stop production and its tunnel (its volumes, the consent log
 logs: ## Follow production's logs
 	@$(COMPOSE) --profile tunnel logs -f --tail=100
 
-awards-dev: .env ## The awards at http://localhost:8090 (the 42 app needs the redirect URI http://localhost:8090/auth/callback)
+awards-dev: .env ## The awards at http://localhost:8090 in dev mode: enter as dev-admin, dev-student or dev-staff without 42
 	@$(COMPOSE_AWARDS_DEV) up -d --build
-	@echo "Awards at http://localhost:8090 — admins (AWARDS_ADMINS or OWNER_LOGIN) sign in before the opening date"
+	@nohup $(CHROME) http://localhost:8090 >/dev/null 2>&1 &
+	@echo "Awards at http://localhost:8090 — the landing's dev profiles enter without 42 (synthetic data)"
+
+awards-dev-reset: ## Drop the awards' dev database and start again with fresh synthetic data
+	@$(COMPOSE_AWARDS_DEV) down -v
+	@$(MAKE) --no-print-directory awards-dev
 
 awards-test: ## The awards' Go tests (go vet, go test -race)
 	@cd awards && go vet ./... && go test -race ./...

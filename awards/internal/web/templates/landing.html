@@ -12,9 +12,14 @@
   <p><a class="btn" href="/vote">{{.T "landing.go_vote"}}</a></p>
   {{else}}
   <form class="signin" method="get" action="/auth/login">
-    <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "nav.privacy"}}</a>.</span></label>
+    <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>.</span></label>
     <p><button class="btn">{{.T "landing.signin"}}</button></p>
   </form>
+  {{if .Dev}}
+  <h2>{{.T "dev.title"}}</h2>
+  <p class="muted">{{.T "dev.body"}}</p>
+  <div class="actions"><a class="btn ghost" href="/dev/login?as=dev-admin">dev-admin</a><a class="btn ghost" href="/dev/login?as=dev-student">dev-student</a><a class="btn ghost" href="/dev/login?as=dev-staff">dev-staff</a></div>
+  {{end}}
   {{end}}
 </section>
 {{end}}

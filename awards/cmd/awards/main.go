@@ -81,6 +81,14 @@ func run() error {
 			return fmt.Errorf("%s must be set", k)
 		}
 	}
+	if env("AWARDS_DEV") == "1" {
+		// the dev profiles sign anyone in without 42: never on a public address
+		if !strings.HasPrefix(c.BaseURL, "http://localhost:") && !strings.HasPrefix(c.BaseURL, "http://127.0.0.1:") {
+			return errors.New("AWARDS_DEV=1 needs a localhost AWARDS_BASE_URL")
+		}
+		c.Dev = true
+		slog.Warn("dev mode: /dev/login signs in synthetic profiles without 42")
+	}
 	if len(c.Admins) == 0 {
 		return errors.New("AWARDS_ADMINS or OWNER_LOGIN must name the admin's login")
 	}

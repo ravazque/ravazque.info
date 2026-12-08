@@ -183,5 +183,8 @@
  "adm.add_help": "A login not signed in yet is looked up on the 42 API (one request): only 42 Madrid students, Outer Core, alumni, frozen or black hole.",
  "adm.cat_vetoes": "Left out of this category",
  "adm.edit_category": "Edit category",
- "adm.delete_category_confirm": "Delete this category and its votes."
+ "adm.delete_category_confirm": "Delete this category and its votes.",
+ "dev.title": "Dev mode",
+ "dev.body": "Enter without 42 as a synthetic profile (only on localhost): the admin, a student or staff.",
+ "landing.policy_link": "privacy policy"
 }

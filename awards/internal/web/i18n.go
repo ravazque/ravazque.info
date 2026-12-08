@@ -64,6 +64,7 @@ type page struct {
 	Contact    string
 	Policy     int
 	PolicyDate string
+	Dev        bool
 	D          any
 	texts      map[string]string
 }
@@ -71,7 +72,7 @@ type page struct {
 func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
-		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, D: d, texts: s.texts[l]}
+		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, D: d, texts: s.texts[l]}
 	if wh.user != nil {
 		p.Admin, p.CSRF = s.C.Admins[wh.user.Login], wh.sess.CSRF
 	}

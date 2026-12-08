@@ -72,7 +72,21 @@ type env struct {
 	db  *store.Store
 }
 
-func setup(t *testing.T) *env {
+func setup(t *testing.T) *env { return setupWith(t, false) }
+
+func setupDev(t *testing.T) *env { return setupWith(t, true) }
+
+func (e *env) client() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	c := new(http.Client)
+	*c = *e.ts.Client()
+	c.Jar = jar
+	return c
+}
+
+func contains(s, sub string) bool { return strings.Contains(s, sub) }
+
+func setupWith(t *testing.T, dev bool) *env {
 	t.Helper()
 	db, err := store.Open(filepath.Join(t.TempDir(), "a.db"))
 	if err != nil {
@@ -87,7 +101,7 @@ func setup(t *testing.T) *env {
 	api := api42.New([]api42.App{{UID: "u", Secret: "s"}}, "https://awards.test/auth/callback", testLimiter{}, nil)
 	api.Base = api42srv.URL
 	srv, err := New(Config{Name: "Los X", BaseURL: "https://awards.test", ClientID: "u", Admins: map[string]bool{"boss": true},
-		ControllerName: "C", ContactEmail: "c@example.invalid", RetentionDays: 30}, db, api)
+		ControllerName: "C", ContactEmail: "c@example.invalid", RetentionDays: 30, Dev: dev}, db, api)
 	if err != nil {
 		t.Fatal(err)
 	}

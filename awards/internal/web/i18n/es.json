@@ -183,5 +183,8 @@
  "adm.add_help": "Un login que aún no ha entrado se busca en la API de 42 (una petición): solo estudiantes de 42 Madrid, Outer Core, alumni, congelados o black hole.",
  "adm.cat_vetoes": "Fuera de esta categoría",
  "adm.edit_category": "Editar categoría",
- "adm.delete_category_confirm": "Borrar esta categoría y sus votos."
+ "adm.delete_category_confirm": "Borrar esta categoría y sus votos.",
+ "dev.title": "Modo dev",
+ "dev.body": "Entra sin 42 con un perfil sintético (solo en localhost): el admin, un estudiante o staff.",
+ "landing.policy_link": "política de privacidad"
 }

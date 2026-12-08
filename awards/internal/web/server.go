@@ -44,6 +44,7 @@ type Config struct {
 	ControllerName string
 	ContactEmail   string
 	RetentionDays  int
+	Dev            bool // localhost only: the dev profiles and synthetic data
 }
 
 type Server struct {
@@ -67,6 +68,16 @@ func New(c Config, db *store.Store, api *api42.Client) (*Server, error) {
 	}
 	if s.pages, err = s.loadPages(); err != nil {
 		return nil, err
+	}
+	if c.Dev {
+		admins := map[string]bool{"dev-admin": true}
+		for k, v := range c.Admins {
+			admins[k] = v
+		}
+		s.C.Admins = admins
+		if err := s.seedDev(); err != nil {
+			return nil, err
+		}
 	}
 	s.routes()
 	return s, nil
@@ -98,6 +109,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /vote/{id}", s.user(s.category))
 	m.HandleFunc("POST /vote/{id}", s.user(s.castVote))
 	m.HandleFunc("GET /results", s.results)
+	if s.C.Dev {
+		m.HandleFunc("GET /dev/login", s.devLogin)
+	}
 	m.HandleFunc("GET /me", s.user(s.me))
 	m.HandleFunc("POST /me/delete", s.user(s.deleteMe))
 

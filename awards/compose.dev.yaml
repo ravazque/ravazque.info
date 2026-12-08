@@ -1,8 +1,12 @@
-# make awards-dev: a separate project on http://localhost:8090 (the 42 app needs the redirect URI
-# http://localhost:8090/auth/callback). Browsers keep Secure cookies on localhost, so the __Host- cookies work over http.
+# make awards-dev: a separate project on http://localhost:8090, in dev mode: the landing's dev-admin, dev-student and
+# dev-staff enter without 42, and an empty database gets synthetic peers, categories and votes. Real 42 sign-in still
+# works if the 42 app has the redirect URI http://localhost:8090/auth/callback. Browsers keep Secure cookies on
+# localhost, so the __Host- cookies work over http. make awards-dev-reset starts again from fresh synthetic data.
 name: awards-dev
 services:
   awards:
     environment:
       AWARDS_BASE_URL: http://localhost:8090
+      AWARDS_DEV: "1"
+      AWARDS_NAME: ${AWARDS_NAME:-Los X}
     ports: ["127.0.0.1:8090:8000"]

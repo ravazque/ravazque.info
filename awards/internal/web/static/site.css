@@ -36,7 +36,7 @@ body {
   margin: 0; min-height: 100vh; display: flex; flex-direction: column;
   background: var(--paper); color: var(--ink); font: 400 1rem/1.5 var(--font);
 }
-table, .ranking, .dates b { font-variant-numeric: tabular-nums; }
+table, .ranking { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--brass-fill); color: #16130d; }
 a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }

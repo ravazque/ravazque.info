@@ -1,0 +1,113 @@
+package web
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+
+	"ravazque.info/awards/internal/store"
+)
+
+// Dev mode (AWARDS_DEV=1, localhost only; main refuses it elsewhere): three synthetic profiles to enter without 42 and,
+// on an empty database, synthetic peers, categories in every phase and votes.
+
+var devProfiles = map[string]store.User{
+	"dev-admin":   {ID: 800001, Login: "dev-admin", Name: "Dev Admin", Kind: "student"},
+	"dev-student": {ID: 800002, Login: "dev-student", Name: "Dev Student", Kind: "student"},
+	"dev-staff":   {ID: 800003, Login: "dev-staff", Name: "Dev Staff", Kind: "staff"},
+}
+
+func (s *Server) devLogin(w http.ResponseWriter, r *http.Request) {
+	u, ok := devProfiles[r.URL.Query().Get("as")]
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	now := s.now()
+	u.ConsentVersion, u.ConsentAt, u.FirstSeen = PolicyVersion, now, now
+	if err := s.DB.SaveUser(u); err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	sid, err := s.DB.CreateSession(u.Login, sessionTTL, now)
+	if err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	s.setCookie(w, sessionCookie, sid, int(sessionTTL.Seconds()))
+	http.Redirect(w, r, "/vote", http.StatusSeeOther)
+}
+
+func (s *Server) seedDev() error {
+	secs, err := s.DB.Sections()
+	if err != nil || len(secs) > 0 {
+		return err
+	}
+	now := s.now()
+	if err := s.DB.SetSetting("open_at", now.Add(-24*time.Hour).Format(time.RFC3339)); err != nil {
+		return err
+	}
+	peer := func(i int) string { return fmt.Sprintf("peer%02d", i) }
+	for i := 1; i <= 24; i++ {
+		if err := s.DB.SaveUser(store.User{ID: int64(900000 + i), Login: peer(i), Name: fmt.Sprintf("Peer %02d", i), Kind: "student",
+			ConsentVersion: PolicyVersion, ConsentAt: now, FirstSeen: now}); err != nil {
+			return err
+		}
+	}
+	community := &store.Section{TitleEN: "Community", TitleES: "Comunidad"}
+	code := &store.Section{TitleEN: "Code", TitleES: "Código", Position: 1}
+	for _, x := range []*store.Section{community, code} {
+		if err := s.DB.SaveSection(x); err != nil {
+			return err
+		}
+	}
+	h := time.Hour
+	open := &store.Category{SectionID: community.ID, TitleEN: "Best evaluator", TitleES: "Mejor evaluador",
+		DescEN: "The peer whose evaluations taught you the most.", DescES: "El compañero cuyas evaluaciones más te enseñaron.",
+		From: now.Add(-h), To: now.Add(7 * 24 * h)}
+	change := &store.Category{SectionID: community.ID, TitleEN: "Kindest peer", TitleES: "Compañero más amable", Position: 1,
+		From: now.Add(-h), To: now.Add(7 * 24 * h), AllowChange: true}
+	soon := &store.Category{SectionID: community.ID, TitleEN: "Best team", TitleES: "Mejor equipo", Position: 2, Mode: "list",
+		From: now.Add(3 * 24 * h), To: now.Add(5 * 24 * h)}
+	closed := &store.Category{SectionID: code.ID, TitleEN: "Cleanest minishell", TitleES: "Minishell más limpia",
+		From: now.Add(-72 * h), To: now.Add(-h)}
+	hidden := &store.Category{SectionID: code.ID, TitleEN: "Best ft_transcendence", TitleES: "Mejor ft_transcendence", Position: 1,
+		From: now.Add(-72 * h), To: now.Add(-h)}
+	for _, c := range []*store.Category{open, change, soon, closed, hidden} {
+		if err := s.DB.SaveCategory(c); err != nil {
+			return err
+		}
+	}
+	for _, p := range []string{peer(3), peer(8), peer(15)} {
+		if err := s.DB.AddNominee(soon.ID, store.Person{Login: p, Name: "Peer " + p[4:]}); err != nil {
+			return err
+		}
+	}
+	at := now.Add(-2 * h) // inside the closed windows
+	for i := 1; i <= 24; i++ {
+		if err := s.DB.Vote(open.ID, peer(i), "student", peer(1+i%5), now); err != nil {
+			return err
+		}
+		if i <= 20 {
+			kind := "student"
+			if i%6 == 0 {
+				kind = "blackholed"
+			}
+			if err := s.devVote(closed.ID, peer(i), kind, peer(1+(i*i)%4), at); err != nil {
+				return err
+			}
+			if err := s.devVote(hidden.ID, peer(i), kind, peer(1+(i*3)%7), at); err != nil {
+				return err
+			}
+		}
+	}
+	return s.DB.Release(closed.ID, 0, true, true, now)
+}
+
+// devVote votes in a category whose window has closed, at a time inside it.
+func (s *Server) devVote(cat int64, voter, kind, nominee string, at time.Time) error {
+	if voter == nominee {
+		return nil
+	}
+	return s.DB.Vote(cat, voter, kind, nominee, at)
+}
