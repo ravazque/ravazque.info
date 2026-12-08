@@ -1,3 +1,4 @@
-# Test fixtures: a fake HMAC key in the Go tests, not a secret.
+# Test fixtures: a fake HMAC key and a fake 42 API address in the Go tests, not secrets.
 49b0078acea84c86b5d9366ade98f15c589fa105:server/internal/web/web_test.go:generic-api-key:21
 3fe482aec78b4ee15ffac072cef53eebdfaac9ce:server/internal/app/app_test.go:generic-api-key:39
+694d0c7a353badd4e87379ec36ee13e30ca5c00b:awards/internal/web/web_test.go:generic-api-key:88
