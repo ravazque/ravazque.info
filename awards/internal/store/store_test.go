@@ -183,7 +183,8 @@ func TestPurge(t *testing.T) {
 	if ran, _ := s.Purge(30, now); ran {
 		t.Fatal("nothing released yet")
 	}
-	must(t, s.Release(c.ID, 0, true, false, now))
+	_, err := s.Release(c.ID, 0, true, false, now.Add(2*time.Hour))
+	must(t, err)
 	if ran, _ := s.Purge(30, now.AddDate(0, 0, 29)); ran {
 		t.Fatal("too early")
 	}
@@ -206,9 +207,36 @@ func TestPurge(t *testing.T) {
 
 func TestReleaseSection(t *testing.T) {
 	s, c := fixture(t)
-	must(t, s.Release(0, c.SectionID, true, true, now))
+	open := &Category{SectionID: c.SectionID, TitleEN: "Open", From: now, To: now.Add(5 * time.Hour)}
+	must(t, s.SaveCategory(open))
+	held, err := s.Release(0, c.SectionID, true, true, now.Add(2*time.Hour))
+	must(t, err)
 	got, _ := s.Category(c.ID)
 	if !got.Released || !got.ShowPct {
 		t.Fatal("section release", got)
+	}
+	if o, _ := s.Category(open.ID); held != 1 || o.Released {
+		t.Fatal("a category still open must stay hidden", held, o.Released)
+	}
+}
+
+// Results never go out while people can still vote (or before they could).
+func TestReleaseOnlyClosed(t *testing.T) {
+	s, c := fixture(t)
+	if held, err := s.Release(c.ID, 0, true, false, now); err != nil || held != 1 {
+		t.Fatal("open category released", held, err)
+	}
+	soon := &Category{SectionID: c.SectionID, TitleEN: "Soon"}
+	must(t, s.SaveCategory(soon))
+	if held, _ := s.Release(soon.ID, 0, true, false, now); held != 1 {
+		t.Fatal("upcoming category released", held)
+	}
+	for _, id := range []int64{c.ID, soon.ID} {
+		if got, _ := s.Category(id); got.Released {
+			t.Fatal("released", id)
+		}
+	}
+	if held, err := s.Release(c.ID, 0, false, false, now); err != nil || held != 0 {
+		t.Fatal("hiding is always allowed", held, err)
 	}
 }

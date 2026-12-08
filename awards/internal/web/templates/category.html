@@ -5,6 +5,7 @@
 <h1>{{.Pick $c.TitleEN $c.TitleES}}</h1>
 {{with .Pick $c.DescEN $c.DescES}}<p class="lead">{{.}}</p>{{end}}
 <p class="muted">{{if eq $c.Phase "soon"}}{{with $c.From}}{{$.T "vote.from"}} {{$.Date .}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq $c.Phase "open"}}{{.T "vote.until"}} {{.Date $c.To}}{{else}}{{.T "vote.closed_on"}} {{.Date $c.To}}{{end}}</p>
+{{if eq $c.Phase "closed"}}<p>{{if $c.Released}}<a href="/results#c{{$c.ID}}">{{.T "cat.see_results"}}</a>{{else}}<span class="muted">{{.T "cat.pending"}}</span>{{end}}</p>{{end}}
 {{if .D.OK}}<p class="note ok" role="status">{{.T "cat.ok"}}</p>{{end}}
 {{with .D.Err}}<p class="note bad" role="alert">{{$.T (print "cat.err." .)}}</p>{{end}}
 {{if $c.Mine}}

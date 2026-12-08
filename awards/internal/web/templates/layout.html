@@ -18,9 +18,9 @@
     <a class="brand" href="/">{{.Name}}</a>
     <nav aria-label="{{.T "nav.label"}}">
       {{if .User}}
-      <a href="/vote"{{if eq .Path "/vote"}} aria-current="page"{{end}}>{{.T "nav.vote"}}</a>
-      <a href="/results"{{if eq .Path "/results"}} aria-current="page"{{end}}>{{.T "nav.results"}}</a>
-      {{if .Admin}}<a href="/admin"{{if eq .Path "/admin"}} aria-current="page"{{end}}>{{.T "nav.admin"}}</a>{{end}}
+      <a href="/vote"{{if .Under "/vote"}} aria-current="page"{{end}}>{{.T "nav.vote"}}</a>
+      <a href="/results"{{if .Under "/results"}} aria-current="page"{{end}}>{{.T "nav.results"}}</a>
+      {{if .Admin}}<a href="/admin"{{if .Under "/admin"}} aria-current="page"{{end}}>{{.T "nav.admin"}}</a>{{end}}
       <a href="/me" class="who"{{if eq .Path "/me"}} aria-current="page"{{end}}>{{.User.Login}}</a>
       <form method="post" action="/auth/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="linkbtn">{{.T "nav.logout"}}</button></form>
       {{end}}
@@ -72,7 +72,7 @@
 
 {{define "states"}}{{$p := .P}}
 {{if .Rows}}<div class="scroll"><table>
-  <tr><th>{{$p.T "adm.then"}}</th><th>{{$p.T "adm.now"}}</th><th class="num">{{$p.T "adm.voters_n"}}</th></tr>
+  <tr><th scope="col">{{$p.T "adm.then"}}</th><th scope="col">{{$p.T "adm.now"}}</th><th scope="col" class="num">{{$p.T "adm.voters_n"}}</th></tr>
   {{range .Rows}}<tr><td>{{$p.T (print "kind." .Then)}}</td><td>{{if .Now}}{{$p.T (print "kind." .Now)}}{{else}}<span class="muted">{{$p.T "adm.unchecked"}}</span>{{end}}</td><td class="num">{{.N}}</td></tr>{{end}}
 </table></div>{{else}}<p class="muted">{{$p.T "adm.no_votes"}}</p>{{end}}
 {{end}}

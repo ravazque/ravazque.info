@@ -189,8 +189,13 @@ func (s *Server) adminRelease(w http.ResponseWriter, r *http.Request, wh who) {
 		cat = pathID(r)
 		to = "/admin/categories/" + r.PathValue("id")
 	}
-	if err := s.DB.Release(cat, sec, r.PostFormValue("released") == "1", r.PostFormValue("show_pct") == "1", s.now()); err != nil {
+	held, err := s.DB.Release(cat, sec, r.PostFormValue("released") == "1", r.PostFormValue("show_pct") == "1", s.now())
+	if err != nil {
 		s.oops(w, r, wh, err)
+		return
+	}
+	if held > 0 {
+		back(w, r, to, "not_closed")
 		return
 	}
 	back(w, r, to, "saved")

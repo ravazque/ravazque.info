@@ -12,7 +12,7 @@ import (
 func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	s.render(w, r, s.whoIs(r), "landing", http.StatusOK, map[string]any{
-		"Open": s.siteOpen(), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
+		"Open": s.siteOpen(), "Opened": !s.siteOpen().IsZero() && !s.now().Before(s.siteOpen()), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
 	})
 }
 
@@ -145,7 +145,8 @@ type resultView struct {
 }
 
 func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView, error) {
-	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Released })
+	now := s.now()
+	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Released && c.Phase(now) == rules.Closed })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -162,7 +163,7 @@ func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView
 	return secs, res, nil
 }
 
-// results: released categories only, to signed-in people; ranking alone unless the admin released percentages too.
+// results: released categories that have closed (moving a released one's dates to reopen it hides it again), to signed-in people; ranking alone unless the admin released percentages too.
 func (s *Server) results(w http.ResponseWriter, r *http.Request) {
 	wh := s.whoIs(r)
 	if wh.user == nil {
@@ -183,7 +184,13 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	s.render(w, r, wh, "me", http.StatusOK, map[string]any{"Sections": secs})
+	voted := false
+	for _, sec := range secs {
+		for _, c := range sec.Cats {
+			voted = voted || c.Mine != ""
+		}
+	}
+	s.render(w, r, wh, "me", http.StatusOK, map[string]any{"Sections": secs, "Voted": voted})
 }
 
 func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, wh who) {

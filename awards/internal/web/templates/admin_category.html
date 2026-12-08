@@ -4,18 +4,19 @@
 <p><a href="/admin">← {{.T "adm.title"}}</a></p>
 <h1>{{$c.TitleEN}} / {{$c.TitleES}}</h1>
 {{with .D.Msg}}<p class="note{{if eq . "saved"}} ok{{else}} bad{{end}}" role="status">{{$.T (print "adm.msg." .)}}</p>{{end}}
-<p><span class="tag {{$c.Phase}}">{{.T (print "phase." $c.Phase)}}</span> {{.Date $c.From}} – {{.Date $c.To}} · {{.T "adm.pool" .D.PoolSize}}{{if $c.Released}} · {{.T "adm.released"}}{{if $c.ShowPct}} (%){{end}}{{end}}</p>
+<p class="meta"><span class="tag {{$c.Phase}}">{{.T (print "phase." $c.Phase)}}</span> <span class="nw">{{.Date $c.From}}</span> – <span class="nw">{{.Date $c.To}}</span> · {{.T "adm.pool" .D.PoolSize}}{{if $c.Released}} · {{if eq $c.Phase "closed"}}{{.T "adm.released"}}{{else}}{{.T "adm.released_waiting"}}{{end}}{{if $c.ShowPct}} (%){{end}}{{end}}</p>
 
 <section class="admin-sec">
 <h2>{{.T "adm.live"}}</h2>
 {{if .D.Rows}}<div class="scroll"><table>
-  <tr><th class="num">#</th><th>Login</th><th>{{.T "me.name"}}</th><th class="num">{{.T "adm.votes"}}</th><th class="num">%</th></tr>
-  {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{$t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{pct $t.Votes $.D.Total}}</td></tr>{{end}}
+  <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col" class="num">{{.T "adm.votes"}}</th><th scope="col" class="num">%</th></tr>
+  {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{$t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{$.Pct $t.Votes $.D.Total}}</td></tr>{{end}}
 </table></div><p class="muted">{{.T "res.total" .D.Total}}</p>{{else}}<p class="muted">{{.T "adm.no_votes"}}</p>{{end}}
 <div class="actions">
-  <form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="released" value="1"><button class="btn small">{{.T "adm.release_rank"}}</button></form>
+  {{if eq $c.Phase "closed"}}<form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="released" value="1"><button class="btn small">{{.T "adm.release_rank"}}</button></form>
   <form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="released" value="1"><input type="hidden" name="show_pct" value="1"><button class="btn small">{{.T "adm.release_pct"}}</button></form>
-  <form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn small ghost">{{.T "adm.hide"}}</button></form>
+  {{else}}<p class="muted">{{.T "adm.release_after"}}</p>{{end}}
+  {{if $c.Released}}<form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn small ghost">{{.T "adm.hide"}}</button></form>{{end}}
 </div>
 <h3>{{.T "adm.voters"}}</h3>
 {{template "states" (states $ .D.States)}}
@@ -24,11 +25,11 @@
 <section class="admin-sec">
 <h2>{{.T "adm.nominees"}}</h2>
 <p class="muted">{{if eq $c.Mode "list"}}{{.T "adm.mode_list"}}{{else}}{{.T "adm.mode_open"}}{{end}}</p>
-<ul class="chips">{{range .D.Nominees}}<li><form method="post" action="/admin/categories/{{$c.ID}}/nominees"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="login" value="{{.Login}}"><input type="hidden" name="remove" value="1">{{.Login}} <button class="linkbtn" aria-label="{{$.T "adm.remove"}} {{.Login}}">×</button></form></li>{{else}}<li class="muted">{{.T "adm.none"}}</li>{{end}}</ul>
+<ul class="chips">{{range .D.Nominees}}<li><form method="post" action="/admin/categories/{{$c.ID}}/nominees"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="login" value="{{.Login}}"><input type="hidden" name="remove" value="1">{{.Login}} <button class="linkbtn" aria-label="{{$.T "adm.remove"}} {{.Login}}"><svg class="x" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></form></li>{{else}}<li class="muted">{{.T "adm.none"}}</li>{{end}}</ul>
 <form class="inline" method="post" action="/admin/categories/{{$c.ID}}/nominees"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="login" aria-label="{{.T "adm.login"}}" placeholder="login" required pattern="[a-z0-9\-]{1,32}"><button class="btn small">{{.T "adm.add"}}</button></form>
 <p class="muted">{{.T "adm.add_help"}}</p>
 <h3>{{.T "adm.cat_vetoes"}}</h3>
-<ul class="chips">{{range .D.Vetoes}}<li><form method="post" action="/admin/categories/{{$c.ID}}/vetoes"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="login" value="{{.}}"><input type="hidden" name="remove" value="1">{{.}} <button class="linkbtn" aria-label="{{$.T "adm.lift"}} {{.}}">×</button></form></li>{{else}}<li class="muted">{{.T "adm.none"}}</li>{{end}}</ul>
+<ul class="chips">{{range .D.Vetoes}}<li><form method="post" action="/admin/categories/{{$c.ID}}/vetoes"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="login" value="{{.}}"><input type="hidden" name="remove" value="1">{{.}} <button class="linkbtn" aria-label="{{$.T "adm.lift"}} {{.}}"><svg class="x" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></form></li>{{else}}<li class="muted">{{.T "adm.none"}}</li>{{end}}</ul>
 <form class="inline" method="post" action="/admin/categories/{{$c.ID}}/vetoes"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="login" aria-label="{{.T "adm.login"}}" placeholder="login" required pattern="[a-z0-9\-]{1,32}"><button class="btn small ghost">{{.T "adm.veto"}}</button></form>
 </section>
 

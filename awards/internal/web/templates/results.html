@@ -4,12 +4,12 @@
 {{range .D.Sections}}
 <h2>{{$.Pick .TitleEN .TitleES}}</h2>
 {{range .Cats}}{{$r := index $.D.Results .ID}}
-<h3>{{$.Pick .TitleEN .TitleES}}</h3>
-{{if $r.Rows}}
+<h3 id="c{{.ID}}">{{$.Pick .TitleEN .TitleES}}</h3>
+{{if $r.Rows}}{{$solo := or (eq (len $r.Rows) 1) (ne (index $r.Rows 1).Rank 1)}}
 <ol class="ranking">
   {{range $i, $t := $r.Rows}}
-  <li{{if eq $t.Rank 1}} class="top"{{end}}><span class="n">{{$t.Rank}}</span><span class="who"><b>{{$t.Login}}</b><span>{{$t.Name}}</span></span>
-  {{if $r.ShowPct}}<span class="p">{{pct $t.Votes $r.Total}} %</span><progress max="{{$r.Total}}" value="{{$t.Votes}}">{{pct $t.Votes $r.Total}} %</progress>{{else}}<span></span>{{end}}</li>
+  <li{{if eq $t.Rank 1}} class="{{if $solo}}top{{else}}first{{end}}"{{end}}><span class="n">{{$t.Rank}}</span><span class="who"><b>{{$t.Login}}</b><span>{{$t.Name}}</span></span>
+  {{if $r.ShowPct}}<span class="p">{{$.Pct $t.Votes $r.Total}} %</span><progress max="{{$r.Total}}" value="{{$t.Votes}}">{{$.Pct $t.Votes $r.Total}} %</progress>{{else}}<span></span>{{end}}</li>
   {{end}}
 </ol>
 {{if $r.ShowPct}}<p class="muted">{{$.T "res.total" $r.Total}}</p>{{end}}

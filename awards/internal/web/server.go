@@ -99,6 +99,7 @@ func (s *Server) routes() {
 	static, _ := fs.Sub(files, "static")
 	m.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(http.FileServerFS(static))))
 	m.HandleFunc("GET /{$}", s.landing)
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, r, s.whoIs(r), http.StatusNotFound, "err.notfound") })
 	m.HandleFunc("GET /privacy", s.privacy)
 	m.HandleFunc("GET /refused", s.refused)
 	m.HandleFunc("GET /lang/{l}", s.setLang)

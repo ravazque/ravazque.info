@@ -262,18 +262,36 @@ func (s *Store) Sections() ([]Section, error) {
 }
 
 // Release shows (or hides) a category's results, with or without percentages; section > 0 does all its categories.
-func (s *Store) Release(category, section int64, released, showPct bool, now time.Time) error {
-	q, id := `UPDATE categories SET released = ?, show_pct = ? WHERE id = ?`, category
+// Release shows or hides a category's results, or every one of a section's. It shows closed categories only (results
+// never go out while people can still vote, nor before they could) and returns how many it held back.
+func (s *Store) Release(category, section int64, released, showPct bool, now time.Time) (int, error) {
+	col, id := "id", category
 	if section > 0 {
-		q, id = `UPDATE categories SET released = ?, show_pct = ? WHERE section_id = ?`, section
+		col, id = "section_id", section
 	}
-	if _, err := s.db.Exec(q, released, showPct, id); err != nil {
-		return err
-	}
+	closed := "1"
 	if released {
-		return s.SetSetting("last_release", strconv.FormatInt(now.Unix(), 10))
+		closed = "vote_from > 0 AND vote_to > 0 AND vote_from <= ?3 AND vote_to <= ?3"
 	}
-	return nil
+	r, err := s.db.Exec(`UPDATE categories SET released = ?1, show_pct = ?2 WHERE `+col+` = ?4 AND (`+closed+`)`,
+		released, showPct, now.Unix(), id)
+	if err != nil {
+		return 0, err
+	}
+	done, err := r.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	var all int64
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM categories WHERE `+col+` = ?`, id).Scan(&all); err != nil {
+		return 0, err
+	}
+	if released && done > 0 {
+		if err := s.SetSetting("last_release", strconv.FormatInt(now.Unix(), 10)); err != nil {
+			return 0, err
+		}
+	}
+	return int(all - done), nil
 }
 
 // ---- nominees and vetoes

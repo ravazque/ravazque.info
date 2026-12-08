@@ -101,7 +101,8 @@ func (s *Server) seedDev() error {
 			}
 		}
 	}
-	return s.DB.Release(closed.ID, 0, true, true, now)
+	_, err = s.DB.Release(closed.ID, 0, true, true, now)
+	return err
 }
 
 // devVote votes in a category whose window has closed, at a time inside it.

@@ -107,6 +107,23 @@ func (p page) Date(t time.Time) string {
 	return t.In(core.Madrid).Format("02/01/2006 15:04")
 }
 
+// Pct is n's share of total with one decimal, written with the language's decimal mark.
+func (p page) Pct(n, total int) string {
+	if total == 0 {
+		return "0"
+	}
+	v := fmt.Sprintf("%.1f", float64(n)*100/float64(total))
+	if p.L == "es" {
+		v = strings.Replace(v, ".", ",", 1)
+	}
+	return v
+}
+
+// Under tells whether the page is at path or below it, for the band's aria-current.
+func (p page) Under(path string) bool {
+	return p.Path == path || strings.HasPrefix(p.Path, path+"/")
+}
+
 // Input is a time as a datetime-local value, in Madrid's time.
 func (p page) Input(t time.Time) string {
 	if t.IsZero() {
@@ -117,12 +134,6 @@ func (p page) Input(t time.Time) string {
 
 func (s *Server) loadPages() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
-		"pct": func(n, total int) string {
-			if total == 0 {
-				return "0"
-			}
-			return fmt.Sprintf("%.1f", float64(n)*100/float64(total))
-		},
 		// catForm and states hand a partial both the page and its own data
 		"catForm": func(p page, c any, secs any) map[string]any {
 			var sec int64

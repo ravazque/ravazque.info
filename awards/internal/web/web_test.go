@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -67,9 +68,10 @@ func person(id int, login string, staff bool, campus int) map[string]any {
 }
 
 type env struct {
-	srv *Server
-	ts  *httptest.Server
-	db  *store.Store
+	srv   *Server
+	ts    *httptest.Server
+	db    *store.Store
+	clock *atomic.Int64 // the server's now, in Unix nanoseconds: tests move it between requests
 }
 
 func setup(t *testing.T) *env { return setupWith(t, false) }
@@ -105,11 +107,15 @@ func setupWith(t *testing.T, dev bool) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	now := t0
-	srv.now = func() time.Time { return now }
+	clock := new(atomic.Int64)
+	clock.Store(t0.UnixNano())
+	if dev {
+		clock.Store(time.Now().UnixNano()) // New seeded the dev data on the real clock
+	}
+	srv.now = func() time.Time { return time.Unix(0, clock.Load()).UTC() }
 	ts := httptest.NewTLSServer(srv)
 	t.Cleanup(ts.Close)
-	return &env{srv, ts, db}
+	return &env{srv, ts, db, clock}
 }
 
 // client signs in as login through the real login and callback handlers; it returns the client and the last response URL.
@@ -251,17 +257,33 @@ func TestVoteFlow(t *testing.T) {
 	if code, _ := get(t, ana, e.ts.URL+"/admin"); code != 404 {
 		t.Fatal("admin for a student", code)
 	}
-	e.db.Release(cat.ID, 0, true, false, t0)
-	if _, body := get(t, ana, e.ts.URL+"/results"); !strings.Contains(body, "bob Name") || strings.Contains(body, "%") && strings.Contains(body, "<progress") {
-		t.Fatal("released ranking without percentages")
-	}
-	// the admin's check: ana voted, and the fake 42 says she is in the black hole now
+	// the admin cannot release while voting is open; once it closes, the ranking goes out
 	boss, _ := e.signIn(t, "boss")
 	code, body = get(t, boss, e.ts.URL+"/admin")
 	if code != 200 {
 		t.Fatal("admin page", code)
 	}
 	bc := csrfField.FindStringSubmatch(body)[1]
+	if r := post(boss, "/admin/categories/1/release", url.Values{"csrf": {bc}, "released": {"1"}}); r.Request.URL.RawQuery != "msg=not_closed" {
+		t.Fatal("release while open", r.Request.URL)
+	}
+	if got, _ := e.db.Category(cat.ID); got.Released {
+		t.Fatal("released while open")
+	}
+	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
+	if r := post(boss, "/admin/categories/1/release", url.Values{"csrf": {bc}, "released": {"1"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("release once closed", r.Request.URL)
+	}
+	if _, body := get(t, ana, e.ts.URL+"/results"); !strings.Contains(body, "bob Name") || strings.Contains(body, "%") && strings.Contains(body, "<progress") {
+		t.Fatal("released ranking without percentages")
+	}
+	// reopened by moving its dates: the released results hide again until it closes
+	cat.To = t0.Add(3 * time.Hour)
+	e.db.SaveCategory(cat)
+	if _, body := get(t, ana, e.ts.URL+"/results"); strings.Contains(body, "bob Name") {
+		t.Fatal("results shown while voting reopened")
+	}
+	// the admin's check: ana voted, and the fake 42 says she is in the black hole now
 	if r := post(boss, "/admin/check", url.Values{"csrf": {bc}}); r.Request.URL.RawQuery != "msg=checked" {
 		t.Fatal("check", r.Request.URL)
 	}
@@ -306,5 +328,23 @@ func TestTemplateKeys(t *testing.T) {
 		if _, ok := texts["en"]["adm.msg."+k]; !ok {
 			t.Errorf("missing text adm.msg.%s", k)
 		}
+	}
+}
+
+func TestPageHelpers(t *testing.T) {
+	en, es := page{L: "en", Path: "/vote/3"}, page{L: "es"}
+	if en.Pct(1, 3) != "33.3" || es.Pct(1, 3) != "33,3" || es.Pct(0, 0) != "0" {
+		t.Fatal(en.Pct(1, 3), es.Pct(1, 3), es.Pct(0, 0))
+	}
+	if !en.Under("/vote") || en.Under("/vo") || (page{Path: "/voters"}).Under("/vote") || !(page{Path: "/admin"}).Under("/admin") {
+		t.Fatal("Under")
+	}
+}
+
+func TestNotFoundPage(t *testing.T) {
+	e := setup(t)
+	code, body := get(t, e.client(), e.ts.URL+"/nope")
+	if code != 404 || !strings.Contains(body, "Not found") || !strings.Contains(body, "/static/site.css") {
+		t.Fatal("unknown paths get the site's own 404 page", code)
 	}
 }

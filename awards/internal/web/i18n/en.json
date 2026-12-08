@@ -186,5 +186,12 @@
  "dev.title": "Dev mode",
  "dev.body": "Enter without 42 as a synthetic profile (only on localhost): the admin, a student or staff.",
  "landing.policy_link": "privacy policy",
- "adm.msg.not_signed_in": "That login has not signed in here yet: only people who signed in (and accepted the policy) can be nominees."
+ "adm.msg.not_signed_in": "That login has not signed in here yet: only people who signed in (and accepted the policy) can be nominees.",
+ "me.no_votes": "You have not voted yet.",
+ "adm.msg.not_closed": "Only closed categories can be released: the ones still open or not started stay hidden until voting ends.",
+ "adm.release_after": "Results can be released once voting closes.",
+ "landing.opened": "Open since",
+ "adm.released_waiting": "Released once it closes",
+ "cat.see_results": "See the results",
+ "cat.pending": "Results are not out yet."
 }

@@ -186,5 +186,12 @@
  "dev.title": "Modo dev",
  "dev.body": "Entra sin 42 con un perfil sintético (solo en localhost): el admin, un estudiante o staff.",
  "landing.policy_link": "política de privacidad",
- "adm.msg.not_signed_in": "Ese login aún no ha entrado aquí: solo pueden ser candidatos quienes han entrado (y aceptado la política)."
+ "adm.msg.not_signed_in": "Ese login aún no ha entrado aquí: solo pueden ser candidatos quienes han entrado (y aceptado la política).",
+ "me.no_votes": "Aún no has votado.",
+ "adm.msg.not_closed": "Solo se publican las categorías cerradas: las que siguen abiertas o no han empezado quedan ocultas hasta que acabe la votación.",
+ "adm.release_after": "Los resultados se pueden publicar cuando se cierre la votación.",
+ "landing.opened": "Abierto desde",
+ "adm.released_waiting": "Se publica al cerrar",
+ "cat.see_results": "Ver los resultados",
+ "cat.pending": "Los resultados aún no se han publicado."
 }
