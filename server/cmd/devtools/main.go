@@ -542,7 +542,7 @@ func client42() (*api42.Client, error) {
 	}
 	keys := make([]api42.App, len(apps))
 	for i, a := range apps {
-		keys[i] = api42.App{UID: a.UID, Secret: a.Secret}
+		keys[i] = api42.App{UID: a.UID, Secret: a.Secret, Next: a.Next}
 	}
 	return api42.New(keys, "", app.NewLimiter(len(apps), time.Now, nil), nil), nil
 }

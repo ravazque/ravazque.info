@@ -81,7 +81,7 @@ func New(s app.Settings, static fs.FS, o Options) *Server {
 	srv.Lim.OnRequest = srv.Stats.Request
 	keys := make([]api42.App, len(apps))
 	for i, a := range apps {
-		keys[i] = api42.App{UID: a.UID, Secret: a.Secret}
+		keys[i] = api42.App{UID: a.UID, Secret: a.Secret, Next: a.Next}
 	}
 	srv.API = api42.New(keys, s.BaseURL+"/auth/callback", srv.Lim, nil)
 	if o.APIBase != "" {

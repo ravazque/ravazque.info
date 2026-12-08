@@ -13,6 +13,7 @@ type Settings struct {
 	FTUID, FTSecret             string // the one 42 app that signs users in, in production and in dev
 	FTUID2, FTSecret2           string // more 42 apps, optional: app-token requests are spread over all of them
 	FTUID3, FTSecret3           string
+	FTNext, FTNext2, FTNext3    string // FT_SECRET_NEXT…: each app's rotated secret, tried when 42 refuses the current one
 	SessionSecret               string
 	CooldownS, CacheS, SessionS int
 	InsecureCookies             bool // tests only
@@ -33,15 +34,15 @@ type Settings struct {
 	Addr                        string
 }
 
-type App struct{ UID, Secret string }
+type App struct{ UID, Secret, Next string }
 
 // OAuth is the app that signs users in; it comes first in Apps.
-func (s Settings) OAuth() App { return App{s.FTUID, s.FTSecret} }
+func (s Settings) OAuth() App { return App{s.FTUID, s.FTSecret, s.FTNext} }
 
 // Apps are the 42 apps that answer app-token requests.
 func (s Settings) Apps() []App {
-	out := []App{{s.FTUID, s.FTSecret}}
-	for _, a := range []App{{s.FTUID2, s.FTSecret2}, {s.FTUID3, s.FTSecret3}} {
+	out := []App{s.OAuth()}
+	for _, a := range []App{{s.FTUID2, s.FTSecret2, s.FTNext2}, {s.FTUID3, s.FTSecret3, s.FTNext3}} {
 		if a.UID != "" && a.Secret != "" {
 			out = append(out, a)
 		}
@@ -84,6 +85,7 @@ func SettingsFromEnv() Settings {
 		FTUID:   os.Getenv("FT_UID"), FTSecret: os.Getenv("FT_SECRET"),
 		FTUID2: os.Getenv("FT_UID_2"), FTSecret2: os.Getenv("FT_SECRET_2"),
 		FTUID3: os.Getenv("FT_UID_3"), FTSecret3: os.Getenv("FT_SECRET_3"),
+		FTNext: os.Getenv("FT_SECRET_NEXT"), FTNext2: os.Getenv("FT_SECRET_2_NEXT"), FTNext3: os.Getenv("FT_SECRET_3_NEXT"),
 		SessionSecret: os.Getenv("SESSION_SECRET"),
 		CooldownS:     3600, CacheS: 3600, SessionS: 604_800,
 		ContactEmail: os.Getenv("CONTACT_EMAIL"), IssuesURL: os.Getenv("ISSUES_URL"), ControllerName: os.Getenv("CONTROLLER_NAME"),

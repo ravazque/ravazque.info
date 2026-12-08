@@ -62,7 +62,10 @@ func run() error {
 		Name: env("AWARDS_NAME"), BaseURL: strings.TrimRight(env("AWARDS_BASE_URL"), "/"), ClientID: env("AWARDS_FT_UID", "FT_UID"),
 		ControllerName: env("CONTROLLER_NAME"), ContactEmail: env("CONTACT_EMAIL"), Admins: map[string]bool{}, RetentionDays: 90,
 	}
-	secret := env("AWARDS_FT_SECRET", "FT_SECRET")
+	secret, next := env("AWARDS_FT_SECRET"), env("AWARDS_FT_SECRET_NEXT")
+	if env("AWARDS_FT_UID") == "" { // ravazque.info's app: its secrets too
+		secret, next = env("FT_SECRET"), env("FT_SECRET_NEXT")
+	}
 	for _, a := range strings.Split(env("AWARDS_ADMINS", "OWNER_LOGIN"), ",") {
 		if a = strings.TrimSpace(a); a != "" {
 			c.Admins[a] = true
@@ -101,7 +104,7 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	api := api42.New([]api42.App{{UID: c.ClientID, Secret: secret}}, c.BaseURL+"/auth/callback", &limiter{}, nil)
+	api := api42.New([]api42.App{{UID: c.ClientID, Secret: secret, Next: next}}, c.BaseURL+"/auth/callback", &limiter{}, nil)
 	srv, err := web.New(c, db, api)
 	if err != nil {
 		return err
