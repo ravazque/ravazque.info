@@ -1,0 +1,19 @@
+{{define "title"}}{{.T "nav.vote"}} · {{.Name}}{{end}}
+{{define "content"}}
+<h1>{{.T "vote.title"}}</h1>
+{{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
+{{range .D.Sections}}
+<h2>{{$.Pick .TitleEN .TitleES}}</h2>
+<ul class="cats">
+  {{range .Cats}}
+  <li><a class="row" href="/vote/{{.ID}}">
+    <span class="t">{{$.Pick .TitleEN .TitleES}}</span>
+    <span class="s">{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</span>
+    <span class="m">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else if eq .Phase "soon"}}{{with .From}}{{$.T "vote.from"}} {{$.Date .}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq .Phase "open"}}{{$.T "vote.until"}} {{$.Date .To}}{{else}}{{$.T "vote.closed_on"}} {{$.Date .To}}{{end}}</span>
+  </a></li>
+  {{end}}
+</ul>
+{{else}}
+<p class="lead">{{.T "vote.none"}}</p>
+{{end}}
+{{end}}

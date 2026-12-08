@@ -1,0 +1,267 @@
+// Package web serves the awards: 42 OAuth sign-in, voting, results, the privacy page and the admin panel, as
+// server-rendered pages (html/template, no SPA).
+package web
+
+import (
+	"bytes"
+	"context"
+	"crypto/subtle"
+	"embed"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
+	"ravazque.info/server/api42"
+
+	"ravazque.info/awards/internal/store"
+)
+
+// PolicyVersion: raise it when the privacy policy changes; sessions of users who accepted an older one end at start.
+const (
+	PolicyVersion = 1
+	PolicyUpdated = "2026-12-08"
+)
+
+const (
+	sessionCookie = "__Host-session"
+	langCookie    = "__Host-lang"
+	sessionTTL    = 7 * 24 * time.Hour
+	csp           = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+)
+
+//go:embed templates static i18n
+var files embed.FS
+
+type Config struct {
+	Name           string // the site's name (AWARDS_NAME)
+	BaseURL        string // https://awards.ravazque.info, no trailing slash
+	ClientID       string // the 42 app that signs users in
+	Admins         map[string]bool
+	ControllerName string
+	ContactEmail   string
+	RetentionDays  int
+}
+
+type Server struct {
+	C     Config
+	DB    *store.Store
+	API   *api42.Client
+	now   func() time.Time
+	mux   *http.ServeMux
+	pages map[string]*template.Template
+	texts map[string]map[string]string
+
+	rlMu sync.Mutex
+	rl   map[string][]time.Time // sign-in callbacks per address, in memory only
+}
+
+func New(c Config, db *store.Store, api *api42.Client) (*Server, error) {
+	s := &Server{C: c, DB: db, API: api, now: time.Now, rl: map[string][]time.Time{}}
+	var err error
+	if s.texts, err = loadTexts(); err != nil {
+		return nil, err
+	}
+	if s.pages, err = s.loadPages(); err != nil {
+		return nil, err
+	}
+	s.routes()
+	return s, nil
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", csp)
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "same-origin")
+	h.Set("Cross-Origin-Opener-Policy", "same-origin")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()")
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) routes() {
+	m := http.NewServeMux()
+	static, _ := fs.Sub(files, "static")
+	m.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(http.FileServerFS(static))))
+	m.HandleFunc("GET /{$}", s.landing)
+	m.HandleFunc("GET /privacy", s.privacy)
+	m.HandleFunc("GET /refused", s.refused)
+	m.HandleFunc("GET /lang/{l}", s.setLang)
+	m.HandleFunc("GET /auth/login", s.login)
+	m.HandleFunc("GET /auth/callback", s.callback)
+	m.HandleFunc("POST /auth/logout", s.user(s.logout))
+	m.HandleFunc("GET /vote", s.user(s.voteIndex))
+	m.HandleFunc("GET /vote/{id}", s.user(s.category))
+	m.HandleFunc("POST /vote/{id}", s.user(s.castVote))
+	m.HandleFunc("GET /results", s.results)
+	m.HandleFunc("GET /me", s.user(s.me))
+	m.HandleFunc("POST /me/delete", s.user(s.deleteMe))
+
+	m.HandleFunc("GET /admin", s.admin(s.adminHome))
+	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
+	m.HandleFunc("POST /admin/settings", s.admin(s.adminSettings))
+	m.HandleFunc("POST /admin/check", s.admin(s.adminCheck))
+	m.HandleFunc("POST /admin/vetoes", s.admin(s.adminVeto))
+	m.HandleFunc("POST /admin/sections", s.admin(s.adminSaveSection))
+	m.HandleFunc("POST /admin/sections/{id}", s.admin(s.adminSaveSection))
+	m.HandleFunc("POST /admin/sections/{id}/delete", s.admin(s.adminDeleteSection))
+	m.HandleFunc("POST /admin/sections/{id}/release", s.admin(s.adminRelease))
+	m.HandleFunc("POST /admin/categories", s.admin(s.adminSaveCategory))
+	m.HandleFunc("GET /admin/categories/{id}", s.admin(s.adminCategory))
+	m.HandleFunc("POST /admin/categories/{id}", s.admin(s.adminSaveCategory))
+	m.HandleFunc("POST /admin/categories/{id}/delete", s.admin(s.adminDeleteCategory))
+	m.HandleFunc("POST /admin/categories/{id}/release", s.admin(s.adminRelease))
+	m.HandleFunc("POST /admin/categories/{id}/nominees", s.admin(s.adminNominee))
+	m.HandleFunc("POST /admin/categories/{id}/vetoes", s.admin(s.adminVeto))
+	s.mux = m
+}
+
+func cacheFor(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		h.ServeHTTP(w, r)
+	})
+}
+
+// ---- who is asking
+
+type who struct {
+	token string
+	sess  *store.Session
+	user  *store.User
+}
+
+func (s *Server) whoIs(r *http.Request) who {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return who{}
+	}
+	se, err := s.DB.Session(c.Value, sessionTTL, s.now())
+	if err != nil || se == nil {
+		return who{}
+	}
+	u, err := s.DB.User(se.Login)
+	if err != nil {
+		return who{}
+	}
+	return who{c.Value, se, u}
+}
+
+type handler func(http.ResponseWriter, *http.Request, who)
+
+// user requires a session; POSTs also need the session's CSRF token and a same-site request.
+func (s *Server) user(h handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		wh := s.whoIs(r)
+		if wh.user == nil {
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+			return
+		}
+		if r.Method == http.MethodPost {
+			if r.Header.Get("Sec-Fetch-Site") == "cross-site" ||
+				subtle.ConstantTimeCompare([]byte(r.PostFormValue("csrf")), []byte(wh.sess.CSRF)) != 1 {
+				http.Error(w, "Invalid form token. Reload the page and try again.", http.StatusForbidden)
+				return
+			}
+		}
+		h(w, r, wh)
+	}
+}
+
+func (s *Server) admin(h handler) http.HandlerFunc {
+	return s.user(func(w http.ResponseWriter, r *http.Request, wh who) {
+		if !s.C.Admins[wh.user.Login] {
+			http.NotFound(w, r)
+			return
+		}
+		h(w, r, wh)
+	})
+}
+
+func (s *Server) setCookie(w http.ResponseWriter, name, value string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: maxAge, Secure: true, HttpOnly: true,
+		SameSite: http.SameSiteLaxMode})
+}
+
+// clientIP: the first X-Forwarded-For entry (Cloudflare's address of the visitor), else the peer.
+func clientIP(r *http.Request) string {
+	if f := r.Header.Get("X-Forwarded-For"); f != "" {
+		return strings.TrimSpace(strings.Split(f, ",")[0])
+	}
+	if i := strings.LastIndexByte(r.RemoteAddr, ':'); i > 0 {
+		return r.RemoteAddr[:i]
+	}
+	return r.RemoteAddr
+}
+
+// allow: at most n events per window per key (sign-in callbacks spend the shared API budget).
+func (s *Server) allow(key string, n int, window time.Duration) bool {
+	s.rlMu.Lock()
+	defer s.rlMu.Unlock()
+	now := s.now()
+	kept := s.rl[key][:0]
+	for _, t := range s.rl[key] {
+		if now.Sub(t) < window {
+			kept = append(kept, t)
+		}
+	}
+	if len(kept) >= n {
+		s.rl[key] = kept
+		return false
+	}
+	s.rl[key] = append(kept, now)
+	if len(s.rl) > 10000 { // shortcut: a flood of addresses resets the table rather than growing it
+		s.rl = map[string][]time.Time{key: s.rl[key]}
+	}
+	return true
+}
+
+// ---- rendering
+
+func (s *Server) render(w http.ResponseWriter, r *http.Request, wh who, name string, status int, data any) {
+	p := s.page(r, wh, data)
+	var buf bytes.Buffer
+	if err := s.pages[name].ExecuteTemplate(&buf, "layout", p); err != nil {
+		slog.Error("render", "page", name, "err", err)
+		http.Error(w, "Internal error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	w.Write(buf.Bytes())
+}
+
+func (s *Server) fail(w http.ResponseWriter, r *http.Request, wh who, status int, key string) {
+	s.render(w, r, wh, "message", status, map[string]any{"Key": key})
+}
+
+func (s *Server) oops(w http.ResponseWriter, r *http.Request, wh who, err error) {
+	slog.Error("request", "path", r.URL.Path, "err", err)
+	s.fail(w, r, wh, http.StatusInternalServerError, "err.internal")
+}
+
+// Run deletes expired sessions and purges past the retention, once an hour, until ctx ends.
+func (s *Server) Run(ctx context.Context) {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		if err := s.DB.DropSessions(PolicyVersion, s.now()); err != nil {
+			slog.Error("sessions", "err", err)
+		}
+		if ran, err := s.DB.Purge(s.C.RetentionDays, s.now()); err != nil {
+			slog.Error("purge", "err", err)
+		} else if ran {
+			slog.Info("purge: voters anonymised, users deleted")
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}

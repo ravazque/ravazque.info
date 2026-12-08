@@ -1,0 +1,21 @@
+{{define "title"}}{{.T "nav.results"}} · {{.Name}}{{end}}
+{{define "content"}}
+<h1>{{.T "res.title"}}</h1>
+{{range .D.Sections}}
+<h2>{{$.Pick .TitleEN .TitleES}}</h2>
+{{range .Cats}}{{$r := index $.D.Results .ID}}
+<h3>{{$.Pick .TitleEN .TitleES}}</h3>
+{{if $r.Rows}}
+<ol class="ranking">
+  {{range $i, $t := $r.Rows}}
+  <li{{if eq $t.Rank 1}} class="top"{{end}}><span class="n">{{$t.Rank}}</span><span class="who"><b>{{$t.Login}}</b><span>{{$t.Name}}</span></span>
+  {{if $r.ShowPct}}<span class="p">{{pct $t.Votes $r.Total}} %</span><progress max="{{$r.Total}}" value="{{$t.Votes}}">{{pct $t.Votes $r.Total}} %</progress>{{else}}<span></span>{{end}}</li>
+  {{end}}
+</ol>
+{{if $r.ShowPct}}<p class="muted">{{$.T "res.total" $r.Total}}</p>{{end}}
+{{else}}<p class="muted">{{$.T "res.no_votes"}}</p>{{end}}
+{{end}}
+{{else}}
+<p class="lead">{{.T "res.none"}}</p>
+{{end}}
+{{end}}

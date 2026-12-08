@@ -1,0 +1,8 @@
+# make awards-dev: a separate project on http://localhost:8090 (the 42 app needs the redirect URI
+# http://localhost:8090/auth/callback). Browsers keep Secure cookies on localhost, so the __Host- cookies work over http.
+name: awards-dev
+services:
+  awards:
+    environment:
+      AWARDS_BASE_URL: http://localhost:8090
+    ports: ["127.0.0.1:8090:8000"]

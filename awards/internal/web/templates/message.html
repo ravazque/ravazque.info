@@ -1,0 +1,5 @@
+{{define "content"}}
+<h1>{{.T (print .D.Key ".title")}}</h1>
+<p class="lead">{{.T (print .D.Key ".body")}}</p>
+<p><a class="btn ghost" href="/">{{.T "msg.home"}}</a></p>
+{{end}}

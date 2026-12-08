@@ -1,0 +1,296 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"io/fs"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"ravazque.info/server/api42"
+
+	"ravazque.info/awards/internal/store"
+)
+
+var t0 = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+
+// fake42 answers the token exchange, /v2/me (the user named by the code) and the voters' cursus_users.
+func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/oauth/token":
+			r.ParseForm()
+			json.NewEncoder(w).Encode(map[string]any{"access_token": "tok-" + r.PostForm.Get("code"), "expires_in": 7200})
+		case "/v2/me":
+			u := me[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer tok-")]
+			if u == nil {
+				w.WriteHeader(401)
+				return
+			}
+			json.NewEncoder(w).Encode(u)
+		case "/v2/cursus/21/cursus_users":
+			// every voter asked for is now blackholed
+			var out []any
+			for _, id := range strings.Split(r.URL.Query().Get("filter[user_id]"), ",") {
+				for _, u := range me {
+					if fmtID(u["id"]) == id {
+						out = append(out, map[string]any{"cursus_id": 21, "begin_at": "2024-10-01T08:00:00.000Z", "end_at": "2026-12-01T00:00:00.000Z",
+							"grade": "Learner", "user": map[string]any{"id": u["id"], "login": u["login"], "staff?": false, "alumni?": false, "active?": true}})
+					}
+				}
+			}
+			json.NewEncoder(w).Encode(out)
+		default:
+			t.Errorf("unexpected 42 request %s", r.URL)
+			w.WriteHeader(404)
+		}
+	}))
+}
+
+func fmtID(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
+func person(id int, login string, staff bool, campus int) map[string]any {
+	return map[string]any{"id": id, "login": login, "displayname": login + " Name", "staff?": staff, "alumni?": false, "active?": true,
+		"email":        "x@example.invalid",
+		"campus_users": []any{map[string]any{"campus_id": campus, "is_primary": true}},
+		"cursus_users": []any{map[string]any{"cursus_id": 21, "grade": "Learner", "begin_at": "2024-10-01T08:00:00.000Z", "end_at": nil}}}
+}
+
+type env struct {
+	srv *Server
+	ts  *httptest.Server
+	db  *store.Store
+}
+
+func setup(t *testing.T) *env {
+	t.Helper()
+	db, err := store.Open(filepath.Join(t.TempDir(), "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	api42srv := fake42(t, map[string]map[string]any{
+		"ana": person(900001, "ana", false, 22), "bob": person(900002, "bob", false, 22), "sam": person(900003, "sam", true, 22),
+		"far": person(900004, "far", false, 1), "boss": person(900005, "boss", false, 22),
+	})
+	t.Cleanup(api42srv.Close)
+	api := api42.New([]api42.App{{UID: "u", Secret: "s"}}, "https://awards.test/auth/callback", testLimiter{}, nil)
+	api.Base = api42srv.URL
+	srv, err := New(Config{Name: "Los X", BaseURL: "https://awards.test", ClientID: "u", Admins: map[string]bool{"boss": true},
+		ControllerName: "C", ContactEmail: "c@example.invalid", RetentionDays: 30}, db, api)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := t0
+	srv.now = func() time.Time { return now }
+	ts := httptest.NewTLSServer(srv)
+	t.Cleanup(ts.Close)
+	return &env{srv, ts, db}
+}
+
+// client signs in as login through the real login and callback handlers; it returns the client and the last response URL.
+func (e *env) signIn(t *testing.T, login string) (*http.Client, string) {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	c := new(http.Client)
+	*c = *e.ts.Client() // ts.Client() is one shared client: each person needs their own jar
+	c.Jar = jar
+	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
+		if !strings.HasPrefix(r.URL.String(), e.ts.URL) {
+			return http.ErrUseLastResponse // the 42 authorize page: stop there
+		}
+		return nil
+	}
+	r, err := c.Get(e.ts.URL + "/auth/login?accept=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	loc, _ := url.Parse(r.Header.Get("Location"))
+	state := loc.Query().Get("state")
+	if state == "" || loc.Query().Get("redirect_uri") != "https://awards.test/auth/callback" {
+		t.Fatalf("authorize redirect %s", loc)
+	}
+	r, err = c.Get(e.ts.URL + "/auth/callback?code=" + login + "&state=" + state)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	return c, r.Request.URL.Path + "?" + r.Request.URL.RawQuery
+}
+
+type testLimiter struct{}
+
+func (testLimiter) Acquire(ctx context.Context, app int) (int, error) { return max(app, 0), nil }
+func (testLimiter) Record(http.Header, int)                           {}
+func (testLimiter) BudgetOK() bool                                    { return true }
+
+func TestSignIn(t *testing.T) {
+	e := setup(t)
+	if _, at := e.signIn(t, "ana"); !strings.HasPrefix(at, "/?error=soon") {
+		t.Fatalf("site not open yet: %s", at)
+	}
+	if _, err := e.db.User("ana"); err == nil {
+		t.Fatal("nothing is stored before the site opens")
+	}
+	if _, at := e.signIn(t, "boss"); at != "/vote?" {
+		t.Fatalf("admins sign in before opening: %s", at)
+	}
+	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
+	if _, at := e.signIn(t, "far"); at != "/refused?reason=campus" {
+		t.Fatalf("other campus: %s", at)
+	}
+	if _, at := e.signIn(t, "ana"); at != "/vote?" {
+		t.Fatalf("student: %s", at)
+	}
+	u, err := e.db.User("ana")
+	if err != nil || u.Kind != "student" || u.ConsentVersion != PolicyVersion {
+		t.Fatalf("user row %+v %v", u, err)
+	}
+	// no consent box, no sign-in
+	c := new(http.Client)
+	*c = *e.ts.Client()
+	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	r, _ := c.Get(e.ts.URL + "/auth/login")
+	if r.Header.Get("Location") != "/?error=consent" {
+		t.Fatal("login without accept", r.Header.Get("Location"))
+	}
+	// a forged state
+	r, _ = c.Get(e.ts.URL + "/auth/callback?code=ana&state=x")
+	if r.StatusCode != 400 {
+		t.Fatal("forged state", r.StatusCode)
+	}
+}
+
+var csrfField = regexp.MustCompile(`name="csrf" value="([^"]+)"`)
+
+func get(t *testing.T, c *http.Client, u string) (int, string) {
+	t.Helper()
+	r, err := c.Get(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Body.Close()
+	var b strings.Builder
+	buf := make([]byte, 4096)
+	for {
+		n, err := r.Body.Read(buf)
+		b.Write(buf[:n])
+		if err != nil {
+			break
+		}
+	}
+	return r.StatusCode, b.String()
+}
+
+func TestVoteFlow(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
+	sec := &store.Section{TitleEN: "Main", TitleES: "Principal"}
+	e.db.SaveSection(sec)
+	cat := &store.Category{SectionID: sec.ID, TitleEN: "Best peer", TitleES: "Mejor compañero", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	e.db.SaveCategory(cat)
+	e.signIn(t, "bob") // bob joins the pool
+	ana, _ := e.signIn(t, "ana")
+	sam, _ := e.signIn(t, "sam")
+
+	code, body := get(t, ana, e.ts.URL+"/vote/1")
+	if code != 200 || !strings.Contains(body, `value="bob"`) || strings.Contains(body, `value="ana"`) || strings.Contains(body, `value="sam"`) {
+		t.Fatalf("picker: bob only (not herself, not staff): %d", code)
+	}
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	post := func(c *http.Client, path string, v url.Values) *http.Response {
+		r, err := c.PostForm(e.ts.URL+path, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		return r
+	}
+	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}}); r.StatusCode != 403 {
+		t.Fatal("no CSRF token", r.StatusCode)
+	}
+	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.RawQuery != "ok=1" {
+		t.Fatal("vote", r.Request.URL)
+	}
+	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.RawQuery != "err=locked" {
+		t.Fatal("second vote", r.Request.URL)
+	}
+	_, body = get(t, sam, e.ts.URL+"/vote/1")
+	samCSRF := csrfField.FindStringSubmatch(body)[1]
+	if r := post(sam, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {samCSRF}}); r.StatusCode != 403 {
+		t.Fatal("staff cannot vote", r.StatusCode)
+	}
+	// results hidden until released; admin pages hidden from non-admins
+	if _, body := get(t, ana, e.ts.URL+"/results"); strings.Contains(body, "bob Name") {
+		t.Fatal("results before release")
+	}
+	if code, _ := get(t, ana, e.ts.URL+"/admin"); code != 404 {
+		t.Fatal("admin for a student", code)
+	}
+	e.db.Release(cat.ID, 0, true, false, t0)
+	if _, body := get(t, ana, e.ts.URL+"/results"); !strings.Contains(body, "bob Name") || strings.Contains(body, "%") && strings.Contains(body, "<progress") {
+		t.Fatal("released ranking without percentages")
+	}
+	// the admin's check: ana voted, and the fake 42 says she is in the black hole now
+	boss, _ := e.signIn(t, "boss")
+	code, body = get(t, boss, e.ts.URL+"/admin")
+	if code != 200 {
+		t.Fatal("admin page", code)
+	}
+	bc := csrfField.FindStringSubmatch(body)[1]
+	if r := post(boss, "/admin/check", url.Values{"csrf": {bc}}); r.Request.URL.RawQuery != "msg=checked" {
+		t.Fatal("check", r.Request.URL)
+	}
+	rows, _ := e.db.VoterStates(0)
+	if len(rows) != 1 || rows[0].Then != "student" || rows[0].Now != "blackholed" {
+		t.Fatalf("states %+v", rows)
+	}
+	// every admin page renders
+	for _, p := range []string{"/admin", "/admin/categories/1", "/admin/export.csv", "/me", "/vote", "/results", "/privacy", "/"} {
+		if code, _ := get(t, boss, e.ts.URL+p); code != 200 {
+			t.Errorf("%s: %d", p, code)
+		}
+	}
+}
+
+// Every text key a template names exists (the loader already checks en and es hold the same keys).
+func TestTemplateKeys(t *testing.T) {
+	texts, err := loadTexts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := regexp.MustCompile(`\.T "([a-z0-9_.]+)"`)
+	names, _ := fs.Glob(files, "templates/*.html")
+	for _, n := range names {
+		b, _ := files.ReadFile(n)
+		for _, m := range key.FindAllStringSubmatch(string(b), -1) {
+			if _, ok := texts["en"][m[1]]; !ok {
+				t.Errorf("%s: missing text %q", n, m[1])
+			}
+		}
+	}
+	// keys built at run time
+	for _, k := range []string{"phase.soon", "phase.open", "phase.closed", "kind.student", "kind.transcender", "kind.alumni",
+		"kind.blackholed", "kind.frozen", "kind.staff", "kind.unknown", "kind.", "landing.err.consent", "landing.err.signin",
+		"landing.err.soon", "refused.campus.title", "refused.piscine.body", "refused.other.title", "err.internal.body",
+		"err.notfound.title", "vote.staff.title", "cat.err.closed", "cat.err.self", "cat.err.locked", "cat.err.nominee"} {
+		if _, ok := texts["en"][k]; !ok {
+			t.Errorf("missing text %q", k)
+		}
+	}
+	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_found", "not_eligible", "check_failed"} {
+		if _, ok := texts["en"]["adm.msg."+k]; !ok {
+			t.Errorf("missing text adm.msg.%s", k)
+		}
+	}
+}
