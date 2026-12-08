@@ -103,7 +103,7 @@
  "pol.what.4": "Tu sesión, como huella de un token aleatorio (la cookie guarda el token).",
  "pol.what.no": "Tu token de acceso de 42 se usa una vez para saber quién eres y nunca se guarda. 42 envía tu email, foto y otros datos del perfil en esa respuesta: se descartan al momento, nunca se guardan. No se lee tu puesto ni ubicación en el campus.",
  "pol.cand.t": "Entrar te hace candidato",
- "pol.cand.b": "Aceptar esta política y entrar pone tu login y nombre en las listas de candidatos, donde cualquiera que haya entrado puede verlos y votarte. El admin puede dejar fuera a cualquiera de una categoría, limitar una categoría a candidatos que elija y añadir estudiantes de 42 Madrid como candidatos por login (solo se muestran su login y nombre públicos). El staff nunca es candidato.",
+ "pol.cand.b": "Aceptar esta política y entrar pone tu login y nombre en las listas de candidatos, donde cualquiera que haya entrado puede verlos y votarte. El admin puede dejar fuera a cualquiera de una categoría o limitar una categoría a candidatos que elija entre quienes han entrado. Nadie es candidato sin haber entrado. El staff nunca es candidato.",
  "pol.votes.t": "Los votos no son secretos para el admin",
  "pol.votes.b": "Tu voto se guarda con tu login para que cada persona vote una vez y se pueda comprobar el fraude. Solo el admin puede ver quién votó a quién; nadie más. Los resultados publicados muestran candidatos, su posición y, si el admin lo decide, porcentajes; nunca votantes.",
  "pol.check.t": "Comprobación de votantes",
@@ -124,8 +124,7 @@
  "adm.msg.no_title": "Ponle título al menos en un idioma.",
  "adm.msg.bad_section": "Elige una sección existente.",
  "adm.msg.bad_login": "Ese login no es válido.",
- "adm.msg.not_found": "No hay ningún usuario de 42 con ese login.",
- "adm.msg.not_eligible": "Esa persona no puede ser candidata (no es de 42 Madrid, está en la Piscina o es staff).",
+ "adm.msg.not_eligible": "El staff no puede ser candidato.",
  "adm.msg.check_failed": "La API de 42 no respondió a la comprobación. Inténtalo más tarde.",
  "adm.site": "Sitio",
  "adm.open_at": "Abre para todos (hora de Madrid)",
@@ -180,11 +179,12 @@
  "adm.nominees": "Candidatos",
  "adm.remove": "Quitar",
  "adm.add": "Añadir",
- "adm.add_help": "Un login que aún no ha entrado se busca en la API de 42 (una petición): solo estudiantes de 42 Madrid, Outer Core, alumni, congelados o black hole.",
+ "adm.add_help": "Solo se puede añadir a quien ya ha entrado aquí (aceptó la política). Al staff nunca.",
  "adm.cat_vetoes": "Fuera de esta categoría",
  "adm.edit_category": "Editar categoría",
  "adm.delete_category_confirm": "Borrar esta categoría y sus votos.",
  "dev.title": "Modo dev",
  "dev.body": "Entra sin 42 con un perfil sintético (solo en localhost): el admin, un estudiante o staff.",
- "landing.policy_link": "política de privacidad"
+ "landing.policy_link": "política de privacidad",
+ "adm.msg.not_signed_in": "Ese login aún no ha entrado aquí: solo pueden ser candidatos quienes han entrado (y aceptado la política)."
 }

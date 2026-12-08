@@ -34,3 +34,29 @@ func TestDevLogin(t *testing.T) {
 		t.Fatal("a released category with percentages is seeded", code)
 	}
 }
+
+// Only people who signed in (and so accepted the policy) can be added as nominees; no API lookup.
+func TestAddNomineeSignedInOnly(t *testing.T) {
+	e := setupDev(t)
+	admin := e.client()
+	_, body := get(t, admin, e.ts.URL+"/dev/login?as=dev-admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	add := func(login string) string {
+		r, err := admin.PostForm(e.ts.URL+"/admin/categories/3/nominees", map[string][]string{"csrf": {csrf}, "login": {login}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		return r.Request.URL.RawQuery
+	}
+	if q := add("nobody"); q != "msg=not_signed_in" {
+		t.Fatal("a login that never signed in", q)
+	}
+	get(t, e.client(), e.ts.URL+"/dev/login?as=dev-staff")
+	if q := add("dev-staff"); q != "msg=not_eligible" {
+		t.Fatal("staff are never nominees", q)
+	}
+	if q := add("peer01"); q != "msg=saved" {
+		t.Fatal("a peer who signed in", q)
+	}
+}

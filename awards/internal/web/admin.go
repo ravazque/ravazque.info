@@ -13,7 +13,6 @@ import (
 
 	"ravazque.info/server/core"
 
-	"ravazque.info/awards/internal/rules"
 	"ravazque.info/awards/internal/store"
 )
 
@@ -197,7 +196,7 @@ func (s *Server) adminRelease(w http.ResponseWriter, r *http.Request, wh who) {
 	back(w, r, to, "saved")
 }
 
-// adminNominee adds (looked up on the API: a 42 Madrid voter, one request) or removes a nominee.
+// adminNominee adds or removes a nominee; only someone who signed in (and so accepted the policy) can be added.
 func (s *Server) adminNominee(w http.ResponseWriter, r *http.Request, wh who) {
 	cat, to := pathID(r), "/admin/categories/"+r.PathValue("id")
 	login := strings.ToLower(strings.TrimSpace(r.PostFormValue("login")))
@@ -213,23 +212,16 @@ func (s *Server) adminNominee(w http.ResponseWriter, r *http.Request, wh who) {
 		back(w, r, to, "saved")
 		return
 	}
-	name := login
-	if u, err := s.DB.User(login); err == nil && u.Kind != "staff" {
-		name = u.Name // signed in already: no request
-	} else {
-		v, err := s.API.Get(r.Context(), "/v2/users/"+login, nil)
-		raw, _ := v.(core.Raw)
-		if err != nil || raw == nil {
-			back(w, r, to, "not_found")
-			return
-		}
-		if role, _, _ := rules.Who(raw, s.now()); role != rules.Voter {
-			back(w, r, to, "not_eligible")
-			return
-		}
-		name = core.Str(raw, "displayname")
+	u, err := s.DB.User(login)
+	if err != nil {
+		back(w, r, to, "not_signed_in")
+		return
 	}
-	if err := s.DB.AddNominee(cat, store.Person{Login: login, Name: name}); err != nil {
+	if u.Kind == "staff" {
+		back(w, r, to, "not_eligible")
+		return
+	}
+	if err := s.DB.AddNominee(cat, store.Person{Login: login, Name: u.Name}); err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}

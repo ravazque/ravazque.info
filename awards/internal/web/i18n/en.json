@@ -103,7 +103,7 @@
  "pol.what.4": "Your session, as a fingerprint of a random token (the cookie holds the token).",
  "pol.what.no": "Your 42 access token is used once to read who you are and is never stored. 42 sends your email, photo and other profile details with that answer: they are dropped at once, never kept. No campus seat or location is read.",
  "pol.cand.t": "Signing in makes you a nominee",
- "pol.cand.b": "Accepting this policy and signing in puts your login and name on the nominee lists, where everyone signed in can see them and vote for you. The admin can leave anyone out of a category, keep a category to nominees they choose, and add 42 Madrid students as nominees by login (only their public login and name are shown). Staff are never nominees.",
+ "pol.cand.b": "Accepting this policy and signing in puts your login and name on the nominee lists, where everyone signed in can see them and vote for you. The admin can leave anyone out of a category or keep a category to nominees they choose among those who signed in. Nobody becomes a nominee without signing in. Staff are never nominees.",
  "pol.votes.t": "Votes are not secret from the admin",
  "pol.votes.b": "Your vote is stored with your login so each person votes once and fraud can be checked. Only the admin can see who voted for whom; nobody else ever does. Published results show nominees, their ranking and, if the admin chooses, percentages; never voters.",
  "pol.check.t": "Checking voters after voting",
@@ -124,8 +124,7 @@
  "adm.msg.no_title": "Give it a title in at least one language.",
  "adm.msg.bad_section": "Pick an existing section.",
  "adm.msg.bad_login": "That is not a valid login.",
- "adm.msg.not_found": "No 42 user with that login.",
- "adm.msg.not_eligible": "That person cannot be a nominee (not 42 Madrid, Piscine or staff).",
+ "adm.msg.not_eligible": "Staff cannot be nominees.",
  "adm.msg.check_failed": "The 42 API did not answer the check. Try again later.",
  "adm.site": "Site",
  "adm.open_at": "Opens to everyone (Madrid time)",
@@ -180,11 +179,12 @@
  "adm.nominees": "Nominees",
  "adm.remove": "Remove",
  "adm.add": "Add",
- "adm.add_help": "A login not signed in yet is looked up on the 42 API (one request): only 42 Madrid students, Outer Core, alumni, frozen or black hole.",
+ "adm.add_help": "Only people who have signed in here can be added (they accepted the policy). Staff never.",
  "adm.cat_vetoes": "Left out of this category",
  "adm.edit_category": "Edit category",
  "adm.delete_category_confirm": "Delete this category and its votes.",
  "dev.title": "Dev mode",
  "dev.body": "Enter without 42 as a synthetic profile (only on localhost): the admin, a student or staff.",
- "landing.policy_link": "privacy policy"
+ "landing.policy_link": "privacy policy",
+ "adm.msg.not_signed_in": "That login has not signed in here yet: only people who signed in (and accepted the policy) can be nominees."
 }

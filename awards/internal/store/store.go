@@ -368,7 +368,9 @@ func candidates(q querier, c Category, except string) ([]Person, error) {
 	return out, rows.Err()
 }
 
-func (s *Store) Candidates(c Category, except string) ([]Person, error) { return candidates(s.db, c, except) }
+func (s *Store) Candidates(c Category, except string) ([]Person, error) {
+	return candidates(s.db, c, except)
+}
 
 // ---- votes
 
