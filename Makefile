@@ -8,7 +8,7 @@ OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
 .DEFAULT_GOAL := help
-.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot eval-report report site-sync holygraph certs clean fclean re update
+.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update
 
 help: ## Show this help
 	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
@@ -105,11 +105,10 @@ down: dev-down production-down ## Stop dev and production
 ps: ## Show the services of both
 	@$(COMPOSE) --profile tunnel ps; $(COMPOSE_DEV) ps
 
-test: ## Run every test: Go (server), the browser app (web), the evaluation report and tools/update.sh
+test: ## Run every test: Go (server), the browser app (web) and tools/update.sh
 	@bash tools/update.sh selftest
 	@cd server && go vet ./... && go test ./...
 	@cd web && npm ci --no-audit --no-fund --silent && npx vue-tsc --noEmit && npx vitest run
-	@python3 tools/evaluation-report/test_evaluation_report.py
 
 # the make dev* targets list what is out of date (asked at most once a day, in the background); this applies it
 update: ## Update base images, npm packages and Actions (patch and minor; majors are only listed), then make test
@@ -136,12 +135,6 @@ site-sync: ## Write the site's ui.css and fonts.css from this app's look (SITE_D
 	@cd server && go run ./cmd/uicss > $(abspath $(SITE_DIR))/ui.css
 	@cp web/src/styles/fonts.css $(SITE_DIR)/shared/fonts.css
 	@git -C $(SITE_DIR) status --short -- ui.css shared/fonts.css; echo "accent.js and the controls are kept in step by hand (web/src/legacy ↔ shared/)"
-
-eval-report: .env ## Ask for a 42 login and write its evaluation history as one private HTML page (about 130 requests)
-	@python3 tools/evaluation-report/evaluation_report.py
-
-report: eval-report ## make eval-report, then open the page it wrote in Chrome
-	@nohup $(CHROME) "$$(ls -t $(CURDIR)/tools/evaluation-report/out/*.html | head -1)" >/dev/null 2>&1 &
 
 certs: ## Create the HTTPS certificates for https://localhost in web/certs/
 	@sh web/scripts/certs.sh

@@ -154,7 +154,7 @@ make dev-live        # dev-real plus editing live: opens the browser app from we
 make dev-logs        # follow dev's logs
                      # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
 make dev-down        # stop dev (saved reports stay)
-make test            # Go tests, type check and Vitest, the evaluation report's and tools/update.sh's tests
+make test            # Go tests, type check and Vitest and tools/update.sh's tests
 make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
 make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
 make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
@@ -162,8 +162,6 @@ make production-down # stop production (the consent log stays in its volume)
 make logs            # follow production's logs
 make snapshot        # the site's data/42.json from the saved report: what the publish button would send
 make site-sync       # the site's ui.css and fonts.css from this app's look (the site checked out in ../ravazque.github.io)
-make eval-report     # ask for a 42 login and write its evaluation history as one private HTML page (~130 requests)
-make report          # the same, then open the page in Chrome
 make clean           # dev-down and generated files
 make fclean          # clean, dev's image, volumes and saved reports, and web/node_modules
 make re              # fclean and dev-build
@@ -279,7 +277,7 @@ Setup:
 Every push and pull request runs `.github/workflows/ci.yml`:
 
 - `go`: vet, tests with the race detector and govulncheck;
-- `web`: type check, tests, build and `npm audit` of the browser app, and the evaluation report's tests;
+- `web`: type check, tests, build and `npm audit` of the browser app;
 - `image`: the Docker image builds;
 - `secrets`: gitleaks over the whole history, plus a guard that no private file (`.env`, build output, local folders)
   is tracked.
@@ -299,17 +297,9 @@ The web app itself is not deployed by CI: production runs on one machine (today 
 
 - the Go tests next to their code in `server/`. The analysis is checked against saved golden files, key order
   included;
-- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages;
-- the evaluation report's tests in `tools/evaluation-report/`.
+- the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages.
 
 Fixtures are anonymised or synthetic.
-
-## Tools
-
-- [`tools/evaluation-report`](tools/evaluation-report/README.md): `make eval-report` asks for a 42 login and writes that student's evaluation
-  history as one private HTML page: every attempt with its correctors, times and seats. It runs locally, is not part of the
-  deployed app, and could become a page of it later. It hides the students in `OPTOUT_LOGINS` as the app does, but stays
-  outside the site's privacy policy: see its Privacy section.
 
 ## Customising
 
