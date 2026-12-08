@@ -273,6 +273,18 @@ func (s *Server) checkVoters(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	now := s.now()
+	if s.C.Dev { // synthetic voters: their ids may be real people's, so no request; every fourth is now in the black hole
+		for _, v := range voters {
+			kind := "student"
+			if v.ID%4 == 0 {
+				kind = "blackholed"
+			}
+			if err := s.DB.SaveCheck(v.Login, kind, now); err != nil {
+				return 0, err
+			}
+		}
+		return len(voters), nil
+	}
 	before := s.API.Requests()
 	for i := 0; i < len(voters); i += 100 {
 		chunk := voters[i:min(i+100, len(voters))]

@@ -60,3 +60,30 @@ func TestAddNomineeSignedInOnly(t *testing.T) {
 		t.Fatal("a peer who signed in", q)
 	}
 }
+
+// In dev mode the voters are synthetic (their ids may be real people's): the check asks the 42 API nothing.
+func TestDevCheckAsksNothing(t *testing.T) {
+	e := setupDev(t)
+	admin := e.client()
+	_, body := get(t, admin, e.ts.URL+"/dev/login?as=dev-admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	before := e.srv.API.Requests()
+	r, err := admin.PostForm(e.ts.URL+"/admin/check", map[string][]string{"csrf": {csrf}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if r.Request.URL.RawQuery != "msg=checked" || e.srv.API.Requests() != before {
+		t.Fatal("dev check", r.Request.URL.RawQuery, e.srv.API.Requests()-before)
+	}
+	rows, _ := e.db.VoterStates(0)
+	unchecked := 0
+	for _, x := range rows {
+		if x.Now == "" {
+			unchecked += x.N
+		}
+	}
+	if len(rows) == 0 || unchecked > 0 {
+		t.Fatalf("every synthetic voter gets a state: %+v", rows)
+	}
+}
