@@ -6,6 +6,7 @@
 web/node_modules
 web/certs
 web/preview
+web/dist-offline
 web/Caddyfile.local
 server/internal/web/dist/*
 !server/internal/web/dist/.gitkeep

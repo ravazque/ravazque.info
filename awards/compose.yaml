@@ -13,7 +13,15 @@ services:
     environment:
       AWARDS_DB: /data/awards.db
       AWARDS_BASE_URL: ${AWARDS_BASE_URL:-https://awards.ravazque.info}
-      TUNNEL_TOKEN: ""  # only the tunnel needs it
+      # from the shared .env the awards need only their own settings and, without AWARDS_FT_UID, FT_UID/FT_SECRET(_NEXT)
+      TUNNEL_TOKEN: ""
+      AWARDS_TUNNEL_TOKEN: ""
+      SESSION_SECRET: ""
+      GITHUB_TOKEN: ""
+      FT_SECRET_2: ""
+      FT_SECRET_2_NEXT: ""
+      FT_SECRET_3: ""
+      FT_SECRET_3_NEXT: ""
     volumes: ["awards:/data"]
     restart: unless-stopped
   tunnel:

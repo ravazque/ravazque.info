@@ -348,3 +348,15 @@ func TestNotFoundPage(t *testing.T) {
 		t.Fatal("unknown paths get the site's own 404 page", code)
 	}
 }
+
+func TestHSTS(t *testing.T) {
+	e := setup(t)
+	r, err := e.client().Get(e.ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if r.Header.Get("Strict-Transport-Security") != "max-age=31536000" {
+		t.Fatal("an https site keeps browsers on https", r.Header.Get("Strict-Transport-Security"))
+	}
+}

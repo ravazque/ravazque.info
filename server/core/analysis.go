@@ -1397,7 +1397,7 @@ func (r *report) profile() *OMap {
 			groups = append(groups, g["name"])
 		}
 	}
-	return M("login", u["login"], "name", u["displayname"], "email", u["email"],
+	return M("login", u["login"], "name", u["displayname"],
 		"image", nilIfEmpty(Obj(Obj(u, "image"), "versions"), "medium"), "campus", campus, "location", u["location"],
 		"wallet", u["wallet"], "correction_point", u["correction_point"], "groups", groups, "coalition", coalition)
 }
