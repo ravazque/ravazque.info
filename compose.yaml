@@ -28,6 +28,10 @@ services:
       REPORTS_DIR: /reports  # analysed reports, AES-GCM, 7 days from the last use (privacy policy v6)
       BASE_URL: https://ravazque.info
       TUNNEL_TOKEN: ""  # only the tunnel needs it
+      # the shared .env also holds the awards' secrets: this app never gets them
+      AWARDS_FT_SECRET: ""
+      AWARDS_FT_SECRET_NEXT: ""
+      AWARDS_TUNNEL_TOKEN: ""
     volumes: ["consent:/data", "reports:/reports"]
     restart: unless-stopped
   # make production: the named Cloudflare tunnel that serves ravazque.info; its public hostname (ravazque.info ->

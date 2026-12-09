@@ -102,3 +102,11 @@ func TestCorrectionPointsByMonthAndWeek(t *testing.T) {
 		t.Fatal("quarters are gone")
 	}
 }
+
+// The report never carries the user's email: no page shows it, and the report is kept on disk.
+func TestReportHasNoEmail(t *testing.T) {
+	r := Analyze(emptyRaw(), "student", goldenNow)
+	if r.Obj("profile").Has("email") {
+		t.Fatal("email in the report's profile")
+	}
+}
