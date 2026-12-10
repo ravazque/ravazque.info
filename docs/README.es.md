@@ -16,7 +16,7 @@ publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en 
 
 ## Qué ves
 
-Siete páginas en la barra: Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime y 42 Madrid. Cada elección (periodo, filtros, vistas) queda en la
+Ocho páginas en la barra: Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime, Holy graph y 42 Madrid. Cada elección (periodo, filtros, vistas) queda en la
 dirección, así que cualquier vista se puede guardar o compartir.
 
 - **Perfil**, la página de inicio. El primer inicio de sesión lee todo tu historial (unas 120 peticiones, menos de un
@@ -32,6 +32,9 @@ dirección, así que cualquier vista se puede guardar o compartir.
   aparte, exportación a CSV, exámenes, dominios técnicos (cada skill por su nivel en la escala del radar de skills, o
   las etiquetas RNCP de la intra con un cuadrado por proyecto validado y la XP que suman, con un portafolio para
   previsualizar o descargar) y tus reintentos y proyectos validados a lo largo del tiempo.
+- **Holy graph**: tu holy graph en toda la ventana, desde el botón de Perfil: cada proyecto en su estado (aprobado, en
+  curso, suspenso, abierto o por qué aún no se abre), un panel por proyecto con el flag negativo de cada intento fallido
+  y las cifras de 42 Madrid; zoom y desplazamiento; solo tus propios grafos (la Piscina si la hiciste, tu track).
 - **42 Madrid**: cada proyecto del Cursus de 42 Madrid a partir de un recuento semanal: hito a hito, cada proyecto
   como un donut (aprobado, aprobado con tres Outstandings, suspendido, sin días, congelado o cerrado; un intento
   abierto en el Common Core está en ello, congelado o perdido por el black hole, y en el Outer Core en ello, en ello

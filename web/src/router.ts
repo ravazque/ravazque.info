@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory, createWebHistory } from "vue-router";
 import { offline } from "./offline";
-import { MADRID } from "./views/page";
+import { HOLY, MADRID } from "./views/page";
 
 export const router = createRouter({
   history: offline ? createWebHashHistory() : createWebHistory(), // a file opened from disk has no server behind it
@@ -11,7 +11,7 @@ export const router = createRouter({
     { path: "/refused", component: () => import("./components/Refused.vue") },
     { path: "/app/stats", component: () => import("./components/Stats.vue") },
     // make dev only: the owner's holy graph editor (a production build holds none of it)
-    ...(import.meta.env.DEV && MADRID ? [{ path: "/app/holygraph/edit", component: () => import("./components/HolyEditor.vue") }] : []),
+    ...(import.meta.env.DEV && (MADRID || HOLY) ? [{ path: "/app/holygraph/edit", component: () => import("./components/HolyEditor.vue") }] : []),
     { path: "/app/delete", component: () => import("./components/Confirm.vue"), props: { kind: "delete" } },
     { path: "/app/publish", component: () => import("./components/Confirm.vue"), props: { kind: "publish" } },
     { path: "/app/corrections", redirect: "/app/evaluations" },
@@ -23,7 +23,8 @@ export const router = createRouter({
       { path: "/app/:page(projects|holygraph|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") },
     ] : [
       { path: "/app/madrid/:sub(42cursus)", component: () => import("./components/Dashboard.vue") },
-      { path: "/app/:old(statistics|madrid|holygraph)/:rest(.*)*", redirect: (to: any) => (to.params.old === "madrid" ? "/app/madrid/42cursus" : "/app") },
+      ...(HOLY ? [{ path: "/app/:page(holygraph)", component: () => import("./components/Dashboard.vue") }] : []),
+      { path: `/app/:old(statistics|madrid${HOLY ? "" : "|holygraph"})/:rest(.*)*`, redirect: (to: any) => (to.params.old === "madrid" ? "/app/madrid/42cursus" : "/app") },
       { path: "/app/:page(projects|evaluations|people|campus|coalition)?", component: () => import("./components/Dashboard.vue") },
     ]),
     { path: "/:rest(.*)*", redirect: "/" },

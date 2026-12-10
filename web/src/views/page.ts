@@ -17,9 +17,11 @@ export type View = {
 /** 42 Madrid (the weekly counts, the hucha, You and 42 Madrid) and the holy graph: off on main until they ship (owner,
  * 2026-12-03); their code stays, nothing links, asks for or counts them. */
 export const MADRID = false;
+/** The holy graph page (your graph, its editor and Server stats' import) on its own: on main too (owner, 2026-12-10). */
+export const HOLY = true;
 const ALL = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
 // main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band
-export const PAGES: readonly PageKey[] = MADRID ? ALL : [...ALL.filter((k) => k !== "holygraph" && k !== "madrid"), "cc"];
+export const PAGES: readonly PageKey[] = MADRID ? ALL : [...ALL.filter((k) => k !== "madrid" && (HOLY || k !== "holygraph")), "cc"];
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");

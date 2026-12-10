@@ -6,7 +6,7 @@ import { useRouter } from "vue-router";
 import { api, fmt, loadSession, state } from "../state";
 import { S1, hbars } from "../lib/charts";
 import AppHeader from "./AppHeader.vue";
-import { MADRID } from "../views/page";
+import { HOLY } from "../views/page";
 
 const f = computed(() => fmt.value);
 const router = useRouter();
@@ -34,7 +34,7 @@ onMounted(loadCampus); // main too: its 42 Madrid page's count, moved from make 
 // the holy graph the owner drew in the editor (make dev): imported here in production from the editor's download
 const holyCustom = ref(false), holyNote = ref("");
 async function loadHoly() { holyCustom.value = !!(await api("/api/holygraph").catch(() => null)); }
-if (MADRID) onMounted(loadHoly);
+if (HOLY) onMounted(loadHoly);
 async function importHoly(ev: Event) {
   const file = (ev.target as HTMLInputElement).files?.[0];
   if (!file) return;
@@ -111,7 +111,7 @@ const intra = (login: string) => `https://profile.intra.42.fr/users/${encodeURIC
       </div>
       <p v-if="imported" class="note" role="status">{{ imported }}</p>
       <p class="note">{{ f.t("stats.campus_how") }}</p></section>
-    <section v-if="MADRID" class="stats-sec"><h2>{{ f.t("stats.holy_title") }}</h2>
+    <section v-if="HOLY" class="stats-sec"><h2>{{ f.t("stats.holy_title") }}</h2>
       <p class="note">{{ f.t(holyCustom ? "stats.holy_custom" : "stats.holy_builtin") }}</p>
       <div class="row-links">
         <label class="btn secondary">{{ f.t("stats.holy_import") }}<input type="file" accept="application/json,.json" class="visually-hidden" @change="importHoly"></label>

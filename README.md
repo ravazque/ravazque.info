@@ -15,7 +15,7 @@ The owner's public CV page (https://ravazque.github.io) and a page with a small 
 
 ## What you see
 
-Seven pages in the band: Profile, Projects, Evaluations, Coalition, People, Logtime and 42 Madrid. Every choice (period, filters, views) lives in the
+Eight pages in the band: Profile, Projects, Evaluations, Coalition, People, Logtime, Holy graph and 42 Madrid. Every choice (period, filters, views) lives in the
 address, so any view can be bookmarked or shared.
 
 - **Profile**, the home page. The first sign-in reads your whole history (about 120 requests, under a minute); then
@@ -30,6 +30,9 @@ address, so any view can be bookmarked or shared.
   export, exams, technical domains (each skill by its level on the skills radar's scale, or the intra's RNCP tags with a
   square per validated project and the XP they add up to, with a portfolio to preview or download) and your retries and
   validated projects over time.
+- **Holy graph**: your holy graph over the whole window, from Profile's button: each project in its state (passed, in
+  progress, failed, open or why it is not open yet), a panel per project with each failed attempt's negative flag and
+  42 Madrid's figures for it; zoom and pan; only your own graphs (the Piscine if you did it, your track).
 - **42 Madrid**: every Cursus project of 42 Madrid from a weekly count: milestone by milestone, each project as a
   donut (passed, passed with three Outstandings, failed, out of days, frozen or closed; an open attempt on the Common
   Core is on it, frozen or lost to the black hole, on the Outer Core on it, on it by an Alumni who can still do it,

@@ -5,7 +5,7 @@
 import { computed, ref } from "vue";
 import { api, fmt, state } from "../state";
 import { HOLD } from "../devsim";
-import { MADRID } from "../views/page";
+import { HOLY } from "../views/page";
 import { replayDrawIn } from "../lib/behave";
 import { MAINT_SIM } from "../maintenance";
 import { POOLS, PROFILES, getMode, setMode, type DevMode } from "../devmode";
@@ -80,7 +80,7 @@ async function goLive() {
         <a class="btn secondary" href="/app/delete?preview=1">{{ t("Show the delete page", "Ver confirmación de borrar") }}</a>
         <template v-if="owner">
           <button class="btn secondary" type="button" :disabled="busy || mode.quiet" :title="mode.quiet ? t('Zero 42 requests is on', 'Cero peticiones a 42 está activo') : undefined" @click="goLive">{{ t("Test: back after an hour", "Probar: tras una hora") }}</button>
-          <a v-if="MADRID" class="btn secondary" href="/app/holygraph/edit">{{ t("Edit the holy graph", "Editar el holy graph") }}</a>
+          <a v-if="HOLY" class="btn secondary" href="/app/holygraph/edit">{{ t("Edit the holy graph", "Editar el holy graph") }}</a>
         </template>
       </template>
     </div>
