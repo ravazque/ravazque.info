@@ -50,14 +50,15 @@ type Server struct {
 	publishMu  sync.Mutex
 	devLogins  map[string]devLogin
 	devOrder   []string
-	devFiles   map[int]string            // the saved reports of make dev, by user id: never extracted from 42
-	devLive    sync.Map                  // ...unless the owner turned theirs live (POST /dev/live): user id → true, until a restart
-	madridOn   atomic.Bool               // a read of Madrid's levels is under way
-	onCampusOn atomic.Bool               // a count of who is on campus is under way
-	campus     atomic.Pointer[[]byte]    // the campus statistics' last count (campus.go)
-	campusOn   atomic.Bool               // a count is under way
-	holy       atomic.Pointer[[]byte]    // the owner's holy graph from the editor (holygraph.go); nil: the one built in
-	maint      atomic.Pointer[time.Time] // while Monday's count runs: when it should end (the site is closed but to the owner)
+	devFiles   map[int]string               // the saved reports of make dev, by user id: never extracted from 42
+	devLive    sync.Map                     // ...unless the owner turned theirs live (POST /dev/live): user id → true, until a restart
+	madridOn   atomic.Bool                  // a read of Madrid's levels is under way
+	onCampusOn atomic.Bool                  // a count of who is on campus is under way
+	campus     atomic.Pointer[[]byte]       // the campus statistics' last count (campus.go)
+	campusOn   atomic.Bool                  // a count is under way
+	holy       atomic.Pointer[[]byte]       // the owner's holy graph from the editor (holygraph.go); nil: the one built in
+	awards     atomic.Pointer[awardsNotice] // the awards' last good announcement (FollowAwards)
+	maint      atomic.Pointer[time.Time]    // while Monday's count runs: when it should end (the site is closed but to the owner)
 	stop       chan struct{}
 }
 

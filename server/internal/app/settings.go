@@ -15,6 +15,7 @@ type Settings struct {
 	FTUID3, FTSecret3           string
 	FTNext, FTNext2, FTNext3    string // FT_SECRET_NEXT…: each app's rotated secret, tried when 42 refuses the current one
 	SessionSecret               string
+	AwardsURL                   string // AWARDS_URL: the awards' site, whose /announce.json feeds the notice; empty = no notice
 	CooldownS, CacheS, SessionS int
 	InsecureCookies             bool // tests only
 	ContactEmail, IssuesURL     string
@@ -87,8 +88,8 @@ func SettingsFromEnv() Settings {
 		FTUID2: os.Getenv("FT_UID_2"), FTSecret2: os.Getenv("FT_SECRET_2"),
 		FTUID3: os.Getenv("FT_UID_3"), FTSecret3: os.Getenv("FT_SECRET_3"),
 		FTNext: os.Getenv("FT_SECRET_NEXT"), FTNext2: os.Getenv("FT_SECRET_2_NEXT"), FTNext3: os.Getenv("FT_SECRET_3_NEXT"),
-		SessionSecret: os.Getenv("SESSION_SECRET"),
-		CooldownS:     3600, CacheS: 3600, SessionS: 604_800,
+		SessionSecret: os.Getenv("SESSION_SECRET"), AwardsURL: strings.TrimRight(os.Getenv("AWARDS_URL"), "/"),
+		CooldownS: 3600, CacheS: 3600, SessionS: 604_800,
 		ContactEmail: os.Getenv("CONTACT_EMAIL"), IssuesURL: os.Getenv("ISSUES_URL"), ControllerName: os.Getenv("CONTROLLER_NAME"),
 		OptoutLogins: optout, ConsentLog: os.Getenv("CONSENT_LOG"), VisitorsLog: os.Getenv("VISITORS_LOG"), ReportsDir: os.Getenv("REPORTS_DIR"), CampusStats: os.Getenv("CAMPUS_STATS"), CampusWait: os.Getenv("CAMPUS_WAIT") != "", HolyGraph: os.Getenv("HOLYGRAPH_FILE"), VisitorsSeed: strings.FieldsFunc(os.Getenv("VISITORS_SEED"), func(r rune) bool { return r == ',' || r == ' ' || r == '\n' }), DevProfiles: os.Getenv("DEV_PROFILES"),
 		OwnerLogin: os.Getenv("OWNER_LOGIN"), GithubToken: os.Getenv("GITHUB_TOKEN"), GithubRepo: os.Getenv("GITHUB_REPO"),

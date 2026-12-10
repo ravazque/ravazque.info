@@ -1026,3 +1026,16 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span { justify-content: center; }
 :where(body:not(.site)) [data-panel^="trend"] .ch-x.edge span:last-child { justify-content: flex-end; }
 :where(body:not(.site)) .more-rows { margin: 12px 0 0; } /* Profile's widgets: the link to every row (evaluations.ts capped) */
+
+/* the awards' notice: one ruled line under the band (and above the landing's title), the accent only on its mark */
+.awards-notice { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--rule); background: var(--ground); color: var(--ink);
+  padding: 8px max(var(--c-page-padding-x), calc((100% - var(--c-page-max-width)) / 2 + var(--c-page-padding-x))); }
+.landing-text .awards-notice { padding: 8px 0; margin-bottom: 16px; border-top: 2px solid var(--rule-strong); }
+.awards-notice a { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: inherit; text-decoration: none; }
+.awards-notice a:hover b, .awards-notice a:focus-visible b { text-decoration: underline; }
+.awards-notice b { font-weight: 800; }
+.awards-notice b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--accent); vertical-align: middle; }
+.awards-notice span { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.awards-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
+.awards-x:hover { color: var(--ink); }
+.awards-x svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }

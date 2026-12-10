@@ -1464,5 +1464,13 @@
  "holy.under5_sums": "A Piscine's figure under 5 people is left out of its row and of the total, so they can add up to less than At a glance.",
  "holy.adm_pending": "admissions pending",
  "campus.c_mark_piscine": "Median mark of who passed",
- "widgets.show_all": "Show all ({n})"
+ "widgets.show_all": "Show all ({n})",
+ "awards.label": "Awards",
+ "awards.opens_in": "opens in {t}",
+ "awards.closes_in": "voting closes in {t}",
+ "awards.open": "voting is open",
+ "awards.tbd": "date to be announced",
+ "awards.dh": "{d}d {h}h",
+ "awards.hm": "{h}h {m}m",
+ "awards.hide": "Hide this notice"
 }

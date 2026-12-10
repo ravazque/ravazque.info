@@ -10,6 +10,7 @@ export type SessionInfo = {
   dev: boolean; dev_logins: { label: string; href: string }[] | null;
   maintenance?: { until: string } | null; // Monday's campus count: the site is closed to all but the owner until then
   coalitions?: { slug: string; name: string; color: string }[]; // 42 Madrid's four, for the colour picker
+  awards?: { name_en: string; name_es: string; announce_en: string; announce_es: string; open_at: string; close_at: string; url: string } | null; // the awards' notice
   requests?: number; // make dev: 42 requests since the dev server started (the dev strip)
 };
 export type Status = {
