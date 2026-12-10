@@ -1,0 +1,614 @@
+// Package store keeps the awards in one SQLite file: users (login, name, kind, consent), sessions, sections and
+// categories, nominees, vetoes and votes (with the voter's login, as the privacy policy says).
+package store
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	_ "embed"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	_ "modernc.org/sqlite"
+
+	"ravazque.info/awards/internal/rules"
+)
+
+//go:embed schema.sql
+var schema string
+
+var (
+	ErrNotOpen      = errors.New("voting is not open in this category")
+	ErrSelf         = errors.New("you cannot vote for yourself")
+	ErrLocked       = errors.New("your vote is already cast")
+	ErrNotCandidate = errors.New("not a nominee in this category")
+	ErrNotFound     = errors.New("not found")
+)
+
+type Store struct{ db *sql.DB }
+
+func Open(path string) (*Store, error) {
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // one writer: SQLite's own rule, and plenty for a campus
+	if _, err := db.Exec(schema); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &Store{db}, nil
+}
+
+func (s *Store) Close() error { return s.db.Close() }
+
+func unix(t time.Time) int64 {
+	if t.IsZero() {
+		return 0
+	}
+	return t.Unix()
+}
+
+func fromUnix(n int64) time.Time {
+	if n == 0 {
+		return time.Time{}
+	}
+	return time.Unix(n, 0).UTC()
+}
+
+// Token is 32 random bytes, base64url.
+func Token() string {
+	b := make([]byte, 32)
+	rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+func hash(token string) string {
+	h := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(h[:])
+}
+
+// ---- users and sessions
+
+type User struct {
+	ID             int64
+	Login, Name    string
+	Kind           string
+	ConsentVersion int
+	ConsentAt      time.Time
+	FirstSeen      time.Time
+}
+
+// SaveUser records a sign-in: name, kind and consent are refreshed, first_seen kept.
+func (s *Store) SaveUser(u User) error {
+	_, err := s.db.Exec(`INSERT INTO users (id42, login, display_name, kind, consent_version, consent_at, first_seen)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id42) DO UPDATE SET login = excluded.login, display_name = excluded.display_name, kind = excluded.kind,
+		consent_version = excluded.consent_version, consent_at = excluded.consent_at`,
+		u.ID, u.Login, u.Name, u.Kind, u.ConsentVersion, unix(u.ConsentAt), unix(u.FirstSeen))
+	return err
+}
+
+func (s *Store) User(login string) (*User, error) {
+	var u User
+	var at, first int64
+	err := s.db.QueryRow(`SELECT id42, login, display_name, kind, consent_version, consent_at, first_seen FROM users WHERE login = ?`, login).
+		Scan(&u.ID, &u.Login, &u.Name, &u.Kind, &u.ConsentVersion, &at, &first)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	u.ConsentAt, u.FirstSeen = fromUnix(at), fromUnix(first)
+	return &u, err
+}
+
+type Session struct{ Login, CSRF string }
+
+// CreateSession returns the cookie's token; only its hash is stored.
+func (s *Store) CreateSession(login string, ttl time.Duration, now time.Time) (string, error) {
+	token := Token()
+	_, err := s.db.Exec(`INSERT INTO sessions (hash, login, csrf, expires) VALUES (?, ?, ?, ?)`,
+		hash(token), login, Token(), now.Add(ttl).Unix())
+	return token, err
+}
+
+// Session is nil when the token is unknown or expired; a live one slides to now+ttl.
+func (s *Store) Session(token string, ttl time.Duration, now time.Time) (*Session, error) {
+	if token == "" {
+		return nil, nil
+	}
+	var se Session
+	err := s.db.QueryRow(`UPDATE sessions SET expires = ? WHERE hash = ? AND expires > ? RETURNING login, csrf`,
+		now.Add(ttl).Unix(), hash(token), now.Unix()).Scan(&se.Login, &se.CSRF)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return &se, err
+}
+
+func (s *Store) DeleteSession(token string) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE hash = ?`, hash(token))
+	return err
+}
+
+// DropSessions ends expired sessions and those of users who accepted an older policy (they sign in again).
+func (s *Store) DropSessions(policy int, now time.Time) error {
+	_, err := s.db.Exec(`DELETE FROM sessions WHERE expires <= ? OR login NOT IN (SELECT login FROM users WHERE consent_version >= ?)`,
+		now.Unix(), policy)
+	return err
+}
+
+// ---- sections and categories
+
+type Section struct {
+	ID               int64
+	TitleEN, TitleES string
+	Position         int
+	Categories       []Category
+}
+
+type Category struct {
+	ID, SectionID    int64
+	TitleEN, TitleES string
+	DescEN, DescES   string
+	Position         int
+	Mode             string // open | list
+	From, To         time.Time
+	AllowChange      bool
+	Released         bool
+	ShowPct          bool
+}
+
+func (c Category) Phase(now time.Time) rules.Phase { return rules.PhaseOf(now, c.From, c.To) }
+
+func (s *Store) SaveSection(x *Section) error {
+	if x.ID == 0 {
+		r, err := s.db.Exec(`INSERT INTO sections (title_en, title_es, position) VALUES (?, ?, ?)`, x.TitleEN, x.TitleES, x.Position)
+		if err != nil {
+			return err
+		}
+		x.ID, err = r.LastInsertId()
+		return err
+	}
+	_, err := s.db.Exec(`UPDATE sections SET title_en = ?, title_es = ?, position = ? WHERE id = ?`, x.TitleEN, x.TitleES, x.Position, x.ID)
+	return err
+}
+
+func (s *Store) DeleteSection(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM sections WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) SaveCategory(c *Category) error {
+	if c.Mode != "list" {
+		c.Mode = "open"
+	}
+	args := []any{c.SectionID, c.TitleEN, c.TitleES, c.DescEN, c.DescES, c.Position, c.Mode, unix(c.From), unix(c.To), c.AllowChange}
+	if c.ID == 0 {
+		r, err := s.db.Exec(`INSERT INTO categories (section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
+		if err != nil {
+			return err
+		}
+		c.ID, err = r.LastInsertId()
+		return err
+	}
+	_, err := s.db.Exec(`UPDATE categories SET section_id = ?, title_en = ?, title_es = ?, desc_en = ?, desc_es = ?, position = ?, mode = ?,
+		vote_from = ?, vote_to = ?, allow_change = ? WHERE id = ?`, append(args, c.ID)...)
+	return err
+}
+
+func (s *Store) DeleteCategory(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM categories WHERE id = ?`, id)
+	return err
+}
+
+const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct`
+
+func scanCategory(sc interface{ Scan(...any) error }) (Category, error) {
+	var c Category
+	var from, to int64
+	err := sc.Scan(&c.ID, &c.SectionID, &c.TitleEN, &c.TitleES, &c.DescEN, &c.DescES, &c.Position, &c.Mode, &from, &to,
+		&c.AllowChange, &c.Released, &c.ShowPct)
+	c.From, c.To = fromUnix(from), fromUnix(to)
+	return c, err
+}
+
+func (s *Store) Category(id int64) (*Category, error) {
+	c, err := scanCategory(s.db.QueryRow(`SELECT `+categoryCols+` FROM categories WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return &c, err
+}
+
+// Sections lists every section with its categories, in their order.
+func (s *Store) Sections() ([]Section, error) {
+	rows, err := s.db.Query(`SELECT id, title_en, title_es, position FROM sections ORDER BY position, id`)
+	if err != nil {
+		return nil, err
+	}
+	var out []Section
+	at := map[int64]int{}
+	for rows.Next() {
+		var x Section
+		if err := rows.Scan(&x.ID, &x.TitleEN, &x.TitleES, &x.Position); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		at[x.ID] = len(out)
+		out = append(out, x)
+	}
+	rows.Close()
+	rows, err = s.db.Query(`SELECT ` + categoryCols + ` FROM categories ORDER BY position, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		c, err := scanCategory(rows)
+		if err != nil {
+			return nil, err
+		}
+		if i, ok := at[c.SectionID]; ok {
+			out[i].Categories = append(out[i].Categories, c)
+		}
+	}
+	return out, rows.Err()
+}
+
+// Release shows (or hides) a category's results, with or without percentages; section > 0 does all its categories.
+// Release shows or hides a category's results, or every one of a section's. It shows closed categories only (results
+// never go out while people can still vote, nor before they could) and returns how many it held back.
+func (s *Store) Release(category, section int64, released, showPct bool, now time.Time) (int, error) {
+	col, id := "id", category
+	if section > 0 {
+		col, id = "section_id", section
+	}
+	closed := "1"
+	if released {
+		closed = "vote_from > 0 AND vote_to > 0 AND vote_from <= ?3 AND vote_to <= ?3"
+	}
+	r, err := s.db.Exec(`UPDATE categories SET released = ?1, show_pct = ?2 WHERE `+col+` = ?4 AND (`+closed+`)`,
+		released, showPct, now.Unix(), id)
+	if err != nil {
+		return 0, err
+	}
+	done, err := r.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	var all int64
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM categories WHERE `+col+` = ?`, id).Scan(&all); err != nil {
+		return 0, err
+	}
+	if released && done > 0 {
+		if err := s.SetSetting("last_release", strconv.FormatInt(now.Unix(), 10)); err != nil {
+			return 0, err
+		}
+	}
+	return int(all - done), nil
+}
+
+// ---- nominees and vetoes
+
+type Person struct{ Login, Name string }
+
+func (s *Store) people(q string, args ...any) ([]Person, error) {
+	rows, err := s.db.Query(q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Person{}
+	for rows.Next() {
+		var p Person
+		if err := rows.Scan(&p.Login, &p.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AddNominee(category int64, p Person) error {
+	_, err := s.db.Exec(`INSERT INTO nominees (category_id, login, display_name) VALUES (?, ?, ?)
+		ON CONFLICT DO UPDATE SET display_name = excluded.display_name`, category, p.Login, p.Name)
+	return err
+}
+
+func (s *Store) RemoveNominee(category int64, login string) error {
+	_, err := s.db.Exec(`DELETE FROM nominees WHERE category_id = ? AND login = ?`, category, login)
+	return err
+}
+
+func (s *Store) Nominees(category int64) ([]Person, error) {
+	return s.people(`SELECT login, display_name FROM nominees WHERE category_id = ? ORDER BY login`, category)
+}
+
+// Veto keeps login out of a category's nominees; category 0 = out of all of them.
+func (s *Store) Veto(category int64, login string) error {
+	_, err := s.db.Exec(`INSERT OR IGNORE INTO vetoes (category_id, login) VALUES (?, ?)`, category, login)
+	return err
+}
+
+func (s *Store) Unveto(category int64, login string) error {
+	_, err := s.db.Exec(`DELETE FROM vetoes WHERE category_id = ? AND login = ?`, category, login)
+	return err
+}
+
+func (s *Store) Vetoes(category int64) ([]string, error) {
+	rows, err := s.db.Query(`SELECT login FROM vetoes WHERE category_id = ? ORDER BY login`, category)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var l string
+		if err := rows.Scan(&l); err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+type querier interface {
+	Query(string, ...any) (*sql.Rows, error)
+}
+
+// candidates: 'open' = everyone who signed in (staff excepted) + the admin's nominees; 'list' = the admin's only;
+// never the vetoed nor `except` (the voter).
+func candidates(q querier, c Category, except string) ([]Person, error) {
+	pool := `SELECT login, display_name FROM nominees WHERE category_id = ?1`
+	if c.Mode == "open" {
+		pool += ` UNION SELECT login, display_name FROM users WHERE kind != 'staff' AND login NOT IN (SELECT login FROM nominees WHERE category_id = ?1)`
+	}
+	rows, err := q.Query(`SELECT login, display_name FROM (`+pool+`)
+		WHERE login != ?2 AND login NOT IN (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Person{}
+	for rows.Next() {
+		var p Person
+		if err := rows.Scan(&p.Login, &p.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) Candidates(c Category, except string) ([]Person, error) {
+	return candidates(s.db, c, except)
+}
+
+// ---- votes
+
+// Vote casts voter's vote in a category: open window, not themselves, a nominee, and once unless the admin allows changes.
+func (s *Store) Vote(category int64, voter, voterKind, nominee string, now time.Time) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	c, err := scanCategory(tx.QueryRow(`SELECT `+categoryCols+` FROM categories WHERE id = ?`, category))
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	if c.Phase(now) != rules.Open {
+		return ErrNotOpen
+	}
+	if voter == nominee {
+		return ErrSelf
+	}
+	var had int
+	if err := tx.QueryRow(`SELECT count(*) FROM votes WHERE category_id = ? AND voter_login = ?`, category, voter).Scan(&had); err != nil {
+		return err
+	}
+	if had > 0 && !c.AllowChange {
+		return ErrLocked
+	}
+	pool, err := candidates(tx, c, voter)
+	if err != nil {
+		return err
+	}
+	found := false
+	for _, p := range pool {
+		found = found || p.Login == nominee
+	}
+	if !found {
+		return ErrNotCandidate
+	}
+	if _, err := tx.Exec(`INSERT INTO votes (category_id, voter_login, nominee_login, voter_kind, at) VALUES (?, ?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET nominee_login = excluded.nominee_login, voter_kind = excluded.voter_kind, at = excluded.at`,
+		category, voter, nominee, voterKind, now.Unix()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// MyVotes maps category id → the nominee voter chose.
+func (s *Store) MyVotes(voter string) (map[int64]string, error) {
+	rows, err := s.db.Query(`SELECT category_id, nominee_login FROM votes WHERE voter_login = ?`, voter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]string{}
+	for rows.Next() {
+		var id int64
+		var n string
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
+type Tally struct {
+	Login, Name string
+	Votes       int
+	Rank        int // ties share a rank (1, 1, 3)
+}
+
+// Result is a category's count, most votes first (ties by login, same rank), and the total.
+func (s *Store) Result(category int64) ([]Tally, int, error) {
+	rows, err := s.db.Query(`SELECT v.nominee_login, COALESCE(u.display_name, n.display_name, v.nominee_login), count(*) AS c
+		FROM votes v LEFT JOIN users u ON u.login = v.nominee_login
+		LEFT JOIN nominees n ON n.category_id = v.category_id AND n.login = v.nominee_login
+		WHERE v.category_id = ? GROUP BY v.nominee_login ORDER BY c DESC, v.nominee_login`, category)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out, total := []Tally{}, 0
+	for rows.Next() {
+		var t Tally
+		if err := rows.Scan(&t.Login, &t.Name, &t.Votes); err != nil {
+			return nil, 0, err
+		}
+		total += t.Votes
+		t.Rank = len(out) + 1
+		if len(out) > 0 && out[len(out)-1].Votes == t.Votes {
+			t.Rank = out[len(out)-1].Rank
+		}
+		out = append(out, t)
+	}
+	return out, total, rows.Err()
+}
+
+// Voter is someone who voted and is still known by their 42 id (their user row was not deleted).
+type Voter struct {
+	ID    int64
+	Login string
+}
+
+func (s *Store) Voters() ([]Voter, error) {
+	rows, err := s.db.Query(`SELECT DISTINCT u.id42, u.login FROM votes v JOIN users u ON u.login = v.voter_login ORDER BY u.id42`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Voter
+	for rows.Next() {
+		var v Voter
+		if err := rows.Scan(&v.ID, &v.Login); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) SaveCheck(login, kindNow string, now time.Time) error {
+	_, err := s.db.Exec(`INSERT INTO voter_checks (login, kind_now, checked_at) VALUES (?, ?, ?)
+		ON CONFLICT DO UPDATE SET kind_now = excluded.kind_now, checked_at = excluded.checked_at`, login, kindNow, now.Unix())
+	return err
+}
+
+type StateRow struct {
+	Then, Now string // Now "" = not checked
+	N         int
+}
+
+// VoterStates counts voters by their state when voting and their state at the last check; category 0 = every voter once
+// (their state at their latest vote).
+func (s *Store) VoterStates(category int64) ([]StateRow, error) {
+	src := `SELECT voter_login, voter_kind FROM votes WHERE category_id = ?`
+	args := []any{category}
+	if category == 0 {
+		src = `SELECT voter_login, voter_kind FROM votes v WHERE at = (SELECT max(at) FROM votes WHERE voter_login = v.voter_login) GROUP BY voter_login`
+		args = nil
+	}
+	rows, err := s.db.Query(`SELECT x.voter_kind, COALESCE(c.kind_now, ''), count(*) FROM (`+src+`) x
+		LEFT JOIN voter_checks c ON c.login = x.voter_login GROUP BY 1, 2 ORDER BY 3 DESC`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []StateRow{}
+	for rows.Next() {
+		var r StateRow
+		if err := rows.Scan(&r.Then, &r.Now, &r.N); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// ---- privacy
+
+// DeleteUser is "Delete my data": the user row, sessions, candidacies, the check of their state, and the votes they cast
+// or received in categories still open or not started (closed ones keep their count).
+func (s *Store) DeleteUser(login string, now time.Time) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, q := range []string{
+		`DELETE FROM votes WHERE (voter_login = ?1 OR nominee_login = ?1)
+			AND category_id IN (SELECT id FROM categories WHERE vote_to = 0 OR vote_to > ?2)`,
+		`DELETE FROM nominees WHERE login = ?1`,
+		`DELETE FROM sessions WHERE login = ?1`,
+		`DELETE FROM voter_checks WHERE login = ?1`,
+		`DELETE FROM users WHERE login = ?1`,
+	} {
+		if _, err := tx.Exec(q, login, now.Unix()); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// Purge, once every category is released and `days` have passed since the last release: voters become anonymous
+// (results stay), users, sessions and state checks go. It reports whether it ran.
+func (s *Store) Purge(days int, now time.Time) (bool, error) {
+	last, _ := strconv.ParseInt(s.Setting("last_release"), 10, 64)
+	var pending, total int
+	if err := s.db.QueryRow(`SELECT count(*) FILTER (WHERE released = 0), count(*) FROM categories`).Scan(&pending, &total); err != nil {
+		return false, err
+	}
+	if days <= 0 || last == 0 || total == 0 || pending > 0 || now.Before(time.Unix(last, 0).AddDate(0, 0, days)) {
+		return false, nil
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	for _, q := range []string{
+		`UPDATE votes SET voter_login = 'anon-' || rowid, voter_kind = '' WHERE voter_login NOT LIKE 'anon-%'`,
+		`DELETE FROM voter_checks`, `DELETE FROM sessions`, `DELETE FROM users`,
+	} {
+		if _, err := tx.Exec(q); err != nil {
+			return false, fmt.Errorf("purge: %w", err)
+		}
+	}
+	return true, tx.Commit()
+}
+
+// ---- settings
+
+func (s *Store) Setting(key string) string {
+	var v string
+	s.db.QueryRow(`SELECT value FROM settings WHERE key = ?`, key).Scan(&v)
+	return v
+}
+
+func (s *Store) SetSetting(key, value string) error {
+	_, err := s.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`, key, value)
+	return err
+}

@@ -1,0 +1,242 @@
+package store
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+var now = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+
+func open(t *testing.T) *Store {
+	t.Helper()
+	s, err := Open(filepath.Join(t.TempDir(), "a.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	return s
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// fixture: users ana, bob, cai (student) and sam (staff); one open category in a window around now.
+func fixture(t *testing.T) (*Store, *Category) {
+	s := open(t)
+	for i, l := range []string{"ana", "bob", "cai", "sam"} {
+		kind := "student"
+		if l == "sam" {
+			kind = "staff"
+		}
+		must(t, s.SaveUser(User{ID: int64(900001 + i), Login: l, Name: l + " name", Kind: kind, ConsentVersion: 1, ConsentAt: now, FirstSeen: now}))
+	}
+	sec := &Section{TitleEN: "S", TitleES: "S"}
+	must(t, s.SaveSection(sec))
+	c := &Category{SectionID: sec.ID, TitleEN: "C", TitleES: "C", From: now.Add(-time.Hour), To: now.Add(time.Hour)}
+	must(t, s.SaveCategory(c))
+	return s, c
+}
+
+func logins(ps []Person) []string {
+	out := []string{}
+	for _, p := range ps {
+		out = append(out, p.Login)
+	}
+	return out
+}
+
+func TestCandidates(t *testing.T) {
+	s, c := fixture(t)
+	ps, err := s.Candidates(*c, "ana")
+	must(t, err)
+	if got := logins(ps); len(got) != 2 || got[0] != "bob" || got[1] != "cai" {
+		t.Fatalf("open pool without self and staff: %v", got)
+	}
+	must(t, s.Veto(0, "cai"))
+	must(t, s.AddNominee(c.ID, Person{"zoe", "Zoe"}))
+	ps, _ = s.Candidates(*c, "ana")
+	if got := logins(ps); len(got) != 2 || got[0] != "bob" || got[1] != "zoe" {
+		t.Fatalf("global veto and added nominee: %v", got)
+	}
+	c.Mode = "list"
+	must(t, s.SaveCategory(c))
+	ps, _ = s.Candidates(*c, "ana")
+	if got := logins(ps); len(got) != 1 || got[0] != "zoe" {
+		t.Fatalf("list mode: %v", got)
+	}
+	must(t, s.Veto(c.ID, "zoe"))
+	ps, _ = s.Candidates(*c, "ana")
+	if len(ps) != 0 {
+		t.Fatalf("category veto: %v", logins(ps))
+	}
+}
+
+func TestVote(t *testing.T) {
+	s, c := fixture(t)
+	if err := s.Vote(c.ID, "ana", "student", "ana", now); !errors.Is(err, ErrSelf) {
+		t.Error("self vote:", err)
+	}
+	if err := s.Vote(c.ID, "ana", "student", "sam", now); !errors.Is(err, ErrNotCandidate) {
+		t.Error("staff is no nominee:", err)
+	}
+	if err := s.Vote(c.ID, "ana", "student", "bob", now.Add(2*time.Hour)); !errors.Is(err, ErrNotOpen) {
+		t.Error("after the window:", err)
+	}
+	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
+	if err := s.Vote(c.ID, "ana", "student", "cai", now); !errors.Is(err, ErrLocked) {
+		t.Error("second vote:", err)
+	}
+	c.AllowChange = true
+	must(t, s.SaveCategory(c))
+	must(t, s.Vote(c.ID, "ana", "student", "cai", now))
+	must(t, s.Vote(c.ID, "bob", "blackholed", "cai", now))
+	res, total, err := s.Result(c.ID)
+	must(t, err)
+	if total != 2 || len(res) != 1 || res[0].Login != "cai" || res[0].Votes != 2 || res[0].Name != "cai name" {
+		t.Fatalf("result %v %d", res, total)
+	}
+	must(t, s.Vote(c.ID, "cai", "student", "bob", now))
+	must(t, s.Vote(c.ID, "sam", "staff", "bob", now))
+	res, _, _ = s.Result(c.ID)
+	if res[0].Rank != 1 || res[1].Rank != 1 {
+		t.Fatalf("a tie shares first place: %v", res)
+	}
+	mine, _ := s.MyVotes("ana")
+	if mine[c.ID] != "cai" {
+		t.Error("my votes", mine)
+	}
+}
+
+func TestVoterStates(t *testing.T) {
+	s, c := fixture(t)
+	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
+	must(t, s.Vote(c.ID, "bob", "student", "ana", now))
+	vs, _ := s.Voters()
+	if len(vs) != 2 || vs[0].ID != 900001 {
+		t.Fatalf("voters %v", vs)
+	}
+	must(t, s.SaveCheck("ana", "blackholed", now))
+	rows, err := s.VoterStates(0)
+	must(t, err)
+	want := map[string]int{"student>blackholed": 1, "student>": 1}
+	for _, r := range rows {
+		if want[r.Then+">"+r.Now] != r.N {
+			t.Errorf("row %v", r)
+		}
+	}
+	if len(rows) != 2 {
+		t.Errorf("rows %v", rows)
+	}
+}
+
+func TestSessions(t *testing.T) {
+	s, _ := fixture(t)
+	tok, err := s.CreateSession("ana", time.Hour, now)
+	must(t, err)
+	se, _ := s.Session(tok, time.Hour, now.Add(30*time.Minute))
+	if se == nil || se.Login != "ana" || se.CSRF == "" {
+		t.Fatal("live session", se)
+	}
+	if se, _ := s.Session(tok, time.Hour, now.Add(89*time.Minute)); se == nil {
+		t.Fatal("the session slides")
+	}
+	if se, _ := s.Session(tok, time.Hour, now.Add(3*time.Hour)); se != nil {
+		t.Fatal("expired")
+	}
+	tok, _ = s.CreateSession("ana", time.Hour, now)
+	must(t, s.DropSessions(2, now)) // ana accepted policy 1
+	if se, _ := s.Session(tok, time.Hour, now); se != nil {
+		t.Fatal("older policy ends the session")
+	}
+}
+
+func TestDeleteUser(t *testing.T) {
+	s, c := fixture(t)
+	sec := &Section{TitleEN: "S2", TitleES: "S2"}
+	must(t, s.SaveSection(sec))
+	old := &Category{SectionID: sec.ID, TitleEN: "Old", TitleES: "Old", From: now.Add(-3 * time.Hour), To: now.Add(-2 * time.Hour)}
+	must(t, s.SaveCategory(old))
+	must(t, s.Vote(old.ID, "ana", "student", "bob", now.Add(-150*time.Minute)))
+	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
+	must(t, s.Vote(c.ID, "cai", "student", "ana", now))
+	must(t, s.DeleteUser("ana", now))
+	if _, err := s.User("ana"); !errors.Is(err, ErrNotFound) {
+		t.Error("user row stays:", err)
+	}
+	if _, n, _ := s.Result(c.ID); n != 0 {
+		t.Error("open category keeps votes by or for ana:", n)
+	}
+	if _, n, _ := s.Result(old.ID); n != 1 {
+		t.Error("closed category must keep its count:", n)
+	}
+}
+
+func TestPurge(t *testing.T) {
+	s, c := fixture(t)
+	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
+	if ran, _ := s.Purge(30, now); ran {
+		t.Fatal("nothing released yet")
+	}
+	_, err := s.Release(c.ID, 0, true, false, now.Add(2*time.Hour))
+	must(t, err)
+	if ran, _ := s.Purge(30, now.AddDate(0, 0, 29)); ran {
+		t.Fatal("too early")
+	}
+	ran, err := s.Purge(30, now.AddDate(0, 0, 31))
+	must(t, err)
+	if !ran {
+		t.Fatal("should purge")
+	}
+	res, total, _ := s.Result(c.ID)
+	if total != 1 || res[0].Login != "bob" {
+		t.Fatal("results survive the purge", res)
+	}
+	if mine, _ := s.MyVotes("ana"); len(mine) != 0 {
+		t.Fatal("voter still named")
+	}
+	if _, err := s.User("ana"); !errors.Is(err, ErrNotFound) {
+		t.Fatal("users must go")
+	}
+}
+
+func TestReleaseSection(t *testing.T) {
+	s, c := fixture(t)
+	open := &Category{SectionID: c.SectionID, TitleEN: "Open", From: now, To: now.Add(5 * time.Hour)}
+	must(t, s.SaveCategory(open))
+	held, err := s.Release(0, c.SectionID, true, true, now.Add(2*time.Hour))
+	must(t, err)
+	got, _ := s.Category(c.ID)
+	if !got.Released || !got.ShowPct {
+		t.Fatal("section release", got)
+	}
+	if o, _ := s.Category(open.ID); held != 1 || o.Released {
+		t.Fatal("a category still open must stay hidden", held, o.Released)
+	}
+}
+
+// Results never go out while people can still vote (or before they could).
+func TestReleaseOnlyClosed(t *testing.T) {
+	s, c := fixture(t)
+	if held, err := s.Release(c.ID, 0, true, false, now); err != nil || held != 1 {
+		t.Fatal("open category released", held, err)
+	}
+	soon := &Category{SectionID: c.SectionID, TitleEN: "Soon"}
+	must(t, s.SaveCategory(soon))
+	if held, _ := s.Release(soon.ID, 0, true, false, now); held != 1 {
+		t.Fatal("upcoming category released", held)
+	}
+	for _, id := range []int64{c.ID, soon.ID} {
+		if got, _ := s.Category(id); got.Released {
+			t.Fatal("released", id)
+		}
+	}
+	if held, err := s.Release(c.ID, 0, false, false, now); err != nil || held != 0 {
+		t.Fatal("hiding is always allowed", held, err)
+	}
+}

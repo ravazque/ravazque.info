@@ -298,11 +298,35 @@ Setup:
    hand.
 3. Since the button commits to the site's `main`, run `git pull --rebase` there before pushing local work.
 
+## Awards
+
+Peer-voted awards for 42 Madrid: a separate small app in `awards/` (Go, SQLite, pages rendered on the server) at
+https://awards.ravazque.info, with its own Compose project, Cloudflare tunnel and privacy policy (its Privacy page).
+Students, transcenders and alumni sign in with 42; signing in accepts that policy and makes you a nominee (staff never).
+The admin sets sections and categories, each with its own voting window, everyone or chosen nominees, and people left
+out; one vote per category (changeable while it is open if the category allows it), never for yourself; staff can look
+but not vote. The admin releases results per category or section, ranking alone or with percentages, and only once
+that category's voting has closed. Votes are not secret from the admin, who can also compare voters' states then and now
+through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, voters are made anonymous
+and accounts deleted.
+
+```
+make awards-dev        # http://localhost:8090 in dev mode: dev-admin, dev-student and dev-staff enter without 42 (synthetic data)
+make awards-dev-reset  # drop the dev database and start again
+make awards-test       # go vet and go test -race of awards/
+make awards-production # https://awards.ravazque.info through its own tunnel (AWARDS_TUNNEL_TOKEN)
+make awards-down       # stop dev and production (the votes stay in the awards volume)
+make awards-logs       # follow production's logs
+```
+
+Its settings live in the same `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (and
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`; `.env.example` explains each.
+
 ## CI/CD
 
 Every pull request and every push to `main` runs `.github/workflows/ci.yml`:
 
-- `go`: vet, tests with the race detector and govulncheck;
+- `go`: vet, tests with the race detector and govulncheck, of the server and of the awards;
 - `web`: type check, tests, build and `npm audit` of the browser app;
 - `image`: the Docker image builds;
 - `secrets`: gitleaks over the whole history, plus a guard that no private file (`.env`, build output, local folders)
