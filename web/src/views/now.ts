@@ -84,7 +84,7 @@ export function rows(f: Fmt, N: any, S: any, now: number): Row[] {
 
 // busy: the whole history is being read (its progress shows in the band: this page is not drawn again at every step);
 // full: it is read (the page's head says when)
-export type NowOpts = { now: number; full: boolean; busy: boolean };
+export type NowOpts = { now: number; full: boolean; busy: boolean; madrid?: boolean }; // madrid: default MADRID (tests set both)
 
 const nb = (f: Fmt, v: any, d = 0) => (v === null || v === undefined ? f.t("holy.under5") : f.num(v, d));
 const EXAM = /(^|-)exam(-|$)/;
@@ -179,6 +179,7 @@ function youMadrid(f: Fmt, N: any, M: any, S: any, rank: string | null, o: NowOp
 }
 
 export function nowPage(pg: Page, N: any, M: any, S: any, o: NowOpts): Section[] {
+  const madrid = o.madrid ?? MADRID;
   const f = pg.f, rank = myRank(N?.extras);
   const projects: any[] = N?.projects || [];
   const valid = projects.filter((x) => x.validated === true);
@@ -199,8 +200,8 @@ export function nowPage(pg: Page, N: any, M: any, S: any, o: NowOpts): Section[]
     : `<p class="note">${esc(N ? f.t("now.nothing") : f.t("now.fresh_reading"))}</p>`;
 
   const top = [huchaModule(f, S?.pool, o.now), bonusModule(f, N)].filter(Boolean);
-  const out: Section[] = [{ id: "next", nav: f.t(MADRID ? "now.next" : "now.next_you"), html: `<section id="next" class="nx"><p class="nx-fresh">${fresh.map(esc).join("<br>")}</p>`
-    + (top.length ? `<div class="nx-top">${top.join("")}</div>` : "") + `<h2>${esc(f.t(MADRID ? "now.next" : "now.next_you"))}</h2>${table}</section>` }, ...(MADRID ? [youMadrid(f, N, M, S, rank, o)] : [])];
+  const out: Section[] = [{ id: "next", nav: f.t(madrid ? "now.next" : "now.next_you"), html: `<section id="next" class="nx"><p class="nx-fresh">${fresh.map(esc).join("<br>")}</p>`
+    + (top.length ? `<div class="nx-top">${top.join("")}</div>` : "") + `<h2>${esc(f.t(madrid ? "now.next" : "now.next_you"))}</h2>${table}</section>` }, ...(madrid ? [youMadrid(f, N, M, S, rank, o)] : [])];
 
   const reached = rank === "outer-core" || rank === "alumni" ? 7 : rank ? +rank.slice(5) : -1;
   const dots = Array.from({ length: 7 }, (_, i) => `<i class="${i < reached ? "on" : i === reached ? "now" : ""}" title="${esc(f.t(`groups.rank-0${i}`))}"></i>`).join("");
@@ -212,7 +213,7 @@ export function nowPage(pg: Page, N: any, M: any, S: any, o: NowOpts): Section[]
       ? `<li class="nx-more"><details class="pop" data-float><summary>${esc(f.t("common.plus_more", { n: recent.length - 12 }))}</summary><div class="pop-panel"><ul>${recent.slice(12).map(chip).join("")}</ul></div></details></li>` : ""}</ul>`
     : `<p class="note">${esc(f.t("now.done_none"))}</p>`;
   out.push({ id: "holy-done", nav: f.t("now.done"), html: `<section id="holy-done" class="nx-foot">`
-    + (!MADRID ? "" : `<div><h2>${esc(f.t("now.holy"))}</h2><div class="nx-holy-row"><p class="nx-dots" aria-hidden="true">${dots}</p>`
+    + (!madrid ? "" : `<div><h2>${esc(f.t("now.holy"))}</h2><div class="nx-holy-row"><p class="nx-dots" aria-hidden="true">${dots}</p>`
     + `<a class="btn primary nx-holy-btn" href="${PATHS.holygraph}">${esc(f.t("now.holy_open"))}</a></div>`
     + `<p class="nx-lbl">${esc(f.t("now.holy_line", { done: f.num(valid.length), doing: f.num(doing) }))}</p></div>`)
     + `<div><h2>${esc(f.t("now.done"))}<span class="count"><span class="sep"> · </span>${esc(f.num(valid.length))}</span></h2>${done}</div></section>` });

@@ -96,19 +96,19 @@ export function standingsList(pg: Page, C: any[]): string {
   return `<ol class="standings${banners ? " banners" : ""}">${coal}</ol>`;
 }
 
-export function coalition(pg: Page): Section[] {
+export function coalition(pg: Page, madrid = MADRID): Section[] {
   const f = pg.f, D = pg.D, dv = pg.v.derive || {};
   const out: Section[] = [];
   const hasPiscine = !!D.piscine_coalition, chosen = pg.params.period || pg.v.default_period || "all";
   const mode = coalitionMode(chosen, hasPiscine, pg.q("coal", "student", ["student", "piscine"]));
   const switcher = hasPiscine && chosen !== "piscine" && chosen !== "student"
-    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), MADRID ? "coal-points" : "standing") : "";
+    ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), madrid ? "coal-points" : "standing") : "";
   if (mode === "piscine") return piscineCoalition(pg, switcher);
 
   const recent = allPoints(pg);
   // without 42 Madrid's Summary the standing and every point you got lead the page, as before 2026-12-01 (owner, 2026-12-03)
-  const C = MADRID ? [] : pg.v.coalitions || [];
-  if (!MADRID && (C.length || recent)) out.push({ id: "standing", nav: f.t("nav.standing"), html: section("standing", f.t("standing.title"), cols(
+  const C = madrid ? [] : pg.v.coalitions || [];
+  if (!madrid && (C.length || recent)) out.push({ id: "standing", nav: f.t("nav.standing"), html: section("standing", f.t("standing.title"), cols(
     C.length ? block("coalitions", standingsList(pg, C), f.t("standing.coalitions")) : "",
     recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
       + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""),
@@ -161,9 +161,9 @@ export function coalition(pg: Page): Section[] {
       ((chart: string) => (bySource ? block("coal-months", chart, f.t("coal.months")) : headBlock("coal-months", f.t("coal.months"), legend(monthSeries.map(([n, , c]) => [n, c])), chart)))(
         vbars(f, months.map((m: any) => f.monthLabel(m.month)), monthSeries,
           { label: f.t("coal.months"), stacked: true, tight: true, colTips: !!bySource, fmt: (v) => f.num(v), tips: monthTips, every: Math.ceil(months.length / 6) || 1, emptyText: f.t("empty.period") })),
-      MADRID && recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
+      madrid && recent ? `<div class="block recent" data-panel="coal-recent"><h3>${esc(f.t("standing.recent"))}</h3>`
         + `<ol class="list" tabindex="0" aria-label="${esc(f.t("standing.recent"))}">${recent}</ol></div>` : ""),
-    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : ""), ...(switcher && MADRID ? { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` } : {}) }) });
+    { lede: esc(total) + (minus ? ` ${esc(f.t("coal.minus"))}` : ""), ...(switcher && madrid ? { head: `<div class="panel-head"><h2>${esc(f.t("coal.title"))}</h2>${switcher}</div>` } : {}) }) });
   }
   // the Student/Piscine switch rides on Coalition points; with none to draw, on a section of its own (review, 2026-12-02)
   if (switcher && !out.some((x) => x.id === "coal-points" || x.id === "standing")) out.unshift({ id: "coal-points", nav: f.t("nav.coal"), html: section("coal-points", f.t("coal.title"),

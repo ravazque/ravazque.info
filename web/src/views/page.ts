@@ -21,7 +21,8 @@ export const MADRID = false;
 export const HOLY = true;
 const ALL = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
 // main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band
-export const PAGES: readonly PageKey[] = MADRID ? ALL : [...ALL.filter((k) => k !== "madrid" && (HOLY || k !== "holygraph")), "cc"];
+export const pagesFor = (madrid: boolean, holy: boolean): readonly PageKey[] => (madrid ? ALL : [...ALL.filter((k) => k !== "madrid" && (holy || k !== "holygraph")), "cc"]);
+export const PAGES = pagesFor(MADRID, HOLY);
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");
