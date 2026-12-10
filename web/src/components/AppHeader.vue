@@ -9,6 +9,7 @@ import { closePops } from "../lib/behave";
 import { PATHS, bandPages, onCampus, testFlags, type PageKey } from "../views/page";
 import BrandMark from "./BrandMark.vue";
 import AccentPicker from "./AccentPicker.vue";
+import AwardsNotice from "./AwardsNotice.vue";
 import { offline } from "../offline";
 
 // nav: the pages and the star menu without a page of them being the current one (Server stats); simple: before your
@@ -164,4 +165,5 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
       </details>
     </div>
   </header>
+  <AwardsNotice />
 </template>

@@ -310,6 +310,11 @@ that category's voting has closed. Votes are not secret from the admin, who can 
 through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, voters are made anonymous
 and accounts deleted.
 
+The admins in `AWARDS_ADMINS` also set, from the panel, the event's name and announcement in both languages, when it
+opens and ends (the landing counts down to either), and the collaborators credited on the landing; a collaborator with a
+login can be a co-admin, who runs the panel but not those two sections. ravazque.info shows a one-line notice with the
+countdown while the admin has it on: its server reads the awards' public `/announce.json` every 15 minutes (`AWARDS_URL`).
+
 ```
 make awards-dev        # http://localhost:8090 in dev mode: dev-admin, dev-student and dev-staff enter without 42 (synthetic data)
 make awards-dev-reset  # drop the dev database and start again
@@ -320,7 +325,8 @@ make awards-logs       # follow production's logs
 ```
 
 Its settings live in the same `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (and
-`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`; `.env.example` explains each.
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, and ravazque.info's `AWARDS_URL`; `.env.example`
+explains each.
 
 ## CI/CD
 

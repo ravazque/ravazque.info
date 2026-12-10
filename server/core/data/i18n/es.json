@@ -1460,5 +1460,13 @@
  "holy.under5_sums": "La cifra de una Piscina con menos de 5 personas se deja fuera de su fila y del total, así que pueden sumar menos que De un vistazo.",
  "holy.adm_pending": "admisión pendiente",
  "campus.c_mark_piscine": "Nota mediana de quien aprobó",
- "widgets.show_all": "Ver todas ({n})"
+ "widgets.show_all": "Ver todas ({n})",
+ "awards.label": "Premios",
+ "awards.opens_in": "abre en {t}",
+ "awards.closes_in": "la votación cierra en {t}",
+ "awards.open": "votación abierta",
+ "awards.tbd": "fecha por anunciar",
+ "awards.dh": "{d}d {h}h",
+ "awards.hm": "{h}h {m}m",
+ "awards.hide": "Ocultar este aviso"
 }

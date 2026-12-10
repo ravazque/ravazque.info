@@ -329,6 +329,12 @@ no son secretos para el admin, que además puede comparar el estado de los votan
 (solo recuentos). `AWARDS_RETENTION_DAYS` (90) días después de la última publicación, los votantes se anonimizan y las
 cuentas se borran.
 
+Los admins de `AWARDS_ADMINS` también fijan, desde el panel, el nombre y el anuncio del evento en los dos idiomas, cuándo
+abre y termina (la portada cuenta atrás hasta uno u otro) y los colaboradores que aparecen en la portada; un colaborador
+con login puede ser co-admin, que lleva el panel salvo esas dos secciones. ravazque.info muestra un aviso de una línea con
+la cuenta atrás mientras el admin lo tenga activado: su servidor lee el `/announce.json` público de los premios cada 15
+minutos (`AWARDS_URL`).
+
 ```
 make awards-dev        # http://localhost:8090 en modo dev: dev-admin, dev-student y dev-staff entran sin 42 (datos sintéticos)
 make awards-dev-reset  # borra la base de datos de dev y empieza de nuevo
@@ -339,7 +345,8 @@ make awards-logs       # sigue los logs de producción
 ```
 
 Sus ajustes van en el mismo `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (y
-`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`; `.env.example` explica cada uno.
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, y el `AWARDS_URL` de ravazque.info;
+`.env.example` explica cada uno.
 
 ## CI/CD
 

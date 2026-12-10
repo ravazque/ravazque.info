@@ -6,6 +6,7 @@ import { fmt, loadSession, state } from "../state";
 import { startLanding } from "../legacy/field.js";
 import { enhanceSelect } from "../legacy/controls.js";
 import Mark from "./Mark.vue";
+import AwardsNotice from "./AwardsNotice.vue";
 import SiteLinks from "./SiteLinks.vue";
 
 const f = computed(() => fmt.value);
@@ -69,6 +70,7 @@ const acceptParts = computed(() => f.value.t("site.accept").split("{privacy}"));
   <main class="landing">
     <section ref="plan" class="landing-plan" aria-hidden="true"><Mark /></section>
     <section ref="text" class="landing-text">
+      <AwardsNotice />
       <h1>{{ f.t("site.name") }}</h1>
       <p class="tagline">{{ f.t("site.tagline") }}</p>
       <p class="pitch">{{ f.t("site.pitch") }}</p>

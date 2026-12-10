@@ -122,6 +122,9 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 		out["requests"] = s.API.Requests() // make dev's strip: how many 42 requests since the server started
 	}
 	out["coalitions"] = madridCoalitions(s.API.LastBloc())
+	if a := s.awardsNow(); a != nil {
+		out["awards"] = a
+	}
 	if c, err := r.Cookie(app.SessionCookie); err == nil {
 		if u, ok := s.Sessions.Get(c.Value); ok {
 			color := u.CoalitionColor
