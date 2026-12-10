@@ -121,7 +121,7 @@ preview: .env ## Save a real extraction to web/preview/data.json for make snapsh
 	@mkdir -p web/preview && $(DEVTOOLS) fetch $(UID) $(CURDIR)/web/preview/data.json
 
 holygraph: .env ## Rebuild server/core/data/holygraph.json from the API's project catalog (14 requests; the structure lives in tools/holygraph/build.py)
-	@$(DEVTOOLS) catalog $(CURDIR)/.holygraph-raw.json && python3 -I tools/holygraph/build.py $(CURDIR)/.holygraph-raw.json > server/core/data/holygraph.json.tmp \
+	@$(DEVTOOLS) catalog $(CURDIR)/.holygraph-raw.json && python3 -I tools/holygraph/build.py $(CURDIR)/.holygraph-raw.json server/core/data/holygraph.json > server/core/data/holygraph.json.tmp \
 		&& mv server/core/data/holygraph.json.tmp server/core/data/holygraph.json && rm -f $(CURDIR)/.holygraph-raw.json && echo "server/core/data/holygraph.json rebuilt"
 
 # the CV site lives in its own repository (ravazque/ravazque.github.io), checked out beside this one

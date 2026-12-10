@@ -12,6 +12,7 @@ Outer names are the intra's display names; they are resolved to slugs through th
 slug when a name exists twice (the Outer versions of Call Me Maybe, RAG and Agent smith).
 """
 import json
+import os
 import re
 import sys
 
@@ -122,7 +123,7 @@ AI_RUSHES = ["LeakLab", "BrickDepth", "PrompTrial", "grAff-it", "SpinDetect", "C
 MODULE_NAMES = {"Piscine ocaml": r"^OCAML\b", "Piscine Deep Learning": r"^Deep Learning - \d"}
 
 
-def main(raw_path):
+def main(raw_path, keep_path=None):
     raw = json.load(open(raw_path))
     projects = raw["projects_21"] + raw["projects_9"]
     sessions = {s["project"]["slug"]: s for s in raw["sessions_21"] + raw["sessions_9"]}
@@ -220,9 +221,17 @@ def main(raw_path):
         "outer": {"roots": roots, "edges": edges, "boxes": boxes, "parts": parts},
         "projects": catalog,
     }
+    # the owner's editor drawing (nodes, links, layout, Outer Core groups) survives a rebuild of the catalog
+    if keep_path and os.path.exists(keep_path):
+        old = json.load(open(keep_path))
+        for k in ("layout", "nodes", "links"):
+            if k in old:
+                out[k] = old[k]
+        if "groups" in old.get("outer", {}):
+            out["outer"]["groups"] = old["outer"]["groups"]
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)
     sys.stdout.write("\n")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

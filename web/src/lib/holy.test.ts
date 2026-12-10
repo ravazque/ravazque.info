@@ -2,7 +2,9 @@ import { expect, test } from "vitest";
 import data from "@data/holygraph.json";
 import { cursusGraph, fitLabel, piscineGraph, type HolyData, type Look } from "./holy";
 
-const G = data as unknown as HolyData;
+// the layout's own rules: the structure without the owner's editor drawing (nodes, links, groups) the built-in file carries
+const { nodes: _n, links: _l, layout: _y, ...bare } = data as any;
+const G = { ...bare, outer: { ...bare.outer, groups: undefined } } as HolyData;
 const look = (state: (s: string) => any = () => "open"): Look => ({ state, name: (s) => G.projects[s]?.name || s, label: (s) => s, milestone: () => false });
 
 type Shape = { slug: string; kind: "c" | "r"; x: number; y: number; r: number; w: number; h: number };
