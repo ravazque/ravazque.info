@@ -1,0 +1,37 @@
+name: awards
+
+# Run through the root Makefile (make awards-*). This file alone is production: https://awards.ravazque.info through its
+# own Cloudflare tunnel (AWARDS_TUNNEL_TOKEN; public hostname awards.ravazque.info -> http://awards:8000 in Cloudflare's
+# dashboard), independent of ravazque.info's stack. With compose.dev.yaml it is http://localhost:8090.
+# Reads the one root .env. The database (votes, users, sessions) is the awards volume.
+services:
+  awards:
+    build: {context: .., dockerfile: awards/Dockerfile}
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      AWARDS_DB: /data/awards.db
+      AWARDS_BASE_URL: ${AWARDS_BASE_URL:-https://awards.ravazque.info}
+      # from the shared .env the awards need only their own settings and, without AWARDS_FT_UID, FT_UID/FT_SECRET(_NEXT)
+      TUNNEL_TOKEN: ""
+      AWARDS_TUNNEL_TOKEN: ""
+      SESSION_SECRET: ""
+      GITHUB_TOKEN: ""
+      FT_SECRET_2: ""
+      FT_SECRET_2_NEXT: ""
+      FT_SECRET_3: ""
+      FT_SECRET_3_NEXT: ""
+    volumes: ["awards:/data"]
+    restart: unless-stopped
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    profiles: [tunnel]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${AWARDS_TUNNEL_TOKEN:-}
+    depends_on: [awards]
+    restart: unless-stopped
+
+volumes:
+  awards: {}

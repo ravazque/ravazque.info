@@ -1,5 +1,8 @@
 COMPOSE     := docker compose
 COMPOSE_DEV := $(COMPOSE) -p ravazque-info-dev -f compose.yaml -f compose.dev.yaml
+# the awards (awards/): their own projects, image and volume; production behind their own tunnel
+COMPOSE_AWARDS     := $(COMPOSE) --env-file .env -f awards/compose.yaml
+COMPOSE_AWARDS_DEV := $(COMPOSE) --env-file .env -p awards-dev -f awards/compose.yaml -f awards/compose.dev.yaml
 # nothing but production's own targets (production, production-down, logs) ever touches production's containers, image or volumes
 # the dev tools run here (Go); fetch reads the 42 apps from the root .env itself, without printing them
 DEVTOOLS := cd server && go run ./cmd/devtools
@@ -8,7 +11,7 @@ OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
 .DEFAULT_GOAL := help
-.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update
+.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs
 
 help: ## Show this help
 	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
@@ -100,6 +103,30 @@ production-down: ## Stop production and its tunnel (its volumes, the consent log
 logs: ## Follow production's logs
 	@$(COMPOSE) --profile tunnel logs -f --tail=100
 
+awards-dev: .env ## The awards at http://localhost:8090 in dev mode: enter as dev-admin, dev-student or dev-staff without 42
+	@$(COMPOSE_AWARDS_DEV) up -d --build
+	@nohup $(CHROME) http://localhost:8090 >/dev/null 2>&1 &
+	@echo "Awards at http://localhost:8090 — the landing's dev profiles enter without 42 (synthetic data)"
+
+awards-dev-reset: ## Drop the awards' dev database and start again with fresh synthetic data
+	@$(COMPOSE_AWARDS_DEV) down -v
+	@$(MAKE) --no-print-directory awards-dev
+
+awards-test: ## The awards' Go tests (go vet, go test -race)
+	@cd awards && go vet ./... && go test -race ./...
+
+awards-production: .env ## Build and start the awards at https://awards.ravazque.info through their own tunnel
+	@grep -q '^AWARDS_TUNNEL_TOKEN=.' .env || { echo "AWARDS_TUNNEL_TOKEN is empty in .env: create the awards' tunnel in Cloudflare first"; exit 1; }
+	@grep -q '^AWARDS_NAME=.' .env || { echo "AWARDS_NAME is empty in .env"; exit 1; }
+	@$(COMPOSE_AWARDS) --profile tunnel up -d --build
+	@echo "Public: https://awards.ravazque.info (the 42 app needs the redirect URI https://awards.ravazque.info/auth/callback)"
+
+awards-down: ## Stop the awards' dev and production (the awards volume, the votes, stays)
+	@$(COMPOSE_AWARDS_DEV) down; $(COMPOSE_AWARDS) --profile tunnel down
+
+awards-logs: ## Follow the awards' production logs
+	@$(COMPOSE_AWARDS) --profile tunnel logs -f --tail=100
+
 down: dev-down production-down ## Stop dev and production
 
 ps: ## Show the services of both
@@ -109,6 +136,7 @@ test: ## Run every test: Go (server), the browser app (web) and tools/update.sh
 	@bash tools/update.sh selftest
 	@cd server && go vet ./... && go test ./...
 	@cd web && npm ci --no-audit --no-fund --silent && npx vue-tsc --noEmit && npx vitest run
+	@cd awards && go vet ./... && go test ./...
 
 # the make dev* targets list what is out of date (asked at most once a day, in the background); this applies it
 update: ## Update base images, npm packages and Actions (patch and minor; majors are only listed), then make test

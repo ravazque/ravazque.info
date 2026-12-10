@@ -1,0 +1,90 @@
+package web
+
+import (
+	"crypto/subtle"
+	"net/http"
+	"net/url"
+	"time"
+
+	"ravazque.info/server/core"
+
+	"ravazque.info/awards/internal/rules"
+	"ravazque.info/awards/internal/store"
+)
+
+// 42 OAuth (authorization code), as ravazque.info: the user's token only proves who they are, is used for /v2/me
+// and dropped.
+
+const stateCookie = "__Host-oauth_state"
+
+func (s *Server) siteOpen() time.Time {
+	t, _ := time.Parse(time.RFC3339, s.DB.Setting("open_at"))
+	return t
+}
+
+func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	// the landing's box is the consent (and the candidacy): a link from another site can't tick it
+	if r.URL.Query().Get("accept") != "1" || r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		http.Redirect(w, r, "/?error=consent", http.StatusSeeOther)
+		return
+	}
+	state := store.Token()
+	q := url.Values{"client_id": {s.C.ClientID}, "redirect_uri": {s.C.BaseURL + "/auth/callback"}, "response_type": {"code"},
+		"scope": {"public"}, "state": {state}}
+	s.setCookie(w, stateCookie, state, 600)
+	http.Redirect(w, r, s.API.Base+"/oauth/authorize?"+q.Encode(), http.StatusTemporaryRedirect)
+}
+
+func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
+	code, state := r.URL.Query().Get("code"), r.URL.Query().Get("state")
+	c, err := r.Cookie(stateCookie)
+	if code == "" || state == "" || err != nil || subtle.ConstantTimeCompare([]byte(state), []byte(c.Value)) != 1 {
+		http.Error(w, "Invalid sign-in state. Please start again.", http.StatusBadRequest)
+		return
+	}
+	if !s.allow("signin:"+clientIP(r), 10, 10*time.Minute) {
+		http.Error(w, "Too many sign-in attempts. Try again in a few minutes.", http.StatusTooManyRequests)
+		return
+	}
+	s.setCookie(w, stateCookie, "", -1)
+	ctx := r.Context()
+	tok, err := s.API.ExchangeCode(ctx, code)
+	if err != nil {
+		http.Redirect(w, r, "/?error=signin", http.StatusSeeOther)
+		return
+	}
+	me, err := s.API.Me(ctx, tok)
+	if err != nil {
+		http.Redirect(w, r, "/?error=signin", http.StatusSeeOther)
+		return
+	}
+	now := s.now()
+	role, kind, reason := rules.Who(me, now)
+	if role == rules.Refused {
+		http.Redirect(w, r, "/refused?reason="+reason, http.StatusSeeOther)
+		return
+	}
+	login := core.Str(me, "login")
+	if open := s.siteOpen(); !s.isAdmin(login) && (open.IsZero() || now.Before(open)) {
+		http.Redirect(w, r, "/?error=soon", http.StatusSeeOther) // nothing stored before the site opens
+		return
+	}
+	if err := s.DB.SaveUser(store.User{ID: int64(core.Int(me, "id")), Login: login, Name: core.Str(me, "displayname"),
+		Kind: string(kind), ConsentVersion: PolicyVersion, ConsentAt: now, FirstSeen: now}); err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	sid, err := s.DB.CreateSession(login, sessionTTL, now)
+	if err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	s.setCookie(w, sessionCookie, sid, int(sessionTTL.Seconds()))
+	http.Redirect(w, r, "/vote", http.StatusSeeOther)
+}
+
+func (s *Server) logout(w http.ResponseWriter, r *http.Request, wh who) {
+	s.DB.DeleteSession(wh.token)
+	s.setCookie(w, sessionCookie, "", -1)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}

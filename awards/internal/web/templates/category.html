@@ -1,0 +1,33 @@
+{{define "title"}}{{.Pick .D.C.TitleEN .D.C.TitleES}} · {{.Name}}{{end}}
+{{define "content"}}
+{{$c := .D.C}}
+<p><a href="/vote">← {{.T "cat.back"}}</a></p>
+<h1>{{.Pick $c.TitleEN $c.TitleES}}</h1>
+{{with .Pick $c.DescEN $c.DescES}}<p class="lead">{{.}}</p>{{end}}
+<p class="muted">{{if eq $c.Phase "soon"}}{{with $c.From}}{{$.T "vote.from"}} {{$.Date .}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq $c.Phase "open"}}{{.T "vote.until"}} {{.Date $c.To}}{{else}}{{.T "vote.closed_on"}} {{.Date $c.To}}{{end}}</p>
+{{if eq $c.Phase "closed"}}<p>{{if $c.Released}}<a href="/results#c{{$c.ID}}">{{.T "cat.see_results"}}</a>{{else}}<span class="muted">{{.T "cat.pending"}}</span>{{end}}</p>{{end}}
+{{if .D.OK}}<p class="note ok" role="status">{{.T "cat.ok"}}</p>{{end}}
+{{with .D.Err}}<p class="note bad" role="alert">{{$.T (print "cat.err." .)}}</p>{{end}}
+{{if $c.Mine}}
+  <p class="muted">{{.T "vote.your_vote"}}</p>
+  <p class="choice">{{$c.Mine}}</p>
+  {{if and .D.CanVote $c.AllowChange}}<p class="muted">{{.T "cat.can_change"}}</p>{{else if eq $c.Phase "open"}}<p class="muted">{{.T "cat.locked"}}</p>{{end}}
+{{end}}
+{{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
+{{if or .D.CanVote .D.Staff}}
+<form method="post" action="/vote/{{$c.ID}}">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="field"><label for="q">{{.T "cat.search"}}</label>
+  <input id="q" type="search" autocomplete="off" placeholder="{{.T "cat.search_ph"}}"></div>
+  <fieldset class="picker" aria-label="{{.T "cat.nominees"}}" {{if .D.Staff}}disabled{{end}}>
+    {{range .D.Pool}}<label data-k="{{.Login}} {{.Name}}"><input type="radio" name="nominee" value="{{.Login}}" required{{if eq .Login $c.Mine}} checked{{end}}><span class="l">{{.Login}}</span><span class="n">{{.Name}}</span></label>
+    {{else}}<p class="empty">{{.T "cat.empty"}}</p>{{end}}
+    <p class="empty" id="none" hidden>{{.T "cat.no_match"}}</p>
+  </fieldset>
+  {{if .D.CanVote}}
+  <p class="muted">{{if $c.AllowChange}}{{.T "cat.can_change"}}{{else}}{{.T "cat.final"}}{{end}}</p>
+  <button class="btn">{{if $c.Mine}}{{.T "cat.change"}}{{else}}{{.T "cat.cast"}}{{end}}</button>
+  {{end}}
+</form>
+{{end}}
+{{end}}

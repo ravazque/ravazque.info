@@ -290,11 +290,43 @@ Puesta en marcha:
    iguales a mano.
 3. Como el botón sube a la `main` del sitio, haz `git pull --rebase` allí antes de subir trabajo local.
 
+## Premios
+
+Premios votados entre compañeros de 42 Madrid: una aplicación pequeña aparte en `awards/` (Go, SQLite, páginas
+generadas en el servidor) en https://awards.ravazque.info, con su propio proyecto de Compose, túnel de Cloudflare y
+política de privacidad (su página Privacidad). Entran con 42 estudiantes, transcenders y alumni; entrar acepta esa
+política y te hace candidato (el staff nunca). El admin crea secciones y categorías, cada una con su ventana de voto,
+todos o unos candidatos elegidos, y personas fuera; un voto por categoría (cambiable mientras está abierta si la
+categoría lo permite), nunca a ti mismo; el staff puede mirar pero no votar. El admin publica los resultados por
+categoría o sección, solo el ranking o con porcentajes, y solo cuando la votación de esa categoría ha cerrado. Los votos
+no son secretos para el admin, que además puede comparar el estado de los votantes entonces y ahora con la API de 42
+(solo recuentos). `AWARDS_RETENTION_DAYS` (90) días después de la última publicación, los votantes se anonimizan y las
+cuentas se borran.
+
+Los admins de `AWARDS_ADMINS` también fijan, desde el panel, el nombre y el anuncio del evento en los dos idiomas, cuándo
+abre y termina (la portada cuenta atrás hasta uno u otro) y los colaboradores que aparecen en la portada; un colaborador
+con login puede ser co-admin, que lleva el panel salvo esas dos secciones. ravazque.info muestra un aviso de una línea con
+la cuenta atrás mientras el admin lo tenga activado: su servidor lee el `/announce.json` público de los premios cada 15
+minutos (`AWARDS_URL`).
+
+```
+make awards-dev        # http://localhost:8090 en modo dev: dev-admin, dev-student y dev-staff entran sin 42 (datos sintéticos)
+make awards-dev-reset  # borra la base de datos de dev y empieza de nuevo
+make awards-test       # go vet y go test -race de awards/
+make awards-production # https://awards.ravazque.info por su propio túnel (AWARDS_TUNNEL_TOKEN)
+make awards-down       # para dev y producción (los votos se quedan en el volumen awards)
+make awards-logs       # sigue los logs de producción
+```
+
+Sus ajustes van en el mismo `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (y
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, y el `AWARDS_URL` de ravazque.info;
+`.env.example` explica cada uno.
+
 ## CI/CD
 
 Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`:
 
-- `go`: vet, tests con el detector de carreras y govulncheck;
+- `go`: vet, tests con el detector de carreras y govulncheck, del servidor y de los premios;
 - `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador;
 - `image`: la imagen de Docker compila;
 - `secrets`: gitleaks sobre todo el historial, y un control de que no se sube ningún fichero privado (`.env`,

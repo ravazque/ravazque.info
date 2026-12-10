@@ -1,0 +1,24 @@
+{{define "title"}}{{.User.Login}} · {{.Name}}{{end}}
+{{define "content"}}
+<h1>{{.T "me.title"}}</h1>
+<p class="lead">{{.T "me.lead"}}</p>
+<div class="scroll"><table class="facts">
+  <tr><th scope="row">{{.T "me.login"}}</th><td>{{.User.Login}}</td></tr>
+  <tr><th scope="row">{{.T "me.name"}}</th><td>{{.User.Name}}</td></tr>
+  <tr><th scope="row">{{.T "me.kind"}}</th><td>{{.T (print "kind." .User.Kind)}}</td></tr>
+  <tr><th scope="row">{{.T "me.consent"}}</th><td>{{.T "me.consent_v" .User.ConsentVersion}} · {{.Date .User.ConsentAt}}</td></tr>
+  <tr><th scope="row">{{.T "me.nominee"}}</th><td>{{if eq .User.Kind "staff"}}{{.T "me.nominee_no"}}{{else}}{{.T "me.nominee_yes"}}{{end}}</td></tr>
+</table></div>
+<h2>{{.T "me.votes"}}</h2>
+{{if .D.Voted}}<div class="scroll"><table>
+  <tr><th scope="col">{{.T "me.category"}}</th><th scope="col">{{.T "vote.your_vote"}}</th></tr>
+  {{range .D.Sections}}{{range .Cats}}{{if .Mine}}<tr><td>{{$.Pick .TitleEN .TitleES}}</td><td>{{.Mine}}</td></tr>{{end}}{{end}}{{end}}
+</table></div>{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}
+<h2>{{.T "me.delete"}}</h2>
+<p>{{.T "me.delete_body"}}</p>
+<form method="post" action="/me/delete">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <label class="check"><input type="checkbox" required> <span>{{.T "me.delete_confirm"}}</span></label>
+  <p><button class="btn danger">{{.T "me.delete_btn"}}</button></p>
+</form>
+{{end}}
