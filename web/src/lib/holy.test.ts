@@ -29,6 +29,12 @@ function overlaps(svg: string): string[] {
   return bad;
 }
 
+test("no two projects touch in the owner's own drawing, the built-in one (nodes moved and resized in the editor)", () => {
+  const drawn = data as unknown as HolyData;
+  for (const track of ["c", "python"] as const) expect(overlaps(cursusGraph(drawn, track, look(), track))).toEqual([]);
+  expect(overlaps(piscineGraph(drawn, look(), "p"))).toEqual([]);
+});
+
 test("no two projects touch, on either track's graph or on the Piscine's", () => {
   for (const track of ["c", "python"] as const) {
     const svg = cursusGraph(G, track, look(), track);
