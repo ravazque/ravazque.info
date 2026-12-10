@@ -47,6 +47,19 @@ func (s *Server) seedDev() error {
 	if err := s.DB.SetSetting("open_at", now.Add(-24*time.Hour).Format(time.RFC3339)); err != nil {
 		return err
 	}
+	for k, v := range map[string]string{"announce_en": "Voting is open: pick your peers in every category.",
+		"announce_es": "La votación está abierta: elige a tus compañeros en cada categoría.", "notice": "1"} {
+		if err := s.DB.SetSetting(k, v); err != nil {
+			return err
+		}
+	}
+	for i, c := range []*store.Collaborator{{Name: "Peer 01", Login: "peer01", RoleEN: "Design", RoleES: "Diseño", URL: "https://example.invalid/peer01"},
+		{Name: "Peer 02", RoleEN: "Categories", RoleES: "Categorías"}, {Name: "dev-student", Login: "dev-student", RoleEN: "Co-admin", RoleES: "Co-admin", CoAdmin: true}} {
+		c.Position = i
+		if err := s.DB.SaveCollaborator(c); err != nil {
+			return err
+		}
+	}
 	peer := func(i int) string { return fmt.Sprintf("peer%02d", i) }
 	for i := 1; i <= 24; i++ {
 		if err := s.DB.SaveUser(store.User{ID: int64(900000 + i), Login: peer(i), Name: fmt.Sprintf("Peer %02d", i), Kind: "student",

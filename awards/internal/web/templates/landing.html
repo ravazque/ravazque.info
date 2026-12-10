@@ -1,7 +1,14 @@
 {{define "content"}}
 <section class="hero">
+  <img class="emblem" src="/static/emblem.png" width="160" height="160" alt="">
   <h1>{{.Name}}</h1>
+  {{with .Pick .D.Event.AnnounceEN .D.Event.AnnounceES}}<p class="announce">{{.}}</p>{{end}}
   <p class="lead">{{.T "landing.lead"}}</p>
+  {{with .D.Until}}<div class="countdown" data-countdown="{{.UTC.Format "2006-01-02T15:04:05Z07:00"}}" role="timer" aria-live="off">
+    <span class="muted">{{if $.D.Opened}}{{$.T "count.closes"}}{{else}}{{$.T "count.opens"}}{{end}}</span>
+    {{$l := $.D.Left}}<p class="cd-units"><span><b data-u="d">{{index $l 0}}</b>{{$.T "count.d"}}</span><span><b data-u="h">{{index $l 1}}</b>{{$.T "count.h"}}</span><span><b data-u="m">{{index $l 2}}</b>{{$.T "count.m"}}</span><span class="cd-s"><b data-u="s">{{index $l 3}}</b>{{$.T "count.s"}}</span></p>
+    <p class="muted cd-date">{{$.Date .}}</p>
+  </div>{{end}}
   {{if .D.Deleted}}<p class="note ok" role="status">{{.T "landing.deleted"}}</p>{{end}}
   {{with .D.Error}}<p class="note bad" role="alert">{{$.T (print "landing.err." .)}}</p>{{end}}
   <div class="dates">
@@ -22,4 +29,5 @@
   {{end}}
   {{end}}
 </section>
+{{template "credits" (credits $ .D.Collaborators)}}
 {{end}}

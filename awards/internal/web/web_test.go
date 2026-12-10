@@ -324,7 +324,7 @@ func TestTemplateKeys(t *testing.T) {
 			t.Errorf("missing text %q", k)
 		}
 	}
-	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed"} {
+	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed", "no_name", "bad_url", "co_admin_login"} {
 		if _, ok := texts["en"]["adm.msg."+k]; !ok {
 			t.Errorf("missing text adm.msg.%s", k)
 		}

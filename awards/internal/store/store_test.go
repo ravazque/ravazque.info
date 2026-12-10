@@ -240,3 +240,34 @@ func TestReleaseOnlyClosed(t *testing.T) {
 		t.Fatal("hiding is always allowed", held, err)
 	}
 }
+
+func TestCollaborators(t *testing.T) {
+	s, c := fixture(t)
+	a := &Collaborator{Login: "ana", Name: "Ana", RoleEN: "Design", RoleES: "Diseño", URL: "https://example.invalid/ana", Position: 2, CoAdmin: true}
+	must(t, s.SaveCollaborator(a))
+	must(t, s.SaveCollaborator(&Collaborator{Name: "Friend", RoleEN: "Ideas", Position: 1}))
+	list, err := s.Collaborators()
+	must(t, err)
+	if len(list) != 2 || list[0].Name != "Friend" || list[1].ID != a.ID || !list[1].CoAdmin {
+		t.Fatalf("by position: %+v", list)
+	}
+	if !s.CoAdmin("ana") || s.CoAdmin("bob") || s.CoAdmin("") {
+		t.Fatal("co-admin by login")
+	}
+	a.CoAdmin = false
+	must(t, s.SaveCollaborator(a))
+	if s.CoAdmin("ana") {
+		t.Fatal("flag removed")
+	}
+	if got := s.LastVoteTo(); !got.Equal(c.To) {
+		t.Fatalf("last vote_to %v, want %v", got, c.To)
+	}
+	must(t, s.DeleteUser("ana", now)) // delete my data takes the credit too
+	if list, _ := s.Collaborators(); len(list) != 1 {
+		t.Fatalf("after delete: %+v", list)
+	}
+	must(t, s.DeleteCollaborator(list[0].ID))
+	if list, _ := s.Collaborators(); len(list) != 0 {
+		t.Fatal("deleted")
+	}
+}

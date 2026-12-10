@@ -34,8 +34,13 @@ func (s *Server) adminHome(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
+	collab, err := s.DB.Collaborators()
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
 	s.render(w, r, wh, "admin", http.StatusOK, map[string]any{"Sections": secs, "Vetoes": vetoes, "States": states,
-		"Open": s.siteOpen(), "Msg": r.URL.Query().Get("msg")})
+		"Event": s.event(), "Collaborators": collab, "Msg": r.URL.Query().Get("msg")})
 }
 
 func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
@@ -100,21 +105,85 @@ func madridTime(v string) (time.Time, bool) {
 	return t.UTC(), err == nil
 }
 
+// adminSettings (owner only): the event's name and announcement in both languages, when it opens and ends, and
+// whether ravazque.info shows its notice.
 func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, wh who) {
-	t, ok := madridTime(r.PostFormValue("open_at"))
-	if !ok {
+	open, ok1 := madridTime(r.PostFormValue("open_at"))
+	end, ok2 := madridTime(r.PostFormValue("close_at"))
+	if !ok1 || !ok2 || !open.IsZero() && !end.IsZero() && !end.After(open) {
 		back(w, r, "/admin", "bad_date")
 		return
 	}
-	v := ""
-	if !t.IsZero() {
-		v = t.Format(time.RFC3339)
+	rfc := func(t time.Time) string {
+		if t.IsZero() {
+			return ""
+		}
+		return t.Format(time.RFC3339)
 	}
-	if err := s.DB.SetSetting("open_at", v); err != nil {
+	notice := ""
+	if r.PostFormValue("notice") == "1" {
+		notice = "1"
+	}
+	kv := [][2]string{{"open_at", rfc(open)}, {"close_at", rfc(end)}, {"notice", notice}}
+	for _, k := range []string{"name_en", "name_es", "announce_en", "announce_es"} {
+		n := 600
+		if strings.HasPrefix(k, "name") {
+			n = 80
+		}
+		kv = append(kv, [2]string{k, clip(r.PostFormValue(k), n)})
+	}
+	for _, x := range kv {
+		if err := s.DB.SetSetting(x[0], x[1]); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+	}
+	back(w, r, "/admin", "saved")
+}
+
+// clip trims v and cuts it to n characters.
+func clip(v string, n int) string {
+	v = strings.TrimSpace(v)
+	if r := []rune(v); len(r) > n {
+		v = string(r[:n])
+	}
+	return v
+}
+
+func (s *Server) adminSaveCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
+	pos, _ := strconv.Atoi(r.PostFormValue("position"))
+	c := &store.Collaborator{ID: pathID(r), Login: strings.ToLower(strings.TrimSpace(r.PostFormValue("login"))),
+		Name: clip(r.PostFormValue("name"), 80), RoleEN: clip(r.PostFormValue("role_en"), 80), RoleES: clip(r.PostFormValue("role_es"), 80),
+		URL: strings.TrimSpace(r.PostFormValue("url")), Position: pos, CoAdmin: r.PostFormValue("co_admin") == "1"}
+	switch {
+	case c.Name == "":
+		back(w, r, "/admin", "no_name")
+		return
+	case c.Login != "" && !validLogin.MatchString(c.Login):
+		back(w, r, "/admin", "bad_login")
+		return
+	case c.CoAdmin && c.Login == "":
+		back(w, r, "/admin", "co_admin_login")
+		return
+	case c.URL != "":
+		if u, err := url.Parse(c.URL); err != nil || u.Scheme != "https" || u.Host == "" || len(c.URL) > 300 {
+			back(w, r, "/admin", "bad_url")
+			return
+		}
+	}
+	if err := s.DB.SaveCollaborator(c); err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}
 	back(w, r, "/admin", "saved")
+}
+
+func (s *Server) adminDeleteCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
+	if err := s.DB.DeleteCollaborator(pathID(r)); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin", "deleted")
 }
 
 func (s *Server) adminSaveSection(w http.ResponseWriter, r *http.Request, wh who) {

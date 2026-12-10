@@ -59,6 +59,7 @@ type page struct {
 	Name, Path string
 	User       *store.User
 	Admin      bool
+	Owner      bool // AWARDS_ADMINS: settings and collaborators
 	CSRF       string
 	Controller string
 	Contact    string
@@ -71,10 +72,14 @@ type page struct {
 
 func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
+	ev := s.event()
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
 		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, D: d, texts: s.texts[l]}
+	if n := p.Pick(ev.NameEN, ev.NameES); n != "" {
+		p.Name = n
+	}
 	if wh.user != nil {
-		p.Admin, p.CSRF = s.C.Admins[wh.user.Login], wh.sess.CSRF
+		p.Admin, p.Owner, p.CSRF = s.isAdmin(wh.user.Login), s.C.Admins[wh.user.Login], wh.sess.CSRF
 	}
 	return p
 }
@@ -143,6 +148,13 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 			return map[string]any{"P": p, "C": c, "Sections": secs, "Sec": sec}
 		},
 		"states": func(p page, rows any) map[string]any { return map[string]any{"P": p, "Rows": rows} },
+		"collabForm": func(p page, c any) map[string]any {
+			if c == nil {
+				return map[string]any{"P": p}
+			}
+			return map[string]any{"P": p, "C": c}
+		},
+		"credits": func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
 	}
 	names, err := fs.Glob(files, "templates/*.html")
 	if err != nil {

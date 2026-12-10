@@ -565,6 +565,7 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 		`DELETE FROM sessions WHERE login = ?1`,
 		`DELETE FROM voter_checks WHERE login = ?1`,
 		`DELETE FROM users WHERE login = ?1`,
+		`DELETE FROM collaborators WHERE login = ?1`,
 	} {
 		if _, err := tx.Exec(q, login, now.Unix()); err != nil {
 			return err
@@ -611,4 +612,69 @@ func (s *Store) Setting(key string) string {
 func (s *Store) SetSetting(key, value string) error {
 	_, err := s.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`, key, value)
 	return err
+}
+
+// ---- collaborators
+
+type Collaborator struct {
+	ID             int64
+	Login, Name    string // Login may be empty: a credit only
+	RoleEN, RoleES string
+	URL            string
+	Position       int
+	CoAdmin        bool
+}
+
+func (s *Store) SaveCollaborator(c *Collaborator) error {
+	if c.ID == 0 {
+		r, err := s.db.Exec(`INSERT INTO collaborators (login, name, role_en, role_es, url, position, co_admin) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			c.Login, c.Name, c.RoleEN, c.RoleES, c.URL, c.Position, c.CoAdmin)
+		if err != nil {
+			return err
+		}
+		c.ID, err = r.LastInsertId()
+		return err
+	}
+	_, err := s.db.Exec(`UPDATE collaborators SET login = ?, name = ?, role_en = ?, role_es = ?, url = ?, position = ?, co_admin = ? WHERE id = ?`,
+		c.Login, c.Name, c.RoleEN, c.RoleES, c.URL, c.Position, c.CoAdmin, c.ID)
+	return err
+}
+
+func (s *Store) DeleteCollaborator(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM collaborators WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) Collaborators() ([]Collaborator, error) {
+	rows, err := s.db.Query(`SELECT id, login, name, role_en, role_es, url, position, co_admin FROM collaborators ORDER BY position, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Collaborator{}
+	for rows.Next() {
+		var c Collaborator
+		if err := rows.Scan(&c.ID, &c.Login, &c.Name, &c.RoleEN, &c.RoleES, &c.URL, &c.Position, &c.CoAdmin); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// CoAdmin tells whether login is a collaborator with the co-admin flag.
+func (s *Store) CoAdmin(login string) bool {
+	if login == "" {
+		return false
+	}
+	var n int
+	s.db.QueryRow(`SELECT count(*) FROM collaborators WHERE login = ? AND co_admin = 1`, login).Scan(&n)
+	return n > 0
+}
+
+// LastVoteTo is the latest end of any category's voting; zero when none has one.
+func (s *Store) LastVoteTo() time.Time {
+	var n int64
+	s.db.QueryRow(`SELECT coalesce(max(vote_to), 0) FROM categories`).Scan(&n)
+	return fromUnix(n)
 }

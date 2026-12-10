@@ -8,7 +8,7 @@
 <title>{{block "title" .}}{{.Name}}{{end}}</title>
 <link rel="stylesheet" href="/static/fonts.css">
 <link rel="stylesheet" href="/static/site.css">
-<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 </head>
 <body>
@@ -68,6 +68,29 @@
   <p class="muted">{{$p.T "adm.times_madrid"}}</p>
   <p><button class="btn small">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
 </form>
+{{end}}
+
+{{define "collabform"}}{{$p := .P}}
+<form class="form" method="post" action="/admin/collaborators{{with .C}}/{{.ID}}{{end}}"><input type="hidden" name="csrf" value="{{$p.CSRF}}">
+  <div class="row">
+    <div class="field"><label>{{$p.T "adm.collab_name"}}<input type="text" name="name" maxlength="80" required value="{{with .C}}{{.Name}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.login_opt"}}<input type="text" name="login" pattern="[a-z0-9\-]{1,32}" value="{{with .C}}{{.Login}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.position"}}<input type="number" name="position" value="{{with .C}}{{.Position}}{{else}}0{{end}}"></label></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>{{$p.T "adm.role_en"}}<input type="text" name="role_en" maxlength="80" value="{{with .C}}{{.RoleEN}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.role_es"}}<input type="text" name="role_es" maxlength="80" value="{{with .C}}{{.RoleES}}{{end}}"></label></div>
+  </div>
+  <div class="field"><label>{{$p.T "adm.collab_url"}}<input type="url" name="url" maxlength="300" placeholder="https://" value="{{with .C}}{{.URL}}{{end}}"></label></div>
+  <label class="check"><input type="checkbox" name="co_admin" value="1"{{with .C}}{{if .CoAdmin}} checked{{end}}{{end}}> <span>{{$p.T "adm.co_admin_help"}}</span></label>
+  <p><button class="btn small">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
+</form>
+{{end}}
+
+{{define "credits"}}{{$p := .P}}{{with .C}}
+<section class="credits" aria-labelledby="credits-t"><h2 id="credits-t">{{$p.T "credits.title"}}</h2>
+<ul>{{range .}}<li>{{if .URL}}<a href="{{.URL}}" rel="noopener" target="_blank">{{.Name}}</a>{{else}}<b>{{.Name}}</b>{{end}}{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}</li>{{end}}</ul>
+</section>{{end}}
 {{end}}
 
 {{define "states"}}{{$p := .P}}

@@ -1,9 +1,11 @@
 package web
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"ravazque.info/awards/internal/rules"
 	"ravazque.info/awards/internal/store"
@@ -11,9 +13,69 @@ import (
 
 func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	ev := s.event()
+	now := s.now()
+	collab, err := s.DB.Collaborators()
+	if err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	// the countdown: to the opening, then to the end of voting, then none
+	var until time.Time
+	if !ev.Open.IsZero() && now.Before(ev.Open) {
+		until = ev.Open
+	} else if !ev.Open.IsZero() && !ev.Close.IsZero() && now.Before(ev.Close) {
+		until = ev.Close
+	}
 	s.render(w, r, s.whoIs(r), "landing", http.StatusOK, map[string]any{
-		"Open": s.siteOpen(), "Opened": !s.siteOpen().IsZero() && !s.now().Before(s.siteOpen()), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
+		"Open": ev.Open, "Opened": !ev.Open.IsZero() && !now.Before(ev.Open), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
+		"Event": ev, "Until": until, "Left": left(until.Sub(now)), "Collaborators": collab,
 	})
+}
+
+// left splits d into days, hours, minutes and seconds for the countdown's first paint (app.js ticks it).
+func left(d time.Duration) [4]int {
+	n := int(max(d, 0) / time.Second)
+	return [4]int{n / 86400, n % 86400 / 3600, n % 3600 / 60, n % 60}
+}
+
+// event is what the owner set in the admin's Site section; Close falls back to the latest end of voting.
+type event struct {
+	NameEN, NameES         string
+	AnnounceEN, AnnounceES string
+	Open, Close            time.Time
+	Notice                 bool
+}
+
+func (s *Server) event() event {
+	t := func(k string) time.Time { v, _ := time.Parse(time.RFC3339, s.DB.Setting(k)); return v }
+	e := event{NameEN: s.DB.Setting("name_en"), NameES: s.DB.Setting("name_es"), AnnounceEN: s.DB.Setting("announce_en"),
+		AnnounceES: s.DB.Setting("announce_es"), Open: t("open_at"), Close: t("close_at"), Notice: s.DB.Setting("notice") == "1"}
+	if e.Close.IsZero() {
+		e.Close = s.DB.LastVoteTo()
+	}
+	return e
+}
+
+// announce: the public facts ravazque.info reads for its notice. Nothing personal.
+func (s *Server) announce(w http.ResponseWriter, r *http.Request) {
+	e := s.event()
+	name := func(v string) string {
+		if v == "" {
+			return s.C.Name
+		}
+		return v
+	}
+	ts := func(t time.Time) string {
+		if t.IsZero() {
+			return ""
+		}
+		return t.UTC().Format(time.RFC3339)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "public, max-age=300")
+	json.NewEncoder(w).Encode(map[string]any{"name_en": name(e.NameEN), "name_es": name(e.NameES), "announce_en": e.AnnounceEN,
+		"announce_es": e.AnnounceES, "open_at": ts(e.Open), "close_at": ts(e.Close), "notice": e.Notice, "url": s.C.BaseURL})
 }
 
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {

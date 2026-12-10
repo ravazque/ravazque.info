@@ -66,3 +66,14 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
+-- People credited on the site; co_admin (with a login) also opens the admin panel, but not settings nor this list.
+CREATE TABLE IF NOT EXISTS collaborators (
+  id INTEGER PRIMARY KEY,
+  login TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL,
+  role_en TEXT NOT NULL DEFAULT '',
+  role_es TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '',
+  position INTEGER NOT NULL DEFAULT 0,
+  co_admin INTEGER NOT NULL DEFAULT 0
+);

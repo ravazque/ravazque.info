@@ -22,8 +22,8 @@ import (
 
 // PolicyVersion: raise it when the privacy policy changes; sessions of users who accepted an older one end at start.
 const (
-	PolicyVersion = 1
-	PolicyUpdated = "2026-12-08"
+	PolicyVersion = 2
+	PolicyUpdated = "2026-12-10"
 )
 
 const (
@@ -102,7 +102,9 @@ func (s *Server) routes() {
 	static, _ := fs.Sub(files, "static")
 	m.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(http.FileServerFS(static))))
 	m.HandleFunc("GET /{$}", s.landing)
-	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, r, s.whoIs(r), http.StatusNotFound, "err.notfound") })
+	m.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		s.fail(w, r, s.whoIs(r), http.StatusNotFound, "err.notfound")
+	})
 	m.HandleFunc("GET /privacy", s.privacy)
 	m.HandleFunc("GET /refused", s.refused)
 	m.HandleFunc("GET /lang/{l}", s.setLang)
@@ -121,7 +123,11 @@ func (s *Server) routes() {
 
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
-	m.HandleFunc("POST /admin/settings", s.admin(s.adminSettings))
+	m.HandleFunc("POST /admin/settings", s.owner(s.adminSettings))
+	m.HandleFunc("POST /admin/collaborators", s.owner(s.adminSaveCollaborator))
+	m.HandleFunc("POST /admin/collaborators/{id}", s.owner(s.adminSaveCollaborator))
+	m.HandleFunc("POST /admin/collaborators/{id}/delete", s.owner(s.adminDeleteCollaborator))
+	m.HandleFunc("GET /announce.json", s.announce)
 	m.HandleFunc("POST /admin/check", s.admin(s.adminCheck))
 	m.HandleFunc("POST /admin/vetoes", s.admin(s.adminVeto))
 	m.HandleFunc("POST /admin/sections", s.admin(s.adminSaveSection))
@@ -190,7 +196,21 @@ func (s *Server) user(h handler) http.HandlerFunc {
 	}
 }
 
+// isAdmin: an owner (AWARDS_ADMINS) or a collaborator with the co-admin flag, read at every request.
+func (s *Server) isAdmin(login string) bool { return s.C.Admins[login] || s.DB.CoAdmin(login) }
+
 func (s *Server) admin(h handler) http.HandlerFunc {
+	return s.user(func(w http.ResponseWriter, r *http.Request, wh who) {
+		if !s.isAdmin(wh.user.Login) {
+			http.NotFound(w, r)
+			return
+		}
+		h(w, r, wh)
+	})
+}
+
+// owner: the event's settings and the collaborators stay with AWARDS_ADMINS.
+func (s *Server) owner(h handler) http.HandlerFunc {
 	return s.user(func(w http.ResponseWriter, r *http.Request, wh who) {
 		if !s.C.Admins[wh.user.Login] {
 			http.NotFound(w, r)

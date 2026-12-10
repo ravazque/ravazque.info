@@ -189,3 +189,15 @@ summary { cursor: pointer; font-weight: 700; }
   .btn, .picker label { transition: background-color .15s ease-out, color .15s ease-out; }
 }
 .picker label[hidden], [hidden] { display: none !important; }
+
+/* landing: emblem, announcement, countdown, credits */
+.emblem { display: block; width: clamp(96px, 22vw, 160px); height: auto; margin: 0 0 1rem; }
+.announce { font-size: clamp(1.25rem, 2.5vw, 1.625rem); font-weight: 700; line-height: 1.3; max-width: 40ch; margin: 0 0 1rem; white-space: pre-line; }
+.countdown { border-top: 6px solid var(--rule); margin: 2rem 0; padding-top: 1rem; }
+.cd-units { display: flex; flex-wrap: wrap; gap: 0 clamp(1rem, 4vw, 3rem); margin: .25rem 0; }
+.cd-units span { display: flex; align-items: baseline; gap: .35rem; color: var(--ink-2); }
+.cd-units b { font-size: clamp(2.5rem, 9vw, 5rem); font-weight: 900; letter-spacing: -.03em; color: var(--brass); font-variant-numeric: tabular-nums; line-height: 1; }
+.cd-date { margin: .25rem 0 0; }
+.credits ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.credits li { display: flex; flex-direction: column; padding: .75rem 0; border-bottom: 1px solid var(--hair); }
+.credits a, .credits b { font-weight: 700; }

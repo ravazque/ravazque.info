@@ -5,12 +5,28 @@
 
 <section class="admin-sec">
 <h2>{{.T "adm.site"}}</h2>
-<form class="inline" method="post" action="/admin/settings">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="field"><label for="open_at">{{.T "adm.open_at"}}</label><input id="open_at" type="datetime-local" name="open_at" value="{{.Input .D.Open}}"></div>
-  <button class="btn small">{{.T "adm.save"}}</button>
+{{if .Owner}}{{with .D.Event}}
+<form class="form" method="post" action="/admin/settings">
+  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+  <div class="row">
+    <div class="field"><label>{{$.T "adm.name_en"}}<input type="text" name="name_en" maxlength="80" value="{{.NameEN}}" placeholder="{{$.Name}}"></label></div>
+    <div class="field"><label>{{$.T "adm.name_es"}}<input type="text" name="name_es" maxlength="80" value="{{.NameES}}" placeholder="{{$.Name}}"></label></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>{{$.T "adm.announce_en"}}<textarea name="announce_en" maxlength="600">{{.AnnounceEN}}</textarea></label></div>
+    <div class="field"><label>{{$.T "adm.announce_es"}}<textarea name="announce_es" maxlength="600">{{.AnnounceES}}</textarea></label></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>{{$.T "adm.open_at"}}<input type="datetime-local" name="open_at" value="{{$.Input .Open}}"></label></div>
+    <div class="field"><label>{{$.T "adm.close_at"}}<input type="datetime-local" name="close_at" value="{{$.Input .Close}}"></label></div>
+  </div>
+  <label class="check"><input type="checkbox" name="notice" value="1"{{if .Notice}} checked{{end}}> <span>{{$.T "adm.notice"}}</span></label>
+  <p class="muted">{{$.T "adm.open_help"}} {{$.T "adm.close_help"}}</p>
+  <p><button class="btn small">{{$.T "adm.save"}}</button></p>
 </form>
-<p class="muted">{{.T "adm.open_help"}}</p>
+{{end}}{{else}}
+<div class="dates"><div><span class="muted">{{.T "adm.open_at"}}</span><b>{{with .D.Event.Open}}{{$.Date .}}{{else}}{{$.T "landing.tbd"}}{{end}}</b></div></div>
+{{end}}
 <h3>{{.T "adm.global_vetoes"}}</h3>
 <ul class="chips">{{range .D.Vetoes}}<li><form method="post" action="/admin/vetoes"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="login" value="{{.}}"><input type="hidden" name="remove" value="1">{{.}} <button class="linkbtn" aria-label="{{$.T "adm.lift"}} {{.}}"><svg class="x" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></form></li>{{else}}<li class="muted">{{.T "adm.none"}}</li>{{end}}</ul>
 <form class="inline" method="post" action="/admin/vetoes"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="text" name="login" aria-label="{{.T "adm.login"}}" placeholder="login" required pattern="[a-z0-9\-]{1,32}"><button class="btn small ghost">{{.T "adm.veto"}}</button></form>
@@ -48,6 +64,22 @@
 </details>
 {{end}}
 </section>
+
+{{if .Owner}}
+<section class="admin-sec">
+<h2>{{.T "adm.collab"}}</h2>
+<p class="muted">{{.T "adm.collab_help"}}</p>
+{{range .D.Collaborators}}
+<details><summary>{{.Name}}{{with .Login}} ({{.}}){{end}}{{if .CoAdmin}} · <span class="tag open">{{$.T "adm.co_admin"}}</span>{{end}}</summary>
+{{template "collabform" (collabForm $ .)}}
+<form method="post" action="/admin/collaborators/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><p><button class="btn small danger">{{$.T "adm.delete"}}</button></p></form>
+</details>
+{{else}}<p class="muted">{{.T "adm.none"}}</p>{{end}}
+<details><summary>{{.T "adm.new_collab"}}</summary>
+{{template "collabform" (collabForm $ nil)}}
+</details>
+</section>
+{{end}}
 
 <section class="admin-sec">
 <h2>{{.T "adm.voters"}}</h2>
