@@ -317,6 +317,16 @@ test("every tip reads the same whatever the size: each outcome line, 0 included,
   expect(lines.join("\n")).not.toMatch(/[<>] ?5/);
 });
 
+test("main's Cursus page has no At a glance: its C/Python switch and the count's date open By milestone (owner, 2026-12-03)", () => {
+  const stats = { generated_at: "2026-11-25T17:00:00Z", requests: 1, seconds: 60, people: { total: 10, by_state: {} }, funnel: { c: { people: 10, reached: [10, 0, 0, 0, 0, 0, 0] }, python: { people: 0, reached: [0, 0, 0, 0, 0, 0, 0] } },
+    blackhole: { by_milestone: {}, lost_on: [] }, cohorts: [], reasons: [], projects: [] };
+  const secs = campusProjectsPage(pageOf([], { quests: quests(0) }), stats, null, false);
+  expect(secs.find((s) => s.id === "madrid")).toBeUndefined();
+  const m = secs.find((s) => s.id === "by-milestone")!.html;
+  expect(m).toContain("graph=python");
+  expect(campusProjectsPage(pageOf([], { quests: quests(0) }), stats).find((s) => s.id === "madrid")).toBeDefined();
+});
+
 test("an older count with no failed_attempts says \"–\" over its failed attempts, never 0 above a list of them", () => {
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 40, passed: 20, failed: 20, attempts: 60, reasons: { norme: 12 } }]);
   const b = donutOf(html, "B");

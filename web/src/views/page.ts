@@ -14,15 +14,22 @@ export type View = {
 };
 
 // the band: your pages, then 42 Madrid as the weekly campus count sees it, one page with its tabs (owner, 2026-11-26)
-export const PAGES = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
+/** 42 Madrid (the weekly counts, the hucha, You and 42 Madrid) and the holy graph: off on main until they ship (owner,
+ * 2026-12-03); their code stays, nothing links, asks for or counts them. */
+export const MADRID = false;
+/** The holy graph page (your graph, its editor and Server stats' import) on its own: on main too (owner, 2026-12-10). */
+export const HOLY = true;
+const ALL = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
+// main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band
+export const PAGES: readonly PageKey[] = MADRID ? ALL : [...ALL.filter((k) => k !== "madrid" && (HOLY || k !== "holygraph")), "cc"];
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
-export type PageKey = (typeof PAGES)[number] | (typeof CAMPUS_TABS)[number];
+export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");
 /** Before your whole history is read, the band has what the light summary draws, nothing locked or greyed (owner,
  * 2026-11-29): Profile, the holy graph and 42 Madrid; every page once it is read. */
-export const SIMPLE: readonly PageKey[] = ["home", "holygraph", "madrid"];
+export const SIMPLE: readonly PageKey[] = MADRID ? ["home", "holygraph", "madrid"] : ["home"];
 export const bandPages = (simple: boolean): readonly PageKey[] => (simple ? SIMPLE : PAGES);
-export const simpleOk = (k: PageKey) => SIMPLE.includes(k) || onCampus(k);
+export const simpleOk = (k: PageKey) => SIMPLE.includes(k) || (MADRID && onCampus(k));
 /** The period a page is drawn for: Coalition always shows the student one (coalitions begin with the 42cursus); the
  * chosen one stays in the address for the other pages. */
 export const pagePeriod = (key: PageKey, chosen: string) => (key === "coalition" ? "student" : chosen);

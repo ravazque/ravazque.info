@@ -228,9 +228,8 @@ func TestCallbackSignsInWithoutLeakingTheToken(t *testing.T) {
 	if strings.Contains(body, "SECRET-USER-TOKEN") || !strings.Contains(body, `"login":"tmidway"`) || !strings.Contains(body, `"owner":true`) {
 		t.Fatal(body)
 	}
-	e.s.NowJobs.Drain() // signing in reads the simple profile, never the whole history (owner, 2026-11-29)
-	if st := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); !strings.Contains(st, `"state":"none"`) {
-		t.Fatalf("signing in started the whole history: %s", st)
+	if st := readAll(e.do(t, "GET", "/api/me/status", nil, nil)); strings.Contains(st, `"state":"none"`) { // main: the whole history
+		t.Fatalf("signing in started nothing: %s", st)
 	}
 }
 
@@ -400,44 +399,14 @@ func TestStatusNeverStartsTheWholeHistory(t *testing.T) {
 
 // Signing in reads the simple profile (about ten requests); a visit within the hour reads nothing again; 42 Madrid's
 // hourly figures come beside it (counts only); Delete my data takes the summary away.
-func TestSignInReadsTheSimpleProfile(t *testing.T) {
+func TestSignInReadsTheWholeHistory(t *testing.T) { // main (owner, 2026-12-03): no simple profile
 	e := newEnv(t, nil)
-	e.f.light.Store(true)
 	e.signIn(t)
-	e.s.NowJobs.Drain()
-	if q := e.s.Jobs.Queued(); len(q) != 0 || e.s.Store.Status(990002).State == "queued" {
-		t.Fatalf("signing in started the whole history: %v", q)
+	if st := e.s.Store.Status(990002).State; st == "none" {
+		t.Fatal("signing in started nothing")
 	}
-	get := func() map[string]any {
-		var v map[string]any
-		json.Unmarshal([]byte(readAll(e.do(t, "GET", "/api/me/now", nil, nil))), &v)
-		return v
-	}
-	v := get()
-	now, _ := v["now"].(map[string]any)
-	if now == nil || now["profile"].(map[string]any)["login"] != "tmidway" || v["refreshing"] != false {
-		t.Fatalf("now = %v", v)
-	}
-	get()
-	e.s.NowJobs.Drain()
-	if n := e.f.users.Load(); n != 1 {
-		t.Fatalf("read %d times within the hour", n)
-	}
-	var m map[string]any
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-		if m, _ = get()["madrid"].(map[string]any); m["on_campus"] != nil && m["students"] != nil {
-			break
-		}
-	}
-	if m["on_campus"] != 2.0 || m["students"] != 3.0 || m["level_median"] != 9.1 {
-		t.Fatalf("madrid = %v", m)
-	}
-	if n := e.f.onCampus.Load(); n != 1 {
-		t.Fatalf("who is on campus read %d times in one hour", n)
-	}
-	e.do(t, "POST", "/api/me/delete", nil, nil)
-	if k := e.s.M.Keys("now:*"); len(k) != 0 {
-		t.Fatalf("left: %v", k)
+	if n := e.s.NowJobs.Busy(nowJobID(990002)); n {
+		t.Fatal("signing in read the light summary")
 	}
 }
 
@@ -1225,5 +1194,26 @@ func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
 	}
 	if strings.Contains(body, `"mine":true`) {
 		t.Fatalf("nothing of the reader: %s", body)
+	}
+}
+
+// main (owner, 2026-12-03): with CursusOnly the count keeps no Piscine nor pool (a file from before included), no one's
+// campus headcount is read, and the figures go only to whoever accepted the current policy.
+func TestCursusOnlyKeepsNoPiscineNorPool(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "campus.json")
+	os.WriteFile(file, []byte(`{"filled_at":"2026-11-30T04:00:00Z","piscine":{"x":1},"pool":{"y":2},"cohorts":[{"retention":{}}]}`), 0o600)
+	e := newEnv(t, func(s *app.Settings) { s.CursusOnly, s.CampusStats = true, file })
+	e.signIn(t)
+	body := readAll(e.do(t, "GET", "/api/campus-stats", nil, nil))
+	if !strings.Contains(body, "filled_at") || strings.Contains(body, "piscine") || strings.Contains(body, "pool") || strings.Contains(body, "cohorts") {
+		t.Fatalf("stats %s", body)
+	}
+	if m := e.s.madridNow(true); m["on_campus"] != nil || e.s.onCampusOn.Load() {
+		t.Fatalf("headcount read: %v", m)
+	}
+	e.s.M.Set("consent:"+e.s.Store.Digest(990002), []byte(`{"v":1,"at":"2026-01-01T00:00:00+00:00"}`), time.Hour, false)
+	if r := e.do(t, "GET", "/api/campus-stats", nil, nil); r.StatusCode != 409 {
+		t.Fatalf("campus stats under an old policy = %d", r.StatusCode)
 	}
 }

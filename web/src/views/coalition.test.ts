@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Fmt } from "../fmt";
 import { allPoints, coalition, everySource, monthsBySource, tigSplit } from "./coalition";
-import { Page } from "./page";
+import { MADRID, Page } from "./page";
 
 const award = (i: number) => ({ at: `2026-01-${String(1 + i).padStart(2, "0")}T10:00:00.000Z`, key: "evaluations", points: 250, id: i });
 const pageWith = (points: any) => new Page(new Fmt("en"), { report: { coalition_points: points, given: [{ id: 3, project: "minishell" }], projects: [] }, all_projects: [] } as any, "coalition", {});
@@ -100,7 +100,7 @@ test("the Piscine coalition only for whoever had one: the chosen period decides,
   expect(coalitionMode("all", true, "student")).toBe("student");
 });
 
-test("the Coalition page is yours alone: no Madrid standing; All points sits in Coalition points (owner, 2026-12-01)", () => {
+test.skipIf(!MADRID)("the Coalition page is yours alone: no Madrid standing; All points sits in Coalition points (owner, 2026-12-01)", () => {
   const pg = new Page(new Fmt("en"), { report: { coalition_points: { awards: [award(1), award(2)], total: 500, count: 2, monthly: [] }, given: [{ id: 3, project: "minishell" }], projects: [], profile: { coalition: { name: "Zefiria" } } },
     coalitions: [{ name: "Zefiria", score: 9, color: "#E39F0B", mine: true }], all_projects: [], derive: {} } as any, "coalition", {});
   const sections = coalition(pg);
@@ -108,6 +108,18 @@ test("the Coalition page is yours alone: no Madrid standing; All points sits in 
   const points = sections.find((s) => s.id === "coal-points")!.html;
   expect(points).toContain('data-panel="coal-recent"');
   expect(points).toContain(allPoints(pg));
+});
+
+test.skipIf(MADRID)("without 42 Madrid (main) the standing and All points lead the page, as before 2026-12-01 (owner, 2026-12-03)", () => {
+  const pg = new Page(new Fmt("en"), { report: { coalition_points: { awards: [award(1), award(2)], total: 500, count: 2, monthly: [] }, given: [{ id: 3, project: "minishell" }], projects: [], profile: { coalition: { name: "Zefiria" } } },
+    coalitions: [{ name: "Zefiria", score: 9, color: "#E39F0B", mine: true }], all_projects: [], derive: {} } as any, "coalition", {});
+  const sections = coalition(pg);
+  expect(sections.map((s) => s.id).slice(0, 2)).toEqual(["standing", "coal-points"]);
+  const standing = sections[0].html;
+  expect(standing).toContain('class="standings');
+  expect(standing).toContain("Zefiria");
+  expect(standing).toContain(allPoints(pg));
+  expect(sections[1].html).not.toContain('data-panel="coal-recent"');
 });
 
 test("the Student/Piscine switch shows even with no coalition points to draw (review, 2026-12-02)", () => {

@@ -1,7 +1,7 @@
 // Profile (the home page): who you are, three figures of your history, the path so far, and the sections of other pages
 // kept as widgets (in this browser; Contribution, Rhythm and the bonus to begin with; Activity is one of them).
 import { badge, esc, initials, safeColor } from "../lib/h";
-import { Page, type PageKey, type Section, aboveShare, block, cols, info, myRank, myTrack, section } from "./page";
+import { HOLY, Page, type PageKey, type Section, aboveShare, block, cols, info, myRank, myTrack, section } from "./page";
 import { projects } from "./projects";
 import { evaluations } from "./evaluations";
 import { coalition } from "./coalition";
@@ -65,7 +65,7 @@ function card(pg: Page): string {
     + `<div class="pf-head"><div class="avatar-lg pf-photo"><span aria-hidden="true">${esc(initials(P.name || P.login))}</span>${P.image ? `<img src="${esc(P.image)}" alt="">` : ""}</div>`
     + `<div class="pf-id"><p class="pf-name">${esc(P.name || P.login)}${status ? `<span class="pf-status">${esc(f.t(`profile.${status}`))}</span>` : ""}</p>`
     + `<p class="pf-sub pf-who"><span>${who}</span></p><div class="pf-sub pf-tags">${tags}</div>`
-    + `<p class="pf-actions"><a class="btn secondary" href="${esc(pg.url("holygraph"))}">${esc(f.t("holy.open"))}</a></p></div></div>`
+    + (HOLY ? `<p class="pf-actions"><a class="btn secondary" href="${esc(pg.url("holygraph"))}">${esc(f.t("holy.open"))}</a></p>` : "") + "</div></div>"
     + figures
     + "</section>";
 }

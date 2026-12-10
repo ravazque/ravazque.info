@@ -4,7 +4,7 @@
 // not read; estimates say so.
 import { esc } from "../lib/h";
 import { madridParts, type Fmt } from "../fmt";
-import { PATHS, myRank, type Page, type Section, type View } from "./page";
+import { MADRID, PATHS, myRank, type Page, type Section, type View } from "./page";
 
 const DAY = 864e5, AHEAD = 14 * DAY;
 
@@ -199,8 +199,8 @@ export function nowPage(pg: Page, N: any, M: any, S: any, o: NowOpts): Section[]
     : `<p class="note">${esc(N ? f.t("now.nothing") : f.t("now.fresh_reading"))}</p>`;
 
   const top = [huchaModule(f, S?.pool, o.now), bonusModule(f, N)].filter(Boolean);
-  const out: Section[] = [{ id: "next", nav: f.t("now.next"), html: `<section id="next" class="nx"><p class="nx-fresh">${fresh.map(esc).join("<br>")}</p>`
-    + (top.length ? `<div class="nx-top">${top.join("")}</div>` : "") + `<h2>${esc(f.t("now.next"))}</h2>${table}</section>` }, youMadrid(f, N, M, S, rank, o)];
+  const out: Section[] = [{ id: "next", nav: f.t(MADRID ? "now.next" : "now.next_you"), html: `<section id="next" class="nx"><p class="nx-fresh">${fresh.map(esc).join("<br>")}</p>`
+    + (top.length ? `<div class="nx-top">${top.join("")}</div>` : "") + `<h2>${esc(f.t(MADRID ? "now.next" : "now.next_you"))}</h2>${table}</section>` }, ...(MADRID ? [youMadrid(f, N, M, S, rank, o)] : [])];
 
   const reached = rank === "outer-core" || rank === "alumni" ? 7 : rank ? +rank.slice(5) : -1;
   const dots = Array.from({ length: 7 }, (_, i) => `<i class="${i < reached ? "on" : i === reached ? "now" : ""}" title="${esc(f.t(`groups.rank-0${i}`))}"></i>`).join("");
@@ -212,9 +212,9 @@ export function nowPage(pg: Page, N: any, M: any, S: any, o: NowOpts): Section[]
       ? `<li class="nx-more"><details class="pop" data-float><summary>${esc(f.t("common.plus_more", { n: recent.length - 12 }))}</summary><div class="pop-panel"><ul>${recent.slice(12).map(chip).join("")}</ul></div></details></li>` : ""}</ul>`
     : `<p class="note">${esc(f.t("now.done_none"))}</p>`;
   out.push({ id: "holy-done", nav: f.t("now.done"), html: `<section id="holy-done" class="nx-foot">`
-    + `<div><h2>${esc(f.t("now.holy"))}</h2><div class="nx-holy-row"><p class="nx-dots" aria-hidden="true">${dots}</p>`
+    + (!MADRID ? "" : `<div><h2>${esc(f.t("now.holy"))}</h2><div class="nx-holy-row"><p class="nx-dots" aria-hidden="true">${dots}</p>`
     + `<a class="btn primary nx-holy-btn" href="${PATHS.holygraph}">${esc(f.t("now.holy_open"))}</a></div>`
-    + `<p class="nx-lbl">${esc(f.t("now.holy_line", { done: f.num(valid.length), doing: f.num(doing) }))}</p></div>`
+    + `<p class="nx-lbl">${esc(f.t("now.holy_line", { done: f.num(valid.length), doing: f.num(doing) }))}</p></div>`)
     + `<div><h2>${esc(f.t("now.done"))}<span class="count"><span class="sep"> · </span>${esc(f.num(valid.length))}</span></h2>${done}</div></section>` });
   return out;
 }

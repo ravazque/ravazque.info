@@ -223,13 +223,17 @@ test("Technical domains: Skills or RNCP, RNCP first when there is any; RNCP a sq
   expect(html(web)).not.toContain("csv-bottom"); // phones: no Preview (owner, 2026-11-25)
 });
 
-test("Projects and retries shows in dev only, hidden in production (owner, 2026-12-02)", () => {
+test("the attempts line shows in dev only; production keeps the two cumulative charts (owner, 2026-12-03)", () => {
   const f = new Fmt("en");
   const all = [at("Libft", "rank-00", [[1, 2]])];
   const D = { projects: all, extras: { cursus: [], skills: [] }, insights: {}, summary: {}, given: [], received: [] };
   const secs = (dev: boolean) => projects(new Page(f, { period: "student", report: D, all_projects: all, derive: {} } as any, "projects", {}, dev));
   expect(secs(true).find((s) => s.id === "timeline")!.html).toContain('data-panel="timeline"');
-  expect(secs(false).find((s) => s.id === "timeline")).toBeUndefined();
+  const prod = secs(false).find((s) => s.id === "timeline")!.html;
+  expect(prod).not.toContain('data-panel="timeline"');
+  expect(prod).toContain('data-panel="cum-retries"');
+  expect(prod).toContain('data-panel="cum-validated"');
+  expect(prod).toContain(f.t("projects.cum_section"));
 });
 
 test("Pace for a transcender: how long the Common Core took, and how far the alumni estimate is", () => {

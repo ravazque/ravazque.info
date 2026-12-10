@@ -4,7 +4,7 @@ import { radar, radarTop, type Skill } from "../lib/graphs";
 import { ARROW, badge, esc, tipAttr } from "../lib/h";
 import { pyRound } from "../fmt";
 import { csv, facts, table } from "../lib/table";
-import { Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select, shortProject } from "./page";
+import { MADRID, Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select, shortProject } from "./page";
 import { workExperience } from "./evaluations";
 import projectSkills from "@data/project_skills.json";
 import tracks from "@data/tracks.json";
@@ -272,10 +272,10 @@ export function projects(pg: Page, stats: any = null): Section[] {
     { k: "attempts", t: f.t("col.attempts"), s: f.t("abbr.attempts"), num: true }, { k: "best", t: f.t("col.best"), num: true },
     { k: "days_to_pass", t: f.t("col.days_to_pass"), s: f.t("abbr.days_to_pass"), num: true, f: (e) => esc(f.num(e.days_to_pass)) },
     { k: "tries", t: f.t("col.tries"), ph: true, sv: (e) => e.tries.length, f: (e) => '<span class="marks">' + e.tries.map((x: any) => tryChip(f, x)).join("") + "</span>" },
-    { k: "madrid", t: f.t("pages.madrid"), nw: true, sv: (e) => examMadrid(pg, e, stats)?.text ?? "",
-      f: (e) => { const m = examMadrid(pg, e, stats); return m ? `<span${tipAttr(m.tip)}>${esc(m.text)}</span>` : "–"; } },
+    ...(MADRID ? [{ k: "madrid", t: f.t("pages.madrid"), nw: true, sv: (e: any) => examMadrid(pg, e, stats)?.text ?? "",
+      f: (e: any) => { const m = examMadrid(pg, e, stats); return m ? `<span${tipAttr(m.tip)}>${esc(m.text)}</span>` : "–"; } }] : []),
   ], exams, { label: f.t("exams.title"), sort: ["name", 1], empty: f.t("exams.none") })}</div>`
-    + (exams.length ? `<p class="note"><a href="${esc(pg.url("exams"))}">${esc(f.t("exams.madrid_all"))}</a></p>` : "")))) });
+    + (MADRID && exams.length ? `<p class="note"><a href="${esc(pg.url("exams"))}">${esc(f.t("exams.madrid_all"))}</a></p>` : "")))) });
 
   const [domains, domainsSwitch] = domainsBody(pg);
   out.push({ id: "domains", nav: f.t("domains.title"), html: section("domains", "", domains,
@@ -320,8 +320,9 @@ export function projects(pg: Page, stats: any = null): Section[] {
     blocks.push(`<div class="block" data-panel="timeline"><div class="block-head"><h3>${esc(f.t("projects.timeline_title"))}</h3>${key}</div>`
       + `${gantt(f, groups, { label: f.t("projects.timeline_aria"), emptyText: f.t("empty.period") })}</div>`);
   }
-  // Projects and retries: dev only, hidden in production (owner, 2026-12-02)
-  if (pg.dev) out.push({ id: "timeline", nav: f.t("nav.projects"), html: section("timeline", f.t("projects.title"), cols(...blocks, ...cumulative)) });
+  // Projects and retries (the attempts line) dev only; production keeps the two cumulative charts (owner, 2026-12-03)
+  const head = pg.dev ? f.t("projects.title") : f.t("projects.cum_section");
+  out.push({ id: "timeline", nav: pg.dev ? f.t("nav.projects") : head, html: section("timeline", head, cols(...blocks, ...cumulative)) });
   return out;
 }
 

@@ -102,15 +102,38 @@ function readPins(key: string): Pin[] {
   } catch { return []; }
 }
 
-/** A profile starts with no widgets and no stars (owner, 2026-12-01); lists kept before stay as they are. */
+// main (owner, 2026-12-03): a profile starts with the first widgets again, given once so that taking one away stays
+// that way, each with the one it goes under (the one before it unless said; over it when the third item says so);
+// `widgets:<login>:seeded` says how far down this list a profile was offered: "1" the first three, one more per number.
+// No stars to begin with (owner, 2026-12-01).
+const pin = (page: string, id: string): Pin => ({ page, id, label: "" });
+const FIRST_WIDGETS: [Pin, Pin | null, "over"?][] = [[pin("evaluations", "community"), null], [pin("campus", "rhythm"), pin("evaluations", "community")],
+  [pin("coalition", "bonus"), pin("campus", "rhythm")], [pin("evaluations", "log"), pin("coalition", "bonus")], [pin("campus", "where"), pin("evaluations", "log")],
+  [pin("evaluations", "feedback"), pin("evaluations", "log")], [pin("evaluations", "cancelled"), pin("evaluations", "log")],
+  [{ ...pin("projects", "pace"), folded: true }, pin("evaluations", "community"), "over"]]; // its figures, the charts folded away (owner, 2026-11-24)
+
 export function loadPins(login: string) {
   if (pins.login === login) return;
-  const key = `widgets:${login}`, widgets = readPins(key);
+  const key = `widgets:${login}`;
+  let widgets = readPins(key);
+  const seeded = store.get(`${key}:seeded`), same = (a: Pin, b: Pin) => a.page === b.page && a.id === b.id;
+  const offered = seeded ? +seeded + 2 : 0, now = String(FIRST_WIDGETS.length - 2);
+  const place = (list: Pin[], [d, under, over]: [Pin, Pin | null, "over"?]) => { // once, under (or over) the one it goes by (last without it)
+    if (list.some((w) => same(w, d))) return;
+    const at = under ? list.findIndex((w) => same(w, under)) : -1;
+    list.splice(at < 0 ? list.length : at + (over ? 0 : 1), 0, { ...d });
+  };
+  if (!seeded) {
+    const first: Pin[] = [];
+    FIRST_WIDGETS.forEach((e) => place(first, e));
+    widgets = [...first.filter((d) => !widgets.some((w) => same(w, d))), ...widgets];
+  } else FIRST_WIDGETS.slice(offered).forEach((e) => place(widgets, e)); // added since this profile was seeded
   // Activity is a widget (taken away to begin with); a profile that showed it, open ("") or folded ("min"), keeps it once
-  const a = store.get(`activity:${login}`);
-  if (a === "" || a === "min") {
-    if (!widgets.some((w) => w.page === "home" && w.id === "activity")) widgets.push({ page: "home", id: "activity", label: "" });
-    store.set(`activity:${login}`, "widget");
+  const a = store.get(`activity:${login}`), moved = a === "" || a === "min";
+  if (moved && !widgets.some((w) => w.page === "home" && w.id === "activity")) widgets.push(pin("home", "activity"));
+  if (moved) store.set(`activity:${login}`, "widget");
+  if (seeded !== now || moved) {
+    store.set(`${key}:seeded`, now);
     store.set(key, JSON.stringify(widgets));
   }
   Object.assign(pins, { login, stars: readPins(`stars:${login}`), widgets });

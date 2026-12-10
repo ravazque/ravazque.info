@@ -18,6 +18,7 @@ import (
 func main() {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
 	s := app.SettingsFromEnv()
+	s.CursusOnly = true // main: Monday's count covers the Cursus alone, for its one campus page (owner, 2026-12-03)
 	if err := s.Check(); err != nil {
 		slog.Error("settings", "error", err.Error())
 		os.Exit(1)

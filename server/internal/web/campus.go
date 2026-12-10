@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"ravazque.info/server/api42"
+	"ravazque.info/server/internal/app"
 	"ravazque.info/server/core"
 )
 
@@ -35,7 +36,7 @@ func (s *Server) loadCampus() {
 		return
 	}
 	if b, err := os.ReadFile(s.S.CampusStats); err == nil && json.Valid(b) {
-		b = core.DropLogins(b, s.S.OptoutLogins) // excluded since that count
+		b = s.cursusOnly(core.DropLogins(b, s.S.OptoutLogins)) // excluded since that count
 		s.campus.Store(&b)
 	}
 }
@@ -164,7 +165,9 @@ func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool)
 	res := count.Result()
 	// then the C Piscine (everyone who did it), when it may have changed; if only that part fails, the last one stays
 	head, print, due, why := s.lastPiscine(), s.optoutPrint(), true, "full"
-	if !full {
+	if s.S.CursusOnly {
+		due, why = false, "off"
+	} else if !full {
 		due, why = piscineDue(head, print, started, func(from, to time.Time) (bool, error) { return api42.PiscineEnded(ctx, s.API, gate, from, to) })
 	}
 	piscine := core.NewPiscineCount(s.S.OptoutLogins, started)
@@ -203,6 +206,9 @@ func (s *Server) runCampus(ctx context.Context, now func() time.Time, full bool)
 // ~2,550 requests, about 45 minutes) at the count's pace, after it and with the site open, and keeps its
 // core.PoolSummary in the count as "pool". A failure keeps the last one.
 func (s *Server) runPool(ctx context.Context, now func() time.Time) error {
+	if s.S.CursusOnly {
+		return nil
+	}
 	if !s.campusOn.CompareAndSwap(false, true) {
 		return errCampusBusy
 	}
@@ -325,7 +331,7 @@ func (s *Server) FollowCampus() {
 
 // keepCampus makes b the count shown, in memory and on disk (temp file, then rename).
 func (s *Server) keepCampus(b []byte) {
-	b = core.DropLogins(b, s.S.OptoutLogins) // an imported count may predate someone's exclusion
+	b = s.cursusOnly(core.DropLogins(b, s.S.OptoutLogins)) // an imported count may predate someone's exclusion
 	if p := s.S.CampusStats; p != "" {
 		if err := os.WriteFile(p+".tmp", b, 0o600); err != nil || os.Rename(p+".tmp", p) != nil {
 			slog.Warn("campus count not written to disk")
@@ -372,8 +378,12 @@ func (s *Server) campusImport(w http.ResponseWriter, r *http.Request, si signedI
 	writeJSON(w, 200, map[string]any{"ok": true})
 }
 
-// campusStats: the last count, for signed-in users only.
+// campusStats: the last count, for signed-in users who accepted the policy that names its logins.
 func (s *Server) campusStats(w http.ResponseWriter, r *http.Request, si signedIn) {
+	if !app.ConsentCurrent(s.Store, si.u.ID) {
+		writeJSON(w, 409, errBody("consent"))
+		return
+	}
 	var stats json.RawMessage
 	if b := s.campus.Load(); b != nil {
 		stats = *b
@@ -412,4 +422,21 @@ func (s *Server) campusRun(w http.ResponseWriter, r *http.Request, si signedIn) 
 		}
 	}()
 	writeJSON(w, 202, map[string]bool{"running": true})
+}
+
+// cursusOnly: main keeps no Piscine nor pool, not even from a count made elsewhere (owner, 2026-12-03), nor the start
+// years (retention and where each stands: on the Summary main doesn't serve; policy v12 keeps them out).
+func (s *Server) cursusOnly(b []byte) []byte {
+	if !s.S.CursusOnly {
+		return b
+	}
+	var m map[string]json.RawMessage
+	if json.Unmarshal(b, &m) != nil {
+		return b
+	}
+	delete(m, "piscine")
+	delete(m, "pool")
+	delete(m, "cohorts")
+	out, _ := json.Marshal(m)
+	return out
 }

@@ -106,7 +106,7 @@ func (s *Server) madridNow(read bool) map[string]any {
 	}
 	now := s.now() // read here: the count below runs on its own and must not touch the server's clock
 	n, ok, fresh := s.API.LastOnCampus(now)
-	if read && !fresh && s.onCampusOn.CompareAndSwap(false, true) {
+	if read && !fresh && !s.S.CursusOnly && s.onCampusOn.CompareAndSwap(false, true) {
 		go func() {
 			defer s.onCampusOn.Store(false)
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -134,8 +134,10 @@ func (s *Server) FollowMadrid() {
 		if _, err := s.API.Madrid(ctx, now); err != nil {
 			slog.Warn("madrid levels", "error", err.Error())
 		}
-		if _, err := s.API.OnCampus(ctx, now); err != nil {
-			slog.Warn("on campus", "error", err.Error())
+		if !s.S.CursusOnly {
+			if _, err := s.API.OnCampus(ctx, now); err != nil {
+				slog.Warn("on campus", "error", err.Error())
+			}
 		}
 		cancel()
 		select {

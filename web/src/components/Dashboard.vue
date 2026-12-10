@@ -8,7 +8,7 @@ import { VIEW_TTL, viewCache } from "../viewcache";
 import { closePops, dragScroll, hideTip, settle } from "../lib/behave";
 import { esc, initials, keywords, plain } from "../lib/h";
 import { parseCsv } from "../lib/table";
-import { CAMPUS_TABS, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
+import { CAMPUS_TABS, HOLY, MADRID, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
 import { lightView, nowPage } from "../views/now";
 import { offline } from "../offline";
 import { WIDGETS, profile as profileSections } from "../views/profile";
@@ -39,7 +39,7 @@ const params = computed(() => keptParams(Object.fromEntries(Object.entries(route
 // whole history only when its button asks. make dev: the owner's "Test: back after an hour" drops the saved report and
 // shows it as at a first sign-in (a real light read).
 const nowData = shallowRef<{ now: any; refreshing: boolean; madrid: any } | null>(null);
-const simple = computed(() => !state.status?.has_report);
+const simple = computed(() => MADRID && !state.status?.has_report); // main (owner, 2026-12-03): no simple profile
 const light = computed(() => lightView(nowData.value?.now));
 const busy = computed(() => ["queued", "running"].includes(state.status?.state || ""));
 // when the page's data was read: the report writes Madrid's time, the light summary an ISO instant
@@ -56,13 +56,18 @@ const madridCoalitions = shallowRef<any>(null);
 // and the holy graph the owner drew in the editor, if any (none: the one built into the app)
 const holyDrawn = shallowRef<any>(null);
 // your exams beside 42 Madrid's on Projects; on Profile, last week and the hucha
-const campusFor = (k: PageKey) => {
+watch(key, (k) => {
+  if (!MADRID) { // main: the Cursus' projects alone, and the holy graph
+    if (k !== "cc" && !(HOLY && k === "holygraph")) return;
+    if (!campusStats.value) api<{ stats: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; }).catch(() => {});
+    api<any>("/api/holygraph").then((g) => { holyDrawn.value = g || null; }).catch(() => {});
+    return;
+  }
   const graph = onCampus(k) || k === "holygraph";
   if (!graph && k !== "projects" && k !== "home") return; // Profile: last week and the hucha beside you
   if (!campusStats.value) api<{ stats: any; coalitions: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; madridCoalitions.value = r.coalitions; }).catch(() => {});
   if (graph) api<any>("/api/holygraph").then((g) => { holyDrawn.value = g || null; }).catch(() => {});
-};
-watch(key, campusFor, { immediate: true });
+}, { immediate: true });
 // a few titles' key words in the accent: [[marked]] in the texts, a span in the page, no mark in tips or the section index
 const sections = computed<Section[]>(() => drawn.value.map((s) => ({ ...s, html: keywords(s.html), nav: plain(s.nav) })));
 const drawn = computed<Section[]>(() => {
@@ -70,7 +75,7 @@ const drawn = computed<Section[]>(() => {
   if (simple.value && !simpleOk(key.value)) return []; // the light summary draws only its own pages (before the status lands too)
   const pv = pg.value;
   if (key.value === "home") {
-    if (offline) return profileSections(pv, pins.widgets, campusStats.value); // the offline export: a report, no summary
+    if (offline || !MADRID) return profileSections(pv, pins.widgets, campusStats.value); // the offline export and main: no summary
     const next = nowPage(pv, nowData.value?.now, nowData.value?.madrid, campusStats.value,
       { now: Date.now(), full: !simple.value, busy: busy.value });
     return simple.value ? next : [...next, ...profileSections(pv, pins.widgets, campusStats.value)];
@@ -78,7 +83,7 @@ const drawn = computed<Section[]>(() => {
   return key.value === "projects" ? projects(pv, campusStats.value) : key.value === "evaluations" ? evaluations(pv)
     : key.value === "people" ? people(pv) : key.value === "campus" ? campus(pv) : key.value === "coalition" ? coalition(pv)
     : key.value === "holygraph" ? holyPage(pv, campusStats.value, holyDrawn.value) : key.value === "madrid" ? summaryPage(pv, madridCoalitions.value ? { ...(campusStats.value || {}), coalitions: madridCoalitions.value } : campusStats.value)
-    : key.value === "exams" ? examsPage(pv, campusStats.value) : key.value === "cc" ? campusProjectsPage(pv, campusStats.value, holyDrawn.value)
+    : key.value === "exams" ? examsPage(pv, campusStats.value) : key.value === "cc" ? campusProjectsPage(pv, campusStats.value, holyDrawn.value, MADRID)
     : key.value === "piscine" ? campusPiscinePage(pv, campusStats.value, holyDrawn.value) : [];
 });
 
@@ -113,7 +118,17 @@ async function load() {
     let s = await status();
     if (s.state === "refused") return router.replace(`/refused?reason=${encodeURIComponent(s.message || "campus")}`);
     if (!s.consent) { screen.value = "consent"; return; }
-    fetchNow();
+    if (!MADRID && !s.has_report) { // main: the first extraction, as before the simple profile
+      // nothing queued (a sign-in within the hour after Delete my data, a session older than its report): ask for it;
+      // a 429 carries the wait, which the boot screen shows, and the next poll asks again
+      if (["none", "done"].includes(s.state)) { await api("/api/me/refresh", { method: "POST" }).catch(() => {}); s = await status(); }
+      if (!s.has_report) {
+        screen.value = "boot";
+        if (s.state !== "failed") poll = window.setTimeout(load, 2000);
+        return;
+      }
+    }
+    if (MADRID) fetchNow();
     if (simple.value) { // the simple profile: drawn at once, your summary fills it as it lands
       if (!simpleOk(key.value)) return router.replace(PATHS.home);
       screen.value = "page";
@@ -252,7 +267,8 @@ watch(sections, async () => {
 
 async function accept() {
   await api("/api/me/consent", { method: "POST", body: JSON.stringify({ accept: true }), headers: { "Content-Type": "application/json" } });
-  campusFor(key.value); // the count answers 409 until the current policy is accepted
+  // the campus count answers 409 until the current policy is accepted: asked again now
+  if (!campusStats.value && key.value === "cc") api<{ stats: any }>("/api/campus-stats").then((r) => { campusStats.value = r.stats; }).catch(() => {});
   load();
 }
 async function retry() { await api("/api/me/refresh", { method: "POST" }).catch(() => {}); load(); }
@@ -741,7 +757,7 @@ const shownPeriod = computed(() => key.value === "coalition"
       </nav>
       <p v-else-if="key === 'home' && state.status?.last" class="periods only">{{ f.t("today.as_of", { time: f.stamp(new Date(state.status.last).getTime()) }) }}</p>
     </header>
-    <nav v-if="onCampus(key)" class="campus-tabs" :aria-label="f.t('campus.tabs')">
+    <nav v-if="MADRID && onCampus(key)" class="campus-tabs" :aria-label="f.t('campus.tabs')">
       <RouterLink v-for="k in CAMPUS_TABS" :key="k" :to="PATHS[k]" :aria-current="k === key ? 'page' : undefined">{{ tabLabel(k) }}</RouterLink>
     </nav>
     <nav v-if="toc.length > 1 && key !== 'holygraph'" class="toc" :aria-label="f.t('rail.sections')"><a v-for="s in toc" :key="s.id" :href="`#${s.id}`">{{ s.nav }}</a></nav>

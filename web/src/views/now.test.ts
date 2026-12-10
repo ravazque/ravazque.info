@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Fmt } from "../fmt";
 import { plain } from "../lib/h";
-import { Page } from "./page";
+import { MADRID, Page } from "./page";
 import { lightView, nowPage, rows, until } from "./now";
 
 // synthetic figures only; Sunday 29 Nov 2026, 12:00 in Madrid
@@ -75,7 +75,7 @@ test("the hucha filling is an estimate; nothing ahead says so", () => {
 /** The row of the "You and 42 Madrid" table whose header is `label`. */
 const row = (html: string, label: string) => html.split("<tr").find((r) => r.includes(`>${label}<`)) || "";
 
-test("you and 42 Madrid: your figures beside the count's last week and the hourly ones, with the whole-history button", () => {
+test.skipIf(!MADRID)("you and 42 Madrid: your figures beside the count's last week and the hourly ones, with the whole-history button", () => {
   const n = N({ points: { given_7d: 9, given_week: 3, week_from: "2026-11-16", doubles_3d: 0, sale_at: null },
     projects: [...N().projects, { id: 3, name: "push_swap", slug: "push_swap", status: "finished", validated: true, mark: 100, marked: "2026-11-18 12:00", attempts: [] },
       { id: 4, name: "Exam Rank 03", slug: "exam-rank-03", status: "finished", validated: true, mark: 100, marked: "2026-11-22 20:00", attempts: [] }] });
@@ -106,7 +106,7 @@ test("you and 42 Madrid: your figures beside the count's last week and the hourl
   expect(nowPage(pg, n, null, null, { now: NOW, full: true, busy: false })[1].html).not.toMatch(/data-full|nx-reading/);
 });
 
-test("you and 42 Madrid without the count nor the hourly figures: your column, dots for 42 Madrid", () => {
+test.skipIf(!MADRID)("you and 42 Madrid without the count nor the hourly figures: your column, dots for 42 Madrid", () => {
   const n = N({ points: null });
   const ym = nowPage(new Page(f, lightView(n), "home", {}), n, null, null, { now: NOW, full: false, busy: false })[1].html;
   expect(plain(ym)).toContain("You and 42 Madrid");
@@ -115,7 +115,7 @@ test("you and 42 Madrid without the count nor the hourly figures: your column, d
   expect(row(ym, "Evaluations given")).toMatch(/>·<.*>·</s);
 });
 
-test("your evaluations stand beside the count's week only when it is the same week; else your last 7 days, said so", () => {
+test.skipIf(!MADRID)("your evaluations stand beside the count's week only when it is the same week; else your last 7 days, said so", () => {
   const n = N({ points: { given_7d: 9, given_week: 3, week_from: "2026-11-23", doubles_3d: 0, sale_at: null } });
   const ym = nowPage(new Page(f, lightView(n), "home", {}), n, null, S(null), { now: NOW, full: false, busy: false })[1].html;
   expect(row(ym, "Evaluations given")).toMatch(/>9<.*in the last 7 days.*>2\.4</s);
@@ -132,7 +132,7 @@ test("every value is escaped; more than twelve projects fold into a list", () =>
   expect(html).toContain("+3 more");
 });
 
-test("before your summary lands, the You column says nothing it does not know (no 0, no No)", () => {
+test.skipIf(!MADRID)("before your summary lands, the You column says nothing it does not know (no 0, no No)", () => {
   const ym = nowPage(new Page(f, lightView(null), "home", {}), null, { on_campus: 214, level_median: 7.8, students: 2400 }, S(sale), { now: NOW, full: false, busy: false })[1].html;
   for (const label of ["Level", "Projects passed", "Exams passed", "On campus now", "Evaluation points", "Wallet"]) expect(row(ym, label)).toMatch(/<\/th><td class="ym-none">·<\/td>/);
   expect(row(ym, "Projects passed")).toContain(">480<"); // 42 Madrid's side is known
