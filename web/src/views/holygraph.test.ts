@@ -77,7 +77,7 @@ test("a failed attempt names the negative flag that failed it, or says it had no
 test("the Outer Core lists every project of the holy graph, tried or not, branch by branch, with a search and a branch to pick", () => {
   const stats = { generated_at: "2026-11-25T17:00:00Z", requests: 1, seconds: 60, people: { total: 10, by_state: {} }, funnel: { c: { people: 10, reached: [10, 0, 0, 0, 0, 0, 0] }, python: { people: 0, reached: [0, 0, 0, 0, 0, 0, 0] } },
     blackhole: { by_milestone: {}, lost_on: [] }, cohorts: [], reasons: [], projects: [{ slug: "42cursus-scop", name: "scop", milestone: "outer-core", registered: 40, passed: 30, first_try: 20, failed: 5, lost_blackhole: 0 }] };
-  const outer = (params: Record<string, string> = {}) => campusProjectsPage(pageOf([], { quests: quests(0) }, params), stats).find((s) => s.id === "outer-core")!.html;
+  const outer = (params: Record<string, string> = {}) => campusProjectsPage(pageOf([], { quests: quests(0) }, params), stats, BARE).find((s) => s.id === "outer-core")!.html;
   const all = outer();
   expect(all).toContain("<b>scop</b>");
   expect(all).toContain("<b>kfs-<wbr>x</b>"); // never tried at 42 Madrid: still there, its donut empty
@@ -93,7 +93,9 @@ test("the Outer Core lists every project of the holy graph, tried or not, branch
 
 const statsWith = (projects: any[]) => ({ generated_at: "2026-11-25T17:00:00Z", requests: 1, seconds: 60, people: { total: 10, by_state: {} },
   funnel: { c: { people: 10, reached: [10, 0, 0, 0, 0, 0, 0] }, python: { people: 0, reached: [0, 0, 0, 0, 0, 0, 0] } }, blackhole: { by_milestone: {}, lost_on: [] }, cohorts: [], reasons: [], projects });
-const outerOf = (projects: any[], params: Record<string, string> = {}, graph: any = null) =>
+// the structure without the owner's editor drawing (nodes, links, groups) the built-in file carries
+const BARE = (() => { const g = JSON.parse(JSON.stringify(BUILT_IN)); delete g.nodes; delete g.links; delete g.layout; delete g.outer.groups; return g; })();
+const outerOf = (projects: any[], params: Record<string, string> = {}, graph: any = BARE) =>
   campusProjectsPage(pageOf([], { quests: quests(0) }, params), statsWith(projects), graph).find((s) => s.id === "outer-core")!.html;
 const donutOf = (html: string, name: string) => html.match(new RegExp(`<li class="donut[^"]*"[^>]*>(?:(?!</li>)[\\s\\S])*<b>${name}</b>`))![0];
 
@@ -138,7 +140,7 @@ test("the Outer Core's groups: the owner's from the editor, the rest under one h
   expect(plain).not.toMatch(/<h3>dr-quine<span/); // a branch of one goes with the single ones
   // cc1, which libasm's B and ft_yacc both lead to, shows in both branches
   expect((plain.match(/<b>cc1<\/b>/g) || []).length).toBe(2);
-  const g = JSON.parse(JSON.stringify(BUILT_IN));
+  const g = JSON.parse(JSON.stringify(BARE));
   g.outer.groups = [{ name: "Assembly", slugs: ["libasm", "b"] }];
   const own = outerOf([], {}, g);
   expect(own).toMatch(/<h3>Assembly<span class="count">/);

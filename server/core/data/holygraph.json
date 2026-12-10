@@ -858,7 +858,23 @@
     "part_time-i-part_time-i-company-final-evaluation",
     "part_time-i-part_time-i-peer-video"
    ]
-  }
+  },
+  "groups": [
+   {
+    "name": "W. Experience II",
+    "slugs": [
+     "work-experience-ii",
+     "part_time-ii"
+    ]
+   },
+   {
+    "name": "W. Experience I",
+    "slugs": [
+     "work-experience-i",
+     "part_time-i"
+    ]
+   }
+  ]
  },
  "projects": {
   "42_collaborative_resume": {
@@ -2574,5 +2590,1091 @@
    "name": "Work Experience II - Peer Video",
    "hours": 168
   }
+ },
+ "nodes": {
+  "piscine-deep-learning": {
+   "dx": 160,
+   "dy": 91
+  },
+  "42cursus-dslr": {
+   "dx": 188,
+   "dy": 13
+  },
+  "42cursus-call-me-maybe": {
+   "dx": 31,
+   "dy": 348
+  },
+  "inception-of-things": {
+   "dx": 163,
+   "dy": 155
+  },
+  "42cursus-cloud-1": {
+   "dx": 223,
+   "dy": 99
+  },
+  "ft_lgtm": {
+   "dx": 98,
+   "dy": 83
+  },
+  "42cursus-ft_linear_regression": {
+   "dx": 395,
+   "dy": 43
+  },
+  "42cursus-rag-against-the-machine": {
+   "dx": -37,
+   "dy": 409
+  },
+  "42cursus-agent-smith": {
+   "dx": -115,
+   "dy": 469
+  },
+  "leaffliction": {
+   "dx": 229,
+   "dy": -29
+  },
+  "learn2slither": {
+   "dx": 190,
+   "dy": -47
+  },
+  "42cursus-total-perspective-vortex": {
+   "dx": 167,
+   "dy": 16
+  },
+  "42cursus-multilayer-perceptron": {
+   "dx": 215,
+   "dy": 65
+  },
+  "ftl_quantum": {
+   "dx": 195,
+   "dy": 63
+  },
+  "supercharge": {
+   "dx": 177,
+   "dy": 61
+  },
+  "42cursus-computorv1": {
+   "dx": 200,
+   "dy": 95
+  },
+  "42cursus-computorv2": {
+   "dx": 175,
+   "dy": 86
+  },
+  "matrix": {
+   "dx": 186,
+   "dy": 222
+  },
+  "ready-set-boole": {
+   "dx": 273,
+   "dy": 173
+  },
+  "ft_kalman": {
+   "dx": 173,
+   "dy": 202
+  },
+  "ft_kleene": {
+   "dx": 248,
+   "dy": 192
+  },
+  "42cursus-n-puzzle": {
+   "dx": 188,
+   "dy": 159
+  },
+  "tokenzwap": {
+   "dx": 173,
+   "dy": 97
+  },
+  "tokenizeart": {
+   "dx": 229,
+   "dy": 123
+  },
+  "tokenizer": {
+   "dx": 270,
+   "dy": 94
+  },
+  "datomic": {
+   "dx": 303,
+   "dy": 105
+  },
+  "42cursus-lem_in": {
+   "dx": 262,
+   "dy": -67
+  },
+  "42cursus-rubik": {
+   "dx": 278,
+   "dy": 146
+  },
+  "42cursus-gomoku": {
+   "dx": 126,
+   "dy": 73
+  },
+  "42cursus-krpsim": {
+   "dx": 104,
+   "dy": 218
+  },
+  "42cursus-expert-system": {
+   "dx": 122,
+   "dy": 363
+  },
+  "piscine-django": {
+   "dx": 292,
+   "dy": 117
+  },
+  "42cursus-camagru": {
+   "dx": 522,
+   "dy": 291
+  },
+  "42cursus-red-tetris": {
+   "dx": 374,
+   "dy": 235
+  },
+  "42cursus-matcha": {
+   "dx": 358,
+   "dy": 21
+  },
+  "42cursus-hypertube": {
+   "dx": 340,
+   "dy": -19
+  },
+  "mobile": {
+   "dx": 399,
+   "dy": 38
+  },
+  "startup-experience": {
+   "dx": 380,
+   "dy": -4
+  },
+  "work-experience-ii": {
+   "dx": 361,
+   "dy": 32
+  },
+  "work-experience-i": {
+   "dx": 334,
+   "dy": 73
+  },
+  "part_time-i": {
+   "dx": 401,
+   "dy": 198
+  },
+  "part_time-ii": {
+   "dx": 565,
+   "dy": 249
+  },
+  "42cursus-rushes": {
+   "dx": 147,
+   "dy": -190
+  },
+  "ai-rushes": {
+   "dx": -59,
+   "dy": -182
+  },
+  "42cursus-darkly": {
+   "dx": 151,
+   "dy": -9
+  },
+  "42cursus-music-room": {
+   "dx": 253,
+   "dy": 127
+  },
+  "42cursus-ft_hangouts": {
+   "dx": 620,
+   "dy": 35
+  },
+  "42cursus-swifty-companion": {
+   "dx": 437,
+   "dy": -21
+  },
+  "42cursus-swifty-proteins": {
+   "dx": 436,
+   "dy": -12
+  },
+  "peace_break": {
+   "dx": 431,
+   "dy": -2
+  },
+  "open-project": {
+   "dx": -8,
+   "dy": -228
+  },
+  "unity": {
+   "dx": -41,
+   "dy": -229
+  },
+  "42cursus-rt": {
+   "dx": 102,
+   "dy": -169
+  },
+  "42cursus-zappy": {
+   "dx": 220,
+   "dy": -103
+  },
+  "42cursus-scop": {
+   "dx": -47,
+   "dy": -211
+  },
+  "42cursus-ft_vox": {
+   "dx": -136,
+   "dy": -181
+  },
+  "42cursus-42run": {
+   "dx": -259,
+   "dy": -149
+  },
+  "42cursus-humangl": {
+   "dx": 17,
+   "dy": -213
+  },
+  "42cursus-bomberman": {
+   "dx": -22,
+   "dy": -235
+  },
+  "ft_minecraft": {
+   "dx": -12,
+   "dy": -136
+  },
+  "very_real_engine": {
+   "dx": 116,
+   "dy": -171
+  },
+  "ft_newton": {
+   "dx": 165,
+   "dy": -221
+  },
+  "42cursus-guimp": {
+   "dx": -34,
+   "dy": -207
+  },
+  "42cursus-shaderpixel": {
+   "dx": -95,
+   "dy": -187
+  },
+  "42cursus-particle-system": {
+   "dx": -63,
+   "dy": -111
+  },
+  "42cursus-in-the-shadows": {
+   "dx": -290,
+   "dy": -330
+  },
+  "42cursus-xv": {
+   "dx": -235,
+   "dy": -309
+  },
+  "freddie-mercury": {
+   "dx": -323,
+   "dy": -244
+  },
+  "42cursus-mod1": {
+   "dx": -202,
+   "dy": -133
+  },
+  "42cursus-piscine-ocaml": {
+   "dx": -76,
+   "dy": -159
+  },
+  "42cursus-avaj-launcher": {
+   "dx": -114,
+   "dy": -172
+  },
+  "42cursus-swingy": {
+   "dx": -90,
+   "dy": -205
+  },
+  "42cursus-fix-me": {
+   "dx": -64,
+   "dy": -234
+  },
+  "42cursus-ft_turing": {
+   "dx": -139,
+   "dy": -170
+  },
+  "42cursus-h42n42": {
+   "dx": -149,
+   "dy": -233
+  },
+  "42cursus-ft_ality": {
+   "dx": -113,
+   "dy": -197
+  },
+  "42cursus-doom-nukem": {
+   "dx": -99,
+   "dy": -178
+  },
+  "piscine-object": {
+   "dx": -133,
+   "dy": -139
+  },
+  "libftpp": {
+   "dx": -141,
+   "dy": -179
+  },
+  "abstract_data": {
+   "dx": -102,
+   "dy": -164
+  },
+  "42cursus-abstract-vm": {
+   "dx": -89,
+   "dy": -330
+  },
+  "42cursus-taskmaster": {
+   "dx": -205,
+   "dy": -115
+  },
+  "42cursus-matt-daemon": {
+   "dx": -196,
+   "dy": -127
+  },
+  "42cursus-ft_select": {
+   "dx": -71,
+   "dy": -182
+  },
+  "42cursus-ft_script": {
+   "dx": -141,
+   "dy": -309
+  },
+  "42cursus-ft_ls": {
+   "dx": -197,
+   "dy": -12
+  },
+  "42cursus-malloc": {
+   "dx": -136,
+   "dy": 29
+  },
+  "nm": {
+   "dx": -171,
+   "dy": 99
+  },
+  "42cursus-lem-ipc": {
+   "dx": -123,
+   "dy": 25
+  },
+  "42cursus-nibbler": {
+   "dx": -135,
+   "dy": 33
+  },
+  "42cursus-strace": {
+   "dx": -82,
+   "dy": 8
+  },
+  "retroemu": {
+   "dx": -124,
+   "dy": 22
+  },
+  "42cursus-ft_linux": {
+   "dx": -166,
+   "dy": 167
+  },
+  "42cursus-little-penguin-1": {
+   "dx": -187,
+   "dy": 121
+  },
+  "42cursus-kfs-1": {
+   "dx": -154,
+   "dy": 140
+  },
+  "42cursus-kfs-2": {
+   "dx": -249,
+   "dy": -15
+  },
+  "42cursus-kfs-3": {
+   "dx": -179,
+   "dy": 145
+  },
+  "42cursus-kfs-4": {
+   "dx": -260,
+   "dy": -11
+  },
+  "42cursus-kfs-5": {
+   "dx": -195,
+   "dy": 162
+  },
+  "42cursus-kfs-6": {
+   "dx": -270,
+   "dy": 4
+  },
+  "42cursus-kfs-7": {
+   "dx": -210,
+   "dy": 181
+  },
+  "42cursus-kfs-8": {
+   "dx": -281,
+   "dy": 28
+  },
+  "42cursus-kfs-9": {
+   "dx": -219,
+   "dy": 203
+  },
+  "42cursus-kfs-x": {
+   "dx": -297,
+   "dy": 61
+  },
+  "ft_lex": {
+   "dx": -213,
+   "dy": 121
+  },
+  "libasm": {
+   "dx": -201,
+   "dy": 125
+  },
+  "b": {
+   "dx": -207,
+   "dy": 115
+  },
+  "ft_yacc": {
+   "dx": -217,
+   "dy": 117
+  },
+  "cc1": {
+   "dx": -200,
+   "dy": 90
+  },
+  "42cursus-userspace_digressions": {
+   "dx": -288,
+   "dy": 241
+  },
+  "42cursus-filesystem": {
+   "dx": -266,
+   "dy": -29
+  },
+  "42cursus-drivers-and-interrupts": {
+   "dx": -253,
+   "dy": 79
+  },
+  "42cursus-process-and-memory": {
+   "dx": -206,
+   "dy": 28
+  },
+  "42cursus-corewar": {
+   "dx": -173,
+   "dy": -3
+  },
+  "cybersecurity": {
+   "dx": -224,
+   "dy": 95
+  },
+  "42cursus-snow-crash": {
+   "dx": -187,
+   "dy": 112
+  },
+  "42cursus-boot2root": {
+   "dx": -286,
+   "dy": 25
+  },
+  "unleashthebox": {
+   "dx": -272,
+   "dy": 22
+  },
+  "42cursus-rainfall": {
+   "dx": -132,
+   "dy": 141
+  },
+  "42cursus-override": {
+   "dx": -110,
+   "dy": 137
+  },
+  "42cursus-42sh": {
+   "dx": -218,
+   "dy": 190
+  },
+  "tinky-winkey": {
+   "dx": -245,
+   "dy": 200
+  },
+  "42cursus-woody-woodpacker": {
+   "dx": -325,
+   "dy": 141
+  },
+  "42cursus-ft_shield": {
+   "dx": -305,
+   "dy": 221
+  },
+  "ft_malcolm": {
+   "dx": -183,
+   "dy": -150
+  },
+  "bgp-at-doors-of-autonomous-systems-is-simple": {
+   "dx": -281,
+   "dy": -96
+  },
+  "42cursus-ft_ping": {
+   "dx": -167,
+   "dy": -172
+  },
+  "42cursus-ft_traceroute": {
+   "dx": -227,
+   "dy": -80
+  },
+  "42cursus-ft_nmap": {
+   "dx": -223,
+   "dy": -224
+  },
+  "42cursus-ft_ssl_des": {
+   "dx": -209,
+   "dy": -151
+  },
+  "42cursus-ft_ssl_md5": {
+   "dx": -210,
+   "dy": -172
+  },
+  "42cursus-ft_ssl_rsa": {
+   "dx": -210,
+   "dy": -128
+  },
+  "42cursus-dr-quine": {
+   "dx": -260,
+   "dy": 257
+  },
+  "42cursus-famine": {
+   "dx": -270,
+   "dy": 146
+  },
+  "42cursus-pestilence": {
+   "dx": -109,
+   "dy": 192
+  },
+  "42cursus-war": {
+   "dx": -43,
+   "dy": 137
+  },
+  "42cursus-death": {
+   "dx": -373,
+   "dy": 183
+  },
+  "inception-of-context": {
+   "dx": -33,
+   "dy": 61
+  },
+  "inception-of-wisdom": {
+   "dx": -213,
+   "dy": 132
+  },
+  "ecomesh": {
+   "dx": 39,
+   "dy": 233
+  },
+  "activediscovery": {
+   "dx": -5,
+   "dy": -53
+  },
+  "automaticdirectory": {
+   "dx": -10,
+   "dy": -39
+  }
+ },
+ "links": {
+  "hide": [
+   "piscine-deep-learning>42cursus-call-me-maybe",
+   "42cursus-dslr>42cursus-ft_linear_regression",
+   "42cursus-n-puzzle>42cursus-expert-system",
+   "42cursus-n-puzzle>42cursus-krpsim",
+   ">matrix",
+   "matrix>ready-set-boole",
+   ">42cursus-computorv1",
+   ">tokenizer",
+   ">datomic",
+   ">piscine-django",
+   ">mobile",
+   "piscine-django>42cursus-camagru",
+   "piscine-django>42cursus-darkly",
+   "piscine-django>42cursus-music-room",
+   "mobile>42cursus-ft_hangouts",
+   "mobile>42cursus-swifty-companion",
+   "piscine-django>42cursus-red-tetris",
+   ">part_time-ii",
+   ">part_time-i",
+   "42cursus-camagru>42cursus-matcha",
+   "42cursus-matcha>42cursus-hypertube",
+   ">work-experience-i",
+   ">work-experience-ii",
+   ">startup-experience",
+   ">ai-rushes",
+   ">42cursus-rushes",
+   ">42cursus-zappy",
+   ">42cursus-rt",
+   "unity>42cursus-in-the-shadows",
+   ">unity",
+   ">42cursus-doom-nukem",
+   ">42cursus-mod1",
+   ">42cursus-guimp",
+   ">42cursus-piscine-ocaml",
+   ">piscine-object",
+   ">42cursus-taskmaster",
+   ">42cursus-ft_select",
+   ">42cursus-ft_script",
+   ">42cursus-ft_ls",
+   ">nm",
+   ">ft_lex",
+   ">libasm",
+   "42cursus-little-penguin-1>42cursus-userspace_digressions",
+   "42cursus-little-penguin-1>42cursus-drivers-and-interrupts",
+   "42cursus-process-and-memory>42cursus-filesystem",
+   "42cursus-drivers-and-interrupts>42cursus-filesystem",
+   "42cursus-little-penguin-1>42cursus-process-and-memory",
+   ">42cursus-corewar",
+   ">42cursus-42sh",
+   ">tinky-winkey",
+   ">42cursus-woody-woodpacker",
+   ">cybersecurity",
+   ">42cursus-ft_ping",
+   ">bgp-at-doors-of-autonomous-systems-is-simple",
+   ">ft_malcolm",
+   ">activediscovery",
+   ">inception-of-things",
+   ">42cursus-cloud-1",
+   ">ft_lgtm",
+   ">inception-of-context",
+   ">ecomesh",
+   ">inception-of-wisdom",
+   ">42cursus-dr-quine"
+  ],
+  "add": [
+   {
+    "id": "l1",
+    "from": {
+     "node": "42cursus-ft_linear_regression"
+    },
+    "to": {
+     "line": "piscine-deep-learning>42cursus-dslr",
+     "t": 0.565
+    }
+   },
+   {
+    "id": "l2",
+    "from": {
+     "node": "42cursus-call-me-maybe"
+    },
+    "to": {
+     "line": "piscine-deep-learning>42cursus-dslr",
+     "t": 0.679
+    }
+   },
+   {
+    "id": "l3",
+    "from": {
+     "node": "ready-set-boole"
+    },
+    "to": {
+     "x": -782,
+     "y": -3
+    }
+   },
+   {
+    "id": "l4",
+    "from": {
+     "node": "matrix"
+    },
+    "to": {
+     "line": "l3",
+     "t": 1
+    }
+   },
+   {
+    "id": "l5",
+    "from": {
+     "node": "42cursus-computorv1"
+    },
+    "to": {
+     "x": -764,
+     "y": -167
+    }
+   },
+   {
+    "id": "l6",
+    "from": {
+     "node": "42cursus-n-puzzle"
+    },
+    "to": {
+     "node": "42cursus-krpsim"
+    }
+   },
+   {
+    "id": "l7",
+    "from": {
+     "node": "42cursus-expert-system"
+    },
+    "to": {
+     "node": "42cursus-n-puzzle"
+    }
+   },
+   {
+    "id": "l8",
+    "from": {
+     "node": "tokenizer"
+    },
+    "to": {
+     "x": -709,
+     "y": 332
+    }
+   },
+   {
+    "id": "l9",
+    "from": {
+     "node": "datomic"
+    },
+    "to": {
+     "x": -657,
+     "y": 421
+    }
+   },
+   {
+    "id": "l10",
+    "from": {
+     "node": "piscine-ror"
+    },
+    "to": {
+     "x": -807,
+     "y": 738
+    }
+   },
+   {
+    "id": "l11",
+    "from": {
+     "node": "piscine-ror"
+    },
+    "to": {
+     "x": -554,
+     "y": 549
+    }
+   },
+   {
+    "id": "l12",
+    "from": {
+     "node": "42cursus-hypertube"
+    },
+    "to": {
+     "node": "42cursus-matcha"
+    }
+   },
+   {
+    "id": "l13",
+    "from": {
+     "node": "42cursus-matcha"
+    },
+    "to": {
+     "line": "l15",
+     "t": 0.919
+    }
+   },
+   {
+    "id": "l14",
+    "from": {
+     "node": "42cursus-darkly"
+    },
+    "to": {
+     "line": "l10",
+     "t": 1
+    }
+   },
+   {
+    "id": "l15",
+    "from": {
+     "node": "42cursus-music-room"
+    },
+    "to": {
+     "line": "l10",
+     "t": 0.97
+    }
+   },
+   {
+    "id": "l16",
+    "from": {
+     "node": "42cursus-red-tetris"
+    },
+    "to": {
+     "line": "l14",
+     "t": 0.991
+    }
+   },
+   {
+    "id": "l17",
+    "from": {
+     "node": "42cursus-camagru"
+    },
+    "to": {
+     "line": "l15",
+     "t": 0.928
+    }
+   },
+   {
+    "id": "l18",
+    "from": {
+     "node": "mobile"
+    },
+    "to": {
+     "x": -375,
+     "y": 683
+    }
+   },
+   {
+    "id": "l19",
+    "from": {
+     "node": "mobile"
+    },
+    "to": {
+     "node": "42cursus-ft_hangouts"
+    }
+   },
+   {
+    "id": "l20",
+    "from": {
+     "node": "mobile"
+    },
+    "to": {
+     "node": "42cursus-swifty-companion"
+    }
+   },
+   {
+    "id": "l21",
+    "from": {
+     "node": "work-experience-ii"
+    },
+    "to": {
+     "node": "part_time-ii"
+    }
+   },
+   {
+    "id": "l22",
+    "from": {
+     "node": "work-experience-i"
+    },
+    "to": {
+     "node": "part_time-i"
+    }
+   },
+   {
+    "id": "l23",
+    "from": {
+     "node": "unity"
+    },
+    "to": {
+     "x": 266,
+     "y": 732
+    }
+   },
+   {
+    "id": "l24",
+    "from": {
+     "node": "42cursus-rt"
+    },
+    "to": {
+     "node": "unity"
+    }
+   },
+   {
+    "id": "l25",
+    "from": {
+     "node": "42cursus-in-the-shadows"
+    },
+    "to": {
+     "x": 137,
+     "y": 768
+    }
+   },
+   {
+    "id": "l26",
+    "from": {
+     "node": "42cursus-guimp"
+    },
+    "to": {
+     "x": 618,
+     "y": 474
+    }
+   },
+   {
+    "id": "l27",
+    "from": {
+     "node": "42cursus-mod1"
+    },
+    "to": {
+     "line": "l26",
+     "t": 0.581
+    }
+   },
+   {
+    "id": "l28",
+    "from": {
+     "node": "42cursus-doom-nukem"
+    },
+    "to": {
+     "x": 677,
+     "y": 392
+    }
+   },
+   {
+    "id": "l29",
+    "from": {
+     "x": 707,
+     "y": 330
+    },
+    "to": {
+     "node": "42cursus-piscine-ocaml"
+    }
+   },
+   {
+    "id": "l30",
+    "from": {
+     "node": "42cursus-ft_ls"
+    },
+    "to": {
+     "line": ">42cursus-malloc",
+     "t": 0.524
+    }
+   },
+   {
+    "id": "l31",
+    "from": {
+     "node": "nm"
+    },
+    "to": {
+     "line": ">42cursus-malloc",
+     "t": 0.523
+    }
+   },
+   {
+    "id": "l32",
+    "from": {
+     "node": "42cursus-userspace_digressions"
+    },
+    "to": {
+     "node": "42cursus-little-penguin-1"
+    }
+   },
+   {
+    "id": "l33",
+    "from": {
+     "node": "42cursus-drivers-and-interrupts"
+    },
+    "to": {
+     "node": "42cursus-little-penguin-1"
+    }
+   },
+   {
+    "id": "l34",
+    "from": {
+     "node": "42cursus-process-and-memory"
+    },
+    "to": {
+     "node": "42cursus-little-penguin-1"
+    }
+   },
+   {
+    "id": "l35",
+    "from": {
+     "node": "42cursus-filesystem"
+    },
+    "to": {
+     "node": "42cursus-drivers-and-interrupts"
+    }
+   },
+   {
+    "id": "l36",
+    "from": {
+     "node": "42cursus-filesystem"
+    },
+    "to": {
+     "node": "42cursus-process-and-memory"
+    }
+   },
+   {
+    "id": "l37",
+    "from": {
+     "node": "tinky-winkey"
+    },
+    "to": {
+     "x": 108,
+     "y": -774
+    }
+   },
+   {
+    "id": "l38",
+    "from": {
+     "node": "42cursus-42sh"
+    },
+    "to": {
+     "x": 213,
+     "y": -750
+    }
+   },
+   {
+    "id": "l39",
+    "from": {
+     "node": "42cursus-woody-woodpacker"
+    },
+    "to": {
+     "x": -98,
+     "y": -772
+    }
+   },
+   {
+    "id": "l40",
+    "from": {
+     "node": "42cursus-dr-quine"
+    },
+    "to": {
+     "line": "l39",
+     "t": 0.558
+    }
+   },
+   {
+    "id": "l41",
+    "from": {
+     "node": "inception-of-wisdom"
+    },
+    "to": {
+     "x": -529,
+     "y": -582
+    }
+   },
+   {
+    "id": "l42",
+    "from": {
+     "node": "inception-of-things"
+    },
+    "to": {
+     "line": "l41",
+     "t": 0.816
+    }
+   },
+   {
+    "id": "l43",
+    "from": {
+     "node": "42cursus-cloud-1"
+    },
+    "to": {
+     "line": "l41",
+     "t": 0.818
+    }
+   },
+   {
+    "id": "l44",
+    "from": {
+     "node": "ft_lgtm"
+    },
+    "to": {
+     "line": "l41",
+     "t": 0.568
+    }
+   },
+   {
+    "id": "l45",
+    "from": {
+     "node": "inception-of-context"
+    },
+    "to": {
+     "line": "l41",
+     "t": 0.317
+    }
+   },
+   {
+    "id": "l46",
+    "from": {
+     "node": "ecomesh"
+    },
+    "to": {
+     "x": -386,
+     "y": -681
+    }
+   }
+  ]
  }
 }
