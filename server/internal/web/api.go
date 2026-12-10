@@ -136,12 +136,15 @@ func (s *Server) view(w http.ResponseWriter, r *http.Request, si signedIn) {
 		return
 	}
 	periods := data.Obj("periods")
+	def := "student" // the default again since 2026-12-10 (owner; All from 2026-11-20), whatever a saved report names
+	for _, k := range []string{"all", periods.Keys()[0]} {
+		if !slices.Contains(periods.Keys(), def) {
+			def = k
+		}
+	}
 	p := r.URL.Query().Get("period")
 	if !slices.Contains(periods.Keys(), p) {
-		p = "all" // the default since 2026-11-20 (owner), whatever a saved report names
-		if !slices.Contains(periods.Keys(), p) {
-			p = periods.Keys()[0]
-		}
+		p = def
 	}
 	rep, all := periods.Obj(p), periods.Obj("all")
 	if _, has := periods.Get("all"); !has {
@@ -158,7 +161,7 @@ func (s *Server) view(w http.ResponseWriter, r *http.Request, si signedIn) {
 		asStudent = core.FromKickoff(periods.Obj("piscine"), all)
 	}
 	writeJSON(w, 200, map[string]any{
-		"period": p, "periods": periods.Keys(), "default_period": "all", "light": data.V("light"),
+		"period": p, "periods": periods.Keys(), "default_period": def, "light": data.V("light"),
 		"seat_days": data.V("seat_days"), "report": rep, "derive": core.Derive(rep, all, s.now()),
 		"layout": data.V("layout"), "connections": data.Obj("connections").V(p), "network": data.Obj("network").V(p),
 		"promo": data.V("promo"), "coalitions": s.coalitionsFor(data), "all_projects": all.V("projects"), "all_cursus": all.Obj("extras").V("cursus"),

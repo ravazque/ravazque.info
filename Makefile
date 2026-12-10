@@ -11,7 +11,7 @@ OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
 .DEFAULT_GOAL := help
-.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs
+.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-recount production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs
 
 help: ## Show this help
 	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
@@ -96,6 +96,13 @@ production: .env web/Caddyfile.local ## Build and start production at https://ra
 	@grep -q '^TUNNEL_TOKEN=.' .env || { echo "TUNNEL_TOKEN is empty in .env: create the tunnel in Cloudflare first (README)"; exit 1; }
 	@wait=$$(bash tools/campus-check.sh) || exit 1; CAMPUS_WAIT=$$wait $(COMPOSE) --profile tunnel up -d --build
 	@echo "Public: https://ravazque.info (the FT_UID app needs the redirect URI https://ravazque.info/auth/callback)"
+
+production-recount: .env ## Production: count 42 Madrid again now (~1,800 requests to 42, the site closed to all but you up to an hour); the old count kept as campus.json.bak
+	@$(COMPOSE) ps -q --status running api | grep -q . || { echo "Production is not running: make production first"; exit 1; }
+	@read -r -p "Count 42 Madrid again now in production (about 1,800 requests, the site closed to all but you up to an hour)? [y/N] " a; case "$$a" in [yY]*) ;; *) echo "Nothing done."; exit 1 ;; esac
+	@docker run --rm -v ravazque-info_consent:/d alpine sh -c 'if [ -f /d/campus.json ]; then mv -f /d/campus.json /d/campus.json.bak; fi'
+	@CAMPUS_WAIT= $(COMPOSE) up -d --no-deps --force-recreate api
+	@echo "The api counts 42 Madrid a minute after it starts: follow it with make logs (Server stats shows it too). To go back: put campus.json.bak back as campus.json in the volume and recreate the api."
 
 production-down: ## Stop production and its tunnel (its volumes, the consent log among them, stay)
 	@$(COMPOSE) --profile tunnel down

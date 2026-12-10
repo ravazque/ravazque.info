@@ -119,3 +119,38 @@ test("the milestone rings carry no number (owner, 2026-12-01)", () => {
   expect(svg).toContain('class="hg-ring');
   expect(svg).not.toContain('class="hg-ml"');
 });
+
+// the editor's rings (owner, 2026-12-10): a radius of each ring's own, the rings outside it following; the bands between
+// them in the theme's accent, fading outwards; a line solid or dashed whatever its kind
+const radii = (svg: string) => [...svg.matchAll(/<circle class="hg-ring[^"]*" cx="0" cy="0" r="([\d.]+)"/g)].map((m) => +m[1]);
+test("a ring's own radius moves it and every ring outside it, the projects on them too", () => {
+  const before = cursusGraph(G, "c", look(), "C"), after = cursusGraph({ ...G, layout: { ring_dr_2: 50 } } as HolyData, "c", look(), "C");
+  const a = radii(before), b = radii(after);
+  expect(b.length).toBe(a.length);
+  expect(b[0]).toBe(a[0]);
+  b.slice(1).forEach((r, i) => expect(r).toBeCloseTo(a[i + 1] + 50, 0));
+  expect(shapes(after).find((s) => s.slug === "42cursus-libft")).toEqual(shapes(before).find((s) => s.slug === "42cursus-libft")); // the middle stays
+});
+
+test("the bands between the rings fill with the accent, fading outwards, only when asked", () => {
+  expect(cursusGraph(G, "c", look(), "C")).not.toContain("radialGradient");
+  const svg = cursusGraph({ ...G, layout: { ring_fill: 0.5 } } as HolyData, "c", look(), "C");
+  const id = svg.match(/<radialGradient id="([^"]+)"/)![1];
+  const stops = [...svg.matchAll(/<stop offset="([\d.]+)" style="stop-color:var\(--accent\);stop-opacity:([\d.]+)"\/>/g)].map((m) => [+m[1], +m[2]]);
+  expect(stops.length).toBe(radii(svg).length + 1);
+  expect(stops[0][1]).toBe(0.5);
+  expect(stops.at(-1)).toEqual([1, 0]);
+  stops.slice(1).forEach(([o, op], i) => { expect(o).toBeGreaterThan(stops[i][0]); expect(op).toBeLessThan(stops[i][1]); });
+  const close = svg.match(/<circle class="hg-ring cc" cx="0" cy="0" r="([\d.]+)"/)![1]; // up to the circle closing the Common Core
+  expect(svg).toContain(`<circle class="hg-fill" cx="0" cy="0" r="${close}" fill="url(#${id})"/>`);
+});
+
+test("a line drawn solid or dashed as the owner says, a second parent's too", () => {
+  const svg = cursusGraph(G, "c", look(), "C");
+  const second = svg.match(/<line class="hg-e[^"]* second"[^>]*data-link="([^"]+)"/)![1].replace(/&gt;/g, ">");
+  const plain = svg.match(/<line class="hg-e"[^>]*data-link="([^"]+)"/)![1].replace(/&gt;/g, ">");
+  const styled = cursusGraph({ ...G, links: { style: { [second]: "solid", [plain]: "dashed" } } } as HolyData, "c", look(), "C");
+  const cls = (id: string) => styled.match(new RegExp(`<line class="([^"]+)"[^>]*data-link="${id.replace(/>/g, "&gt;")}"`))![1];
+  expect(cls(second)).toMatch(/\bsolid\b/);
+  expect(cls(plain)).toMatch(/\bdashed\b/);
+});

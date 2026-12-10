@@ -130,7 +130,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
 test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 50, outstanding_3: 10, failed: 20, lost_blackhole: 5, in_progress: 15, frozen: 0, closed: 5, closed_unmarked: 5 }]);
   const ring = donutOf(html, "libasm");
-  expect([...ring.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "open", "none"]);
+  expect([...ring.matchAll(/<path class="dn-(?!sep)([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "open", "none"]);
   expect(ring).toContain(">50%</text>"); // gomoku's case: the ring no longer looks whole green at 50 %
 });
 
@@ -203,7 +203,7 @@ test("a project 1 to 4 people signed up for names them in its donut's tip and it
 test("42 Madrid · 42cursus switches between the two tracks only, the graph itself not on it; 42 Madrid · Piscine has its title alone", () => {
   const pg = pageOf([done("42cursus-libft", 115)], { quests: quests(0) }, {}, "student", "cc");
   const html = campusProjectsPage(pg, statsWith([])).map((s) => s.html).join("");
-  const seg = /<section id="madrid"><div class="panel-head"><h2>42 Madrid<\/h2>(<div class="seg".*?<\/div>)/s.exec(html)![1];
+  const seg = /<section id="madrid"><div class="panel-head"><h2>42 Madrid<\/h2>(<div class="seg kind-seg".*?<\/div>)/s.exec(html)![1];
   expect([...seg.matchAll(/href="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"))).toEqual(["/app/madrid/42cursus?period=student&graph=c#madrid", "/app/madrid/42cursus?period=student&graph=python#madrid"]);
   expect(html).not.toContain('class="hg-stage"');
   expect(html).not.toContain('id="cohorts"'); // on the summary now
@@ -233,7 +233,7 @@ test("a project 1 to 4 people did (policy v8): its slices and its whole tip with
     logins: ["peer01", "peer02"], reasons: { norme: 2 } }]);
   const b = donutOf(html, "B");
   expect(b).toContain(">&lt; 5</text>");
-  expect([...b.matchAll(/<path class="dn-([a-z]+)"/g)].map((m) => m[1])).toEqual(["pass", "failed"]);
+  expect([...b.matchAll(/<path class="dn-(?!sep)([a-z]+)"/g)].map((m) => m[1])).toEqual(["pass", "failed"]);
   const lines = b.match(/data-tip="([^"]*)"/)![1].split("\n");
   expect(lines.slice(0, 4)).toEqual(["B", "2 signed up, 3 attempts", "Who did it: peer01, peer02", "---"]);
   for (const s of ["50% passed · 1", "50% failed, never passed · 1", "· flag Norm: 2", "Passed on the first try: 1"]) expect(lines).toContain(s);
@@ -275,25 +275,25 @@ test("open attempts by zone in a donut's tip: an Alumni still on an Outer projec
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 60, failed: 10, lost_blackhole: 5, in_progress: 10,
     in_progress_alumni: 8, frozen: 0, closed: 7, closed_unmarked: 0 }]);
   const tip = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1];
-  expect(tip).toContain("8% still on it · Alumni, who can still do it · 8");
+  expect(tip).toContain("18% still on it · 18"); // Outer Core and Alumni on one line (owner, 2026-12-10)
+  expect(tip).not.toContain("Alumni");
   expect(tip).toContain("7% account closed · 7");
   expect(tip).toContain("0% frozen · 0"); // 0 has its line too
   expect(tip).not.toContain("Left unfinished");
 });
 
-test("a bigger project names an outcome of 1 to 4 people, and its ring shows who is still on it (owner, 2026-12-02: tokenizer)", () => {
+test("a bigger project names nobody, even an outcome of 1 to 4 people of a count from before (owner, 2026-12-10), and its ring shows who is still on it", () => {
   const html = outerOf([{ slug: "tokenizer", name: "tokenizer", milestone: "outer-core", registered: 10, passed: null, failed: 0, lost_blackhole: 0, in_progress: 8,
     in_progress_alumni: null, frozen: 0, closed: 0, closed_unmarked: 0, who: { passed: ["peer09", "peer10"], in_progress_alumni: ["peer11"] } }]);
   const donut = donutOf(html, "Tokenizer");
   expect(donut).toContain("dn-open");
   const tip = donut.match(/data-tip="([^"]*)"/)![1].replace(/&lt;/g, "<");
-  expect(tip).toContain("20% passed · 2 · peer09, peer10"); // a hidden figure its names tell (a count made before exact figures)
-  expect(tip).toContain("10% still on it · Alumni, who can still do it · 1 · peer11");
-  expect(tip).toContain("80% still on it · 8");
-  expect(tip).not.toContain("< 5");
+  expect(tip).toContain("Passed: < 5");
+  expect(tip).toContain("80% still on it · 8"); // the Alumni's hidden part of a count from before left out
+  expect(tip).not.toContain("peer");
 });
 
-test("a small project's ring says < 5 in the middle, its tip every figure with names, the reasons too; a ring with no colour keeps its outline (owner, 2026-12-02)", () => {
+test("a small project's ring says < 5 in the middle, its tip every figure and who did it, never how each did (owner, 2026-12-10); a ring with no colour keeps its outline", () => {
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 3, passed: 0, failed: 3, in_progress: 0, attempts: 3, failed_attempts: 3,
     logins: ["peer01", "peer02", "peer03"], reasons: { cheat: 3 }, who: { failed: ["peer01", "peer02", "peer03"] }, who_reasons: { cheat: ["peer01", "peer02", "peer03"] } },
     { slug: "cc1", name: "cc1", milestone: "outer-core", registered: 6, passed: 0, failed: 0, in_progress: 0, frozen: 0, closed: 6 }]);
@@ -301,8 +301,10 @@ test("a small project's ring says < 5 in the middle, its tip every figure with n
   expect(b).toContain(">&lt; 5</text>");
   expect(b).toContain('class="dn-failed"'); // the red ring
   const tip = b.match(/data-tip="([^"]*)"/)![1];
-  expect(tip).toContain("100% failed, never passed · 3 · peer01, peer02, peer03");
-  expect(tip).toMatch(/Cheat: 3 · peer01, peer02, peer03/);
+  expect(tip).toContain("Who did it: peer01, peer02, peer03");
+  expect(tip).toContain("100% failed, never passed · 3\n");
+  expect(tip).toMatch(/Cheat: 3(\n|$)/);
+  expect(tip.split("\n").filter((l) => l.includes("peer01"))).toEqual(["Who did it: peer01, peer02, peer03"]);
   expect(tip).not.toContain("&lt; 5");
   expect(donutOf(html, "cc1")).toContain("dn-edge"); // all of it the empty track: outlined, not a missing figure
 });
@@ -312,8 +314,9 @@ test("every tip reads the same whatever the size: each outcome line, 0 included,
     in_progress_alumni: 0, frozen: 0, closed: 0, closed_unmarked: 0, attempts: 10, failed_attempts: 1, first_try: 6, bonus: 2, max: 1, outstanding_3: 1, outstanding: 10,
     median_days: 74.6, median_mark: 125, reasons: { empty_work: 1 }, who: { failed: ["peer01"], bonus: ["peer02", "peer03"] }, who_reasons: { empty_work: ["peer01"] } }]);
   const lines = donutOf(html, "libasm").match(/data-tip="([^"]*)"/)![1].split("\n");
-  for (const l of ["50% passed · 6", "8% failed, never passed · 1 · peer01", "0% ran out of days (black hole) · 0", "42% still on it · 5", "0% frozen · 0", "0% account closed · 0",
-    "# Failed attempts: 1", "· flag Empty work: 1 · peer01", "# How they passed", "Passed on the first try: 6"]) expect(lines).toContain(l);
+  for (const l of ["50% passed · 6", "8% failed, never passed · 1", "0% ran out of days (black hole) · 0", "42% still on it · 5", "0% frozen · 0", "0% account closed · 0",
+    "# Failed attempts: 1", "· flag Empty work: 1", "# How they passed", "Passed on the first try: 6"]) expect(lines).toContain(l);
+  expect(lines.join("\n")).not.toContain("peer0");
   expect(lines.join("\n")).not.toMatch(/[<>] ?5/);
 });
 
@@ -332,4 +335,32 @@ test("an older count with no failed_attempts says \"–\" over its failed attemp
   const b = donutOf(html, "B");
   expect(b).not.toMatch(/Failed attempts: 0/);
   expect(b).toMatch(/Failed attempts: –/);
+});
+
+test("By milestone's count line and the Outer Core's lead are tips by their titles, not lines of text (owner, 2026-12-10)", () => {
+  const secs = campusProjectsPage(pageOf([], { quests: quests(0) }), statsWith([]), BARE, false);
+  const by = secs.find((s) => s.id === "by-milestone")!.html, outer = secs.find((s) => s.id === "outer-core")!.html;
+  expect(by).toMatch(/<h2>By (?:\[\[)?milestone(?:\]\])? <span class="info"[^>]*data-tip="Count of [^"]*requests to 42[^"]*&lt; 5\."/);
+  expect(by).not.toMatch(/<p class="note">Count of/);
+  expect(outer).toMatch(/<h2>Outer Core <span class="info"[^>]*data-tip="Every Outer Core project of the holy graph, \d+ of them/);
+  expect(outer).not.toMatch(/<p class="note">Every Outer Core/);
+});
+
+// owner, 2026-12-10: the ring is who handed in an attempt; who only signed up stands apart, under the donut and in the tip,
+// split into still with it open and gone without handing it in, each "< 5" from 1 to 4 unless the project is small
+test("a donut counts who handed in; who only signed up stands apart, under it and in its tip", () => {
+  const html = outerOf([{ slug: "42cursus-famine", name: "famine", milestone: "outer-core", registered: 10, passed: 6, failed: 2, lost_blackhole: 0, in_progress: 2, in_progress_alumni: 0, frozen: 0, closed: 0,
+    signed_up_open: 5, signed_up_gone: 2, attempts: 20, failed_attempts: 4 },
+    { slug: "42cursus-pestilence", name: "pestilence", milestone: "outer-core", registered: 2, passed: 2, failed: 0, in_progress: 0, signed_up_open: 1, signed_up_gone: 0, attempts: 3, logins: ["peer01", "peer02"] },
+    { slug: "42cursus-war", name: "war", milestone: "outer-core", registered: 0, passed: 0, signed_up_open: 3, signed_up_gone: 0 }]);
+  const big = donutOf(html, "famine"), tip = big.match(/data-tip="([^"]*)"/)![1];
+  expect(big).toContain("60%");
+  const under = (n: string) => html.match(new RegExp(`<b>${n}</b><span>([^<]*)</span>`))![1];
+  expect(under("famine")).toBe("+7 signed up");
+  expect(tip).toContain("10 handed in an attempt, 20 attempts");
+  expect(tip).toContain("Signed up, nothing handed in yet: 7 · with it open 5 · left without handing it in &lt; 5");
+  expect(donutOf(html, "pestilence").match(/data-tip="([^"]*)"/)![1]).toContain("Signed up, nothing handed in yet: 1 · with it open 1 · left without handing it in 0");
+  const none = donutOf(html, "war");
+  expect(under("war")).toBe("+3 signed up");
+  expect(none).toContain("Signed up, nothing handed in yet: 3");
 });

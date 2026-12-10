@@ -127,6 +127,12 @@ test("the Student/Piscine switch shows even with no coalition points to draw (re
   expect(coalition(pg).map((s) => s.html).join("")).toContain("coal=piscine");
 });
 
+test("the Student/Piscine switch shows with Student as the default period too: only a period you pick hides it (2026-12-10)", () => {
+  const pg = (params: Record<string, string>) => new Page(new Fmt("en"), { period: "student", default_period: "student", report: { piscine_coalition: { name: "Ignisaria" }, given: [], projects: [] }, all_projects: [], derive: {} } as any, "coalition", params);
+  expect(coalition(pg({})).map((s) => s.html).join("")).toContain("coal=piscine");
+  expect(coalition(pg({ period: "student" })).map((s) => s.html).join("")).not.toContain("coal=piscine");
+});
+
 test("review: the Piscine coalition's switch points at its own section", () => {
   const pg = new Page(new Fmt("en"), { period: "all", default_period: "all", report: { piscine_coalition: { name: "Ignisaria" }, given: [], projects: [] }, all_projects: [], derive: {} } as any, "coalition", { coal: "piscine" });
   const html = coalition(pg)[0].html;

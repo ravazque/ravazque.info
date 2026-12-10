@@ -1,10 +1,10 @@
-// Projects: your level and pace, skills, every project and attempt, exams, technical domains and the timeline.
-import { BAD, GOOD, NEUTRAL, S1, S2, type GanttItem, type SeatRow, empty, gantt, legend, lines, seatbars, vbars } from "../lib/charts";
+// Projects: your level and pace, skills, every project and attempt, exams, technical domains and the cumulative charts.
+import { GOOD, S1, S2, type SeatRow, empty, legend, lines, seatbars, vbars } from "../lib/charts";
 import { radar, radarTop, type Skill } from "../lib/graphs";
 import { ARROW, badge, esc, tipAttr } from "../lib/h";
 import { pyRound } from "../fmt";
 import { csv, facts, table } from "../lib/table";
-import { MADRID, Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select, shortProject } from "./page";
+import { MADRID, Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select } from "./page";
 import { workExperience } from "./evaluations";
 import projectSkills from "@data/project_skills.json";
 import tracks from "@data/tracks.json";
@@ -254,15 +254,30 @@ export function projects(pg: Page, stats: any = null): Section[] {
     form + `<div id="projects-table-results">` + cols(`<div class="block" data-panel="projects-table"><div class="table-wrap tall">${tbl}</div></div>`) + "</div>",
     { head: `<div class="panel-head"><h2>${esc(f.t("projects_table.title"))}<span class="count"><span class="sep"> · </span>${esc(f.plural(rows.length, "projects_table.count"))}</span></h2>`
       + `${csvButtons(pg, "projects", f.t("projects_table.title"), f.t("projects_table.csv"))}</div>` }) });
-  // the time a project with a fail took you, attempt by attempt (owner, 2026-12-01): its mark and days, the total
-  const ft = failedTime(D.projects, Date.now());
-  if (ft.length) {
+  // the time a project with a fail took you, attempt by attempt (owner, 2026-12-01): its mark and days, the total; the exams
+  // a group of their own, Common Core | Outer Core | All, as a list or a chart of bars (owner, 2026-12-10)
+  const zone = pg.q("ftz", "all", ["all", "cc", "outer"]), asChart = pg.q("ftv", "list", ["list", "chart"]) === "chart";
+  const ft = failedTime(D.projects, Date.now()).filter((x) => zone === "all" || (zone === "cc" ? x.track === "common-core" : x.track === "outer-core"));
+  if (ft.length || zone !== "all") {
     const chip = (a: FailedAttempt, i: number) => `${i ? `<span class="ft-step">${ARROW}</span>` : ""}<span class="ft-chip ${a.state}">`
       + `<b>${esc(a.mark ?? "–")}</b> · ${esc(a.days < 1 ? f.t("projects.fail_under_day") : f.t("projects.fail_days", { n: a.days }))}</span>`;
+    const most = Math.max(1, ...ft.map((x) => x.days));
+    const blockTip = (x: FailedProject, a: FailedAttempt, i: number) => f.t("projects.tip_title", { name: x.name, n: i + 1, of: x.attempts.length })
+      + ` · ${f.t("projects.tip_mark", { mark: a.mark ?? "–" })} · ${a.days < 1 ? f.t("projects.fail_under_day") : f.t("projects.fail_days", { n: a.days })}`;
+    const body = (x: FailedProject) => asChart
+      ? `<span class="ft-bar" style="width:${pyRound(Math.max(x.days, 0.5) / most * 100, 2)}%">${x.attempts.map((a, i) =>
+        `<i class="ft-b ${a.state}" style="flex-grow:${Math.max(a.days, 0.5)}"${tipAttr(blockTip(x, a, i))}>${esc(a.mark ?? "–")}</i>`).join("")}</span>`
+      : `<p class="ft-chips"><span class="ft-more" hidden></span>${x.attempts.map(chip).join("")}</p>`;
+    const row = (x: FailedProject) => `<li class="ft-row${asChart ? " chart" : ""}"><p class="ft-head"><b>${esc(x.name)}</b><span>${esc(f.t("projects.fail_line",
+      { days: f.plural(x.days, "count.days"), attempts: f.plural(x.attempts.length, "projects.fail_attempts") }))}</span></p>${body(x)}</li>`;
+    const exams = ft.filter((x) => x.exam);
+    const switches = pg.seg("ftz", [["cc", f.t("track.common-core")], ["outer", f.t("track.outer-core")], ["all", f.t("track.all")]], zone, f.t("projects.fail_zone"), "failed-time")
+      + pg.seg("ftv", [["list", f.t("projects.fail_list")], ["chart", f.t("projects.fail_chart")]], asChart ? "chart" : "list", f.t("projects.fail_view"), "failed-time");
     out.push({ id: "failed-time", nav: f.t("projects.fail_title"), html: section("failed-time", f.t("projects.fail_title"),
-      `<ul class="ft-list list">${ft.map((x) => `<li><p class="ft-head"><b>${esc(x.name)}</b><span>${esc(f.t("projects.fail_line",
-        { days: f.plural(x.days, "count.days"), attempts: f.plural(x.attempts.length, "projects.fail_attempts") }))}</span></p>`
-        + `<p class="ft-chips">${x.attempts.map(chip).join("")}</p></li>`).join("")}</ul>`, { lede: esc(f.t("projects.fail_note")) }) });
+      (ft.length ? `<ul class="ft-list list${asChart ? " ft-chart" : ""}">${ft.filter((x) => !x.exam).map(row).join("")}`
+        + (exams.length ? `<li class="ft-group"><h3>${esc(f.t("nav.exams"))}</h3></li>${exams.map(row).join("")}` : "") + "</ul>"
+        : `<p class="note">${esc(f.t("empty.period"))}</p>`),
+      { lede: esc(f.t("projects.fail_note")), head: `<div class="panel-head"><h2>${esc(f.t("projects.fail_title"))}</h2><div class="ft-switches">${switches}</div></div>` }) });
   }
 
   const exams = D.insights?.exams || [];
@@ -283,85 +298,15 @@ export function projects(pg: Page, stats: any = null): Section[] {
       + `<div class="dom-actions"><button class="btn secondary" type="button" data-preview="portfolio" data-title="${esc(f.t("domains.portfolio_title"))}" aria-haspopup="dialog">`
       + `${esc(f.t("common.preview"))}</button>${domainsSwitch("dom-head")}</div></div>` }) });
 
-  const laneName = (g: string) => (g === "work" ? f.t("projects.lane_work") : g === "other" ? f.t("log.milestone_other") : groupLabel(pg, g));
-  const colour = (a: any) => (a.validated === true ? GOOD : a.validated === false ? BAD : NEUTRAL);
-  const attemptTip = (p: any, a: any) => {
-    const outcome = a.validated ? f.t("outcome.validated") : a.validated === false ? f.t("outcome.failed") : a.status ? (f.has(`status.${a.status}`) ? f.t(`status.${a.status}`) : a.status.replace(/_/g, " ")) : "";
-    return [f.t("projects.tip_title", { name: p.name, n: a.n, of: p.attempts.length }), `${outcome} · ${f.t("projects.tip_mark", { mark: a.mark ?? "–" })}`,
-      `${a.start} ➜ ${a.closed || a.locked || f.t("projects.tip_open")} (${f.t("projects.tip_days", { count: pyRound(a.days, 1), n: f.num(a.days, 1) })})`,
-      f.plural((a.evals || []).length, "count.evaluations") + (a.outstanding ? ` · ${a.outstanding} ${f.t("flag.outstanding")}` : ""),
-      a.correctors?.length ? f.t("projects.by", { list: a.correctors.join(", ") }) : "", a.members?.length ? f.t("projects.team", { list: a.members.join(", ") }) : ""].filter(Boolean).join(" · ");
-  };
   const retries = D.projects.flatMap((p: any) => p.attempts.slice(1).map((a: any) => a.start_ms)).sort((a: number, b: number) => a - b).map((x: number, i: number) => ({ x, y: i + 1 }));
   const validated = D.projects.map((p: any) => p.attempts.find((a: any) => a.validated && a.end_ms)?.end_ms).filter(Boolean)
     .sort((a: number, b: number) => a - b).map((x: number, i: number) => ({ x, y: i + 1 }));
   const cumulative = [block("cum-retries", lines(f, [[f.t("col.retries"), retries, S1]], { label: f.t("projects.cum_title"), emptyText: f.t("empty.period") }), f.t("projects.cum_title"), f.t("projects.cum_note")),
     block("cum-validated", lines(f, [[f.t("outcome.validated"), validated, GOOD]], { label: f.t("projects.validated_title"), emptyText: f.t("empty.period") }), f.t("projects.validated_title"), f.t("projects.validated_note"))];
-  const key = legend([[f.t("outcome.validated"), GOOD], [f.t("outcome.failed"), BAD], [f.t("outcome.in_progress"), NEUTRAL]]);
-  // each project's attempts on one row with its name, packed so the history fits the screen (owner, 2026-11-22); shown in
-  // dev only until the owner says (2026-11-23): ravazque.info has the two cumulative charts alone
-  const blocks: string[] = [];
-  if (pg.dev) {
-    const lanes = new Map<string, GanttItem[]>();
-    for (const [lane, spans] of timelineLanes(D.projects.map((p: any) => (groupOf(p) === "outside" ? { ...p, group: "outside" } : p)), laneName)) {
-      const name = lane || [...lanes.keys()].at(-1)!;
-      if (!lanes.has(name)) lanes.set(name, []);
-      for (const s of spans) lanes.get(name)!.push(s as any);
-    }
-    const groups = [...lanes].map(([lane, spans]) => {
-      const byProject = new Map<any, any[]>();
-      for (const s of spans as any[]) byProject.set(s.p, [...(byProject.get(s.p) || []), s.a]);
-      const items: GanttItem[] = [...byProject].map(([p, atts]) => ({ name: shortProject(p.name, 24), tip: [p.name, ...atts.map((a: any) => attemptTip(p, a).split(" · ").slice(1).join(" · "))].join("\n---\n"),
-        spans: atts.map((a: any) => [a.start_ms, a.end_ms || a.start_ms, colour(a), attemptTip(p, a)]) }));
-      // the parts of a work experience are one internship: one row, by the shortest name (the whole one, not a part)
-      return [lane, lane === laneName("work") && items.length > 1 ? [{ name: items.map((x) => x.name).sort((x, y) => x.length - y.length)[0],
-        tip: items.map((x) => x.tip).join("\n---\n"), spans: items.flatMap((x) => x.spans).sort((x, y) => x[0] - y[0]) }] : items] as [string, GanttItem[]];
-    });
-    blocks.push(`<div class="block" data-panel="timeline"><div class="block-head"><h3>${esc(f.t("projects.timeline_title"))}</h3>${key}</div>`
-      + `${gantt(f, groups, { label: f.t("projects.timeline_aria"), emptyText: f.t("empty.period") })}</div>`);
-  }
-  // Projects and retries (the attempts line) dev only; production keeps the two cumulative charts (owner, 2026-12-03)
-  const head = pg.dev ? f.t("projects.title") : f.t("projects.cum_section");
-  out.push({ id: "timeline", nav: pg.dev ? f.t("nav.projects") : head, html: section("timeline", head, cols(...blocks, ...cumulative)) });
-  return out;
-}
-
-/** The attempts line's rows: one per milestone (then Outer Core, work experience, the Piscine, anything else), not per
- * project, with every attempt of its projects; attempts that overlap in time go on a row under it (no label). Exams
- * are left out: they have their own table. */
-export type FailedAttempt = { mark: number | null; days: number; state: "pass" | "fail" | "open" };
-
-/** The projects with a failed attempt, newest first: each attempt's mark, days (start → closed or locked; an open one up
- * to now) and state, and the days in all. */
-export function failedTime(projects: any[], now: number): { name: string; days: number; attempts: FailedAttempt[] }[] {
-  return projects.filter((p) => (p.attempts || []).some((a: any) => a.validated === false)).map((p) => {
-    const attempts: FailedAttempt[] = p.attempts.map((a: any) => ({ mark: a.mark ?? null,
-      days: Math.round(typeof a.days === "number" ? a.days : ((a.end_ms || now) - a.start_ms) / 864e5),
-      state: a.validated === true ? "pass" : a.validated === false ? "fail" : "open" }));
-    return { name: p.name, days: attempts.reduce((n, a) => n + a.days, 0), attempts, last: Math.max(...p.attempts.map((a: any) => a.start_ms || 0)) };
-  }).sort((x, y) => y.last - x.last).map(({ last, ...x }) => (void last, x));
-}
-
-export function timelineLanes(projects: any[], label: (lane: string) => string): [string, { name: string; p: any; a: any }[]][] {
-  const lanes = new Map<string, { name: string; p: any; a: any }[]>();
-  for (const p of projects) {
-    if (p.exam) continue;
-    const lane = p.track === "piscine" ? "piscine" : /^Work Exp/i.test(p.name) ? "work" : p.group || "other";
-    if (!lanes.has(lane)) lanes.set(lane, []);
-    for (const a of p.attempts) lanes.get(lane)!.push({ name: p.name, p, a });
-  }
-  const order = [...PROJECT_GROUPS.filter((g) => g !== "piscine" && g !== "outside"), "work", "outside", "piscine", "other"];
-  const out: [string, { name: string; p: any; a: any }[]][] = [];
-  for (const lane of [...lanes.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
-    const rows: { end: number; spans: { name: string; p: any; a: any }[] }[] = [];
-    for (const s of lanes.get(lane)!.sort((x, y) => x.a.start_ms - y.a.start_ms)) {
-      const end = Math.max(s.a.end_ms || s.a.start_ms, s.a.start_ms);
-      const row = rows.find((r) => r.end <= s.a.start_ms) || rows[rows.push({ end: 0, spans: [] }) - 1];
-      row.spans.push(s);
-      row.end = end;
-    }
-    rows.forEach((r, i) => out.push([i ? "" : label(lane), r.spans]));
-  }
+  // Projects and retries' attempt timeline is gone (owner, 2026-12-10: Time on projects with a fail has a chart): the two
+  // cumulative charts alone, in make dev too
+  const head = f.t("projects.cum_section");
+  out.push({ id: "timeline", nav: head, html: section("timeline", head, cols(...cumulative)) });
   return out;
 }
 
@@ -406,4 +351,20 @@ function domainsBody(pg: Page): [string, (cls: string) => string] {
   const sw = (cls: string) => pg.seg("domains", [["skills", f.t("domains.skills_title")], ["rncp", f.t("domains.rncp_title")]], show, f.t("domains.title"), "domains", `dom-switch ${cls}`);
   const chart = seatbars(rows, { label: f.t(`domains.${show}_title`), of, emptyText: f.t("domains.none") });
   return [cols(`<div class="block" data-panel="domains">${sw("under-title")}${chart}</div>`), sw];
+}
+
+export type FailedAttempt = { mark: number | null; days: number; state: "pass" | "fail" | "open" };
+export type FailedProject = { name: string; days: number; exam: boolean; track: string; attempts: FailedAttempt[] };
+
+/** The projects with a failed attempt and every exam (one passed the first time too: they are a group of their own, owner
+ * 2026-12-10), newest first: each attempt's mark, days (start → closed or locked; an open one up to now) and state, and
+ * the days in all. */
+export function failedTime(projects: any[], now: number): FailedProject[] {
+  return projects.filter((p) => (p.attempts || []).some((a: any) => a.validated === false) || (p.exam && p.attempts?.length)).map((p) => {
+    const attempts: FailedAttempt[] = p.attempts.map((a: any) => ({ mark: a.mark ?? null,
+      days: Math.round(typeof a.days === "number" ? a.days : ((a.end_ms || now) - a.start_ms) / 864e5),
+      state: a.validated === true ? "pass" : a.validated === false ? "fail" : "open" }));
+    return { name: p.name, days: attempts.reduce((n, a) => n + a.days, 0), exam: !!p.exam, track: p.track || "", attempts,
+      last: Math.max(...p.attempts.map((a: any) => a.start_ms || 0)) };
+  }).sort((x, y) => y.last - x.last).map(({ last, ...x }) => (void last, x));
 }

@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -174,21 +175,22 @@ func TestCampusProjectOutcomesAndReasons(t *testing.T) {
 	if p["milestone"] != "rank-03" || p["track"] != "c" || p["name"] != "Name of 42cursus-minishell" {
 		t.Fatalf("row %v", p)
 	}
-	if p["registered"] != 16.0 || p["passed"] != 5.0 || p["failed"] != 5.0 || p["lost_blackhole"] != 6.0 || p["in_progress"] != 0.0 {
+	// the six the black hole caught never handed minishell in: apart, gone (owner, 2026-12-10)
+	if p["registered"] != 10.0 || p["passed"] != 5.0 || p["failed"] != 5.0 || p["lost_blackhole"] != 0.0 || p["in_progress"] != 0.0 || p["signed_up_gone"] != 6.0 || p["signed_up_open"] != 0.0 {
 		t.Fatalf("outcomes %v", p)
 	}
 	if p["first_try"] != 5.0 || p["bonus"] != 5.0 || p["median_days"] != 10.0 || p["attempts"] != 16.0 {
 		t.Fatalf("passes %v", p)
 	}
 	r := p["reasons"].(map[string]any)
-	// one of each: exact since 2026-12-02 (policy v10), each with the one person it covers named under who_reasons
+	// one of each: exact since 2026-12-02 (policy v10); nobody named beside a reason since 2026-12-10 (owner)
 	for _, k := range []string{"norme", "cheat", "eval_marks", "auto_grading", "no_evaluation"} {
 		if v, ok := r[k]; !ok || v != 1.0 {
 			t.Fatalf("reason %s = %v in %v", k, v, r)
 		}
-		if names, _ := p["who_reasons"].(map[string]any)[k].([]any); len(names) != 1 {
-			t.Fatalf("reason %s names %v", k, p["who_reasons"])
-		}
+	}
+	if p["who_reasons"] != nil || p["who"] != nil {
+		t.Fatalf("a reason or an outcome names someone: %v %v", p["who_reasons"], p["who"])
 	}
 	if r["leaks"] != 0.0 {
 		t.Fatalf("a reason nobody had is 0, not null: %v", r)
@@ -437,7 +439,8 @@ func TestCampusOpenAttemptByWhoHasIt(t *testing.T) {
 	for _, from := range []int{900001, 900011, 900021, 900031, 900041, 900051} {
 		pus = append(pus, handedIn(uidRange(from, 5)...)...)
 		for _, uid := range uidRange(from, 5) {
-			pus = append(pus, projectUser(500000+uid-900000, uid, "work-experience-ii", "in_progress", nil, nil, "2026-06-01T00:00:00Z", "", tm{2000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"}))
+			pus = append(pus, projectUser(500000+uid-900000, uid, "work-experience-ii", "in_progress", false, 0.0, "2026-05-01T00:00:00Z", "", // failed once, open again
+				tm{2100000 + uid, 0.0, false, "finished", "2026-05-01T00:00:00Z"}, tm{2000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"}))
 		}
 	}
 	c.Attempts(pus)
@@ -466,7 +469,8 @@ func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
 		}
 		pus = append(pus, handedIn(uidRange(from, n)...)...)
 		for _, uid := range uidRange(from, n) {
-			pus = append(pus, projectUser(600000+uid-900000, uid, "42cursus-libft", "in_progress", nil, nil, "2026-06-01T00:00:00Z", "", tm{3000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"}))
+			pus = append(pus, projectUser(600000+uid-900000, uid, "42cursus-libft", "in_progress", false, 0.0, "2026-05-01T00:00:00Z", "", // failed once, open again
+				tm{3100000 + uid, 0.0, false, "finished", "2026-05-01T00:00:00Z"}, tm{3000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"}))
 		}
 	}
 	c.Attempts(pus)
@@ -585,7 +589,8 @@ func TestCampusClosedWithoutAMarkIsNotAFail(t *testing.T) {
 	}
 	c.Attempts(pus)
 	p := projectRow(t, campusResult(t, c), "work-experience-ii-work-experience-ii-peer-video")
-	if p["registered"] != 10.0 || p["closed_unmarked"] != 5.0 || p["failed"] != 5.0 || p["failed_attempts"] != 5.0 || p["reasons"].(map[string]any)["no_evaluation"] != 5.0 {
+	// closed without a mark, nothing handed in: apart, gone (owner, 2026-12-10)
+	if p["registered"] != 5.0 || p["closed_unmarked"] != nil || p["signed_up_gone"] != 5.0 || p["failed"] != 5.0 || p["failed_attempts"] != 5.0 || p["reasons"].(map[string]any)["no_evaluation"] != 5.0 {
 		t.Fatalf("row %v", p)
 	}
 }
@@ -745,15 +750,16 @@ func TestCampusRetentionFromEachOnesStart(t *testing.T) {
 	}
 }
 
-// Owner, 2026-12-02 (privacy policy v10): in a project 5 or more signed up for, an outcome that covers only 1 to 4 people
-// keeps their logins under "who" (who passed, failed, is still on it…), as the intra shows them; the larger outcomes don't.
+// Owner, 2026-12-10: how each person did is never said (who passed, failed, is still on it): no "who" nor "who_reasons";
+// a project 1 to 4 people signed up for still names who did it (logins), nothing more.
 func TestCampusNamesAnOutcomeOfFewInABiggerProject(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	c.People(many(900001, 8, "", "2025-09-01T08:00:00Z", "", true))
 	c.People(many(900009, 2, "Transcender", "2023-09-01T08:00:00Z", "", true))
 	pus := handedIn(uidRange(900001, 10)...)
 	for _, uid := range uidRange(900001, 8) {
-		pus = append(pus, projectUser(530000+uid-900000, uid, "tokenizer", "in_progress", nil, nil, "2026-11-01T00:00:00Z", "", tm{5000000 + uid, nil, nil, "in_progress", "2026-11-01T00:00:00Z"}))
+		pus = append(pus, projectUser(530000+uid-900000, uid, "tokenizer", "in_progress", false, 0.0, "2026-10-01T00:00:00Z", "", // failed once, open again
+			tm{5100000 + uid, 0.0, false, "finished", "2026-10-01T00:00:00Z"}, tm{5000000 + uid, nil, nil, "in_progress", "2026-11-01T00:00:00Z"}))
 	}
 	for _, uid := range uidRange(900009, 2) {
 		pus = append(pus, projectUser(530000+uid-900000, uid, "tokenizer", "finished", true, 100.0, "2026-10-01T00:00:00Z", "2026-10-20T00:00:00Z", tm{5000000 + uid, 100.0, true, "finished", "2026-10-01T00:00:00Z"}))
@@ -763,8 +769,21 @@ func TestCampusNamesAnOutcomeOfFewInABiggerProject(t *testing.T) {
 	if row["registered"] != 10.0 || row["passed"] != 2.0 || row["in_progress"] != 8.0 || row["logins"] != nil { // exact since 2026-12-02
 		t.Fatalf("row %v", row)
 	}
-	if got := fmt.Sprint(row["who"]); got != "map[passed:[peer09 peer10]]" {
-		t.Fatalf("who %s", got)
+	if row["who"] != nil || row["who_reasons"] != nil {
+		t.Fatalf("who %v %v", row["who"], row["who_reasons"])
+	}
+}
+
+// A count made before 2026-12-10 (imported, or on disk) loses its outcome names when the server keeps it.
+func TestDropWho(t *testing.T) {
+	raw := []byte(`{"projects":[{"slug":"t","registered":10,"who":{"passed":["peer09"]},"who_reasons":{"cheat":["peer09"]},"logins":["peer01"]}],` +
+		`"piscine":{"projects":[{"slug":"p","who":{"failed":["peer02"]}}]}}`)
+	out := string(DropWho(raw))
+	if strings.Contains(out, "who") || strings.Contains(out, "peer09") || strings.Contains(out, "peer02") || !strings.Contains(out, `"logins":["peer01"]`) {
+		t.Fatalf("names left: %s", out)
+	}
+	if got := string(DropWho([]byte(`not json`))); got != "not json" {
+		t.Fatalf("an unreadable count changed: %s", got)
 	}
 }
 
@@ -796,8 +815,8 @@ func TestCheckCampusStatsWho(t *testing.T) {
 	}
 }
 
-// Owner, 2026-12-02 (policy v10): a project's figures are all exact, and any of them that covers 1 to 4 people names them,
-// the reasons attempts failed too (a team of three failed for cheating: their logins beside "cheat"), small projects too.
+// Owner, 2026-12-02 (policy v10): a project's figures are all exact; a project 1 to 4 people did names who did it, never
+// how each of them did (2026-12-10).
 func TestCampusEveryFigureExactAndFewNamedReasonsToo(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	c.People(many(900001, 3, "Cadet", "2025-09-01T08:00:00Z", "2027-01-01T00:00:00Z", true))
@@ -813,11 +832,9 @@ func TestCampusEveryFigureExactAndFewNamedReasonsToo(t *testing.T) {
 	if row["registered"] != 3.0 || row["failed"] != 3.0 || row["failed_attempts"] != 3.0 {
 		t.Fatalf("row %v", row)
 	}
-	if got := fmt.Sprint(row["who"]); got != "map[failed:[peer01 peer02 peer03]]" {
-		t.Fatalf("who %s", got)
-	}
-	if got := fmt.Sprint(row["who_reasons"]); got != "map[cheat:[peer01 peer02 peer03]]" {
-		t.Fatalf("who_reasons %s", got)
+	// who did it, nothing more: never who failed or who cheated (owner, 2026-12-10)
+	if got := fmt.Sprint(row["logins"]); got != "[peer01 peer02 peer03]" || row["who"] != nil || row["who_reasons"] != nil {
+		t.Fatalf("logins %s, who %v, who_reasons %v", got, row["who"], row["who_reasons"])
 	}
 }
 
@@ -836,5 +853,48 @@ func TestCampusMedianDaysLeaveOutMarkedBeforeCreated(t *testing.T) {
 	c.Attempts(pus)
 	if d := projectRow(t, campusResult(t, c), "minitalk")["median_days"]; d != 10.0 {
 		t.Fatalf("median days %v", d)
+	}
+}
+
+// Owner, 2026-12-10: a project's ring, its share and its "< 5" count who handed in at least one attempt of it; whoever only
+// signed up stands apart, as still with it open (account able to go on) or gone without handing it in (black hole, frozen
+// or closed, or closed without a mark); a black hole after handing in stays in the ring as out of days. "Who did it"
+// names who handed in.
+func TestCampusSignedUpOnlyStandsApart(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	var people []any
+	people = append(people, many(900001, 3, "", "2025-09-01T08:00:00Z", "", true)...)                     // open, nothing handed in
+	people = append(people, many(900011, 2, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...) // black hole, nothing handed in
+	people = append(people, many(900021, 1, "", "2025-09-01T08:00:00Z", "", false)...)                    // frozen, nothing handed in
+	people = append(people, many(900031, 1, "", "2025-09-01T08:00:00Z", "", true)...)                     // closed without a mark
+	people = append(people, many(900041, 1, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...) // failed, open again, black hole
+	people = append(people, many(900051, 2, "", "2025-09-01T08:00:00Z", "", true)...)                     // failed, open again
+	people = append(people, many(900061, 1, "", "2025-09-01T08:00:00Z", "", true)...)                     // passed
+	c.People(people)
+	all := slices.Concat(uidRange(900001, 3), uidRange(900011, 2), uidRange(900021, 1), uidRange(900031, 1), uidRange(900041, 1), uidRange(900051, 2), uidRange(900061, 1))
+	pus := handedIn(all...)
+	open := func(uid int) any {
+		return projectUser(600000+uid-900000, uid, "42cursus-get_next_line", "in_progress", nil, nil, "2026-06-01T00:00:00Z", "", tm{3000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"})
+	}
+	retry := func(uid int) any {
+		return projectUser(600000+uid-900000, uid, "42cursus-get_next_line", "in_progress", false, 0.0, "2026-05-01T00:00:00Z", "2026-05-02T00:00:00Z",
+			tm{3100000 + uid, 0.0, false, "finished", "2026-05-01T00:00:00Z"}, tm{3000000 + uid, nil, nil, "in_progress", "2026-06-01T00:00:00Z"})
+	}
+	for _, uid := range slices.Concat(uidRange(900001, 3), uidRange(900011, 2), uidRange(900021, 1)) {
+		pus = append(pus, open(uid))
+	}
+	pus = append(pus, projectUser(600031, 900031, "42cursus-get_next_line", "finished", nil, nil, "2026-06-01T00:00:00Z", "", tm{3000031, nil, nil, "finished", "2026-06-01T00:00:00Z"}))
+	for _, uid := range slices.Concat(uidRange(900041, 1), uidRange(900051, 2)) {
+		pus = append(pus, retry(uid))
+	}
+	pus = append(pus, projectUser(600061, 900061, "42cursus-get_next_line", "finished", true, 100.0, "2026-05-01T00:00:00Z", "2026-05-02T00:00:00Z", tm{3000061, 100.0, true, "finished", "2026-05-01T00:00:00Z"}))
+	c.Attempts(pus)
+	p := projectRow(t, campusResult(t, c), "42cursus-get_next_line")
+	if p["registered"] != 4.0 || p["passed"] != 1.0 || p["in_progress"] != 2.0 || p["lost_blackhole"] != 1.0 || p["frozen"] != 0.0 ||
+		p["signed_up_open"] != 3.0 || p["signed_up_gone"] != 4.0 || p["failed_attempts"] != 3.0 || p["closed_unmarked"] != nil {
+		t.Fatalf("row %v", p)
+	}
+	if got := fmt.Sprint(p["logins"]); got != "[peer41 peer51 peer52 peer61]" {
+		t.Fatalf("who did it: %s", got)
 	}
 }

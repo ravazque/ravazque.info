@@ -103,7 +103,10 @@ const LABELS: Record<keyof typeof LAYOUT, [string, string]> = {
   ring_gap: ["Space between rings", "Espacio entre anillos"], ring_turn: ["Turn from ring to ring", "Giro de anillo a anillo"], ring_spin: ["Turn of the whole", "Giro del conjunto"],
   outer_node: ["Outer Core projects", "Proyectos del Outer Core"], outer_depth: ["Step outwards", "Paso hacia fuera"], outer_leaf: ["Room per project", "Sitio por proyecto"],
   piscine_node: ["Piscine projects", "Proyectos de la Piscina"],
+  ring_fill: ["Accent between the rings", "Acento entre los anillos"],
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((k) => [`ring_dr_${k}`, [`Ring ${k}: own radius`, `Anillo ${k}: radio propio`]])) as Record<`ring_dr_${1 | 2 | 3 | 4 | 5 | 6 | 7}`, [string, string]>,
 };
+const fine = (k: string) => k === "ring_turn" || k === "ring_spin" || k === "ring_fill"; // decimals
 
 // the preview: the real drawing, every project neutral
 const look = { state: (): HolyState => "view", name, label: name, milestone: () => false };
@@ -207,10 +210,13 @@ const toSvg = (root: SVGSVGElement, x: number, y: number) => new DOMPoint(x, y).
 // anywhere draws one; a click on a line picks it, its round ends drag elsewhere, Delete takes it away. The drawing's
 // alone: the layout and the page's branches keep to the Outer tab's links. A structural line taken away is kept in
 // links.hide (Bring back returns them); one moved becomes a line of the owner's, and the lines on it follow it.
-const lineMode = ref(false), pickedLine = ref("");
-watch(tab, () => { pickedLine.value = ""; });
-watch(lineMode, () => { chosen.value = []; pickedLine.value = ""; });
-watch(pickedLine, () => decorate(), { flush: "post" });
+// Several lines: Shift, Ctrl or ⌘ and a click adds one or lets it go, Shift and a drag over the ground picks every line whose
+// middle it holds; then solid, dashed, as drawn or away, all at once (owner, 2026-12-10). One alone shows its ends.
+const lineMode = ref(false), pickedLine = ref(""), pickedLines = ref<string[]>([]);
+const pickLines = (ids: string[]) => { pickedLines.value = ids; pickedLine.value = ids.length === 1 ? ids[0] : ""; };
+watch(tab, () => pickLines([]));
+watch(lineMode, () => { chosen.value = []; pickLines([]); });
+watch([pickedLine, pickedLines], () => decorate(), { flush: "post" });
 const hiddenLines = computed(() => draft.value.links?.hide?.length || 0);
 const own = (id: string) => /^l\d+$/.test(id);
 function lineName(id: string): string {
@@ -224,6 +230,7 @@ const coords = (l: SVGLineElement) => ["x1", "y1", "x2", "y2"].map((a) => +l.get
 function decorateLine(root: SVGSVGElement) {
   root.querySelectorAll(".hge-line-sel").forEach((x) => x.classList.remove("hge-line-sel"));
   root.querySelectorAll("[data-hge-end]").forEach((x) => x.remove());
+  pickedLines.value.forEach((id) => lineEl(root, id)?.classList.add("hge-line-sel"));
   const l = pickedLine.value && lineEl(root, pickedLine.value);
   if (!l) return;
   l.classList.add("hge-line-sel");
@@ -259,7 +266,7 @@ function addLine(from: LinkEnd, to: LinkEnd) {
     id = `l${n}`;
     add.push({ id, from, to });
   });
-  pickedLine.value = id;
+  pickLines([id]);
 }
 function moveEnd(id: string, which: 1 | 2, end: LinkEnd) {
   const root = svgRoot(), l = root && lineEl(root, id);
@@ -279,29 +286,51 @@ function moveEnd(id: string, which: 1 | 2, end: LinkEnd) {
     links.hide = [...new Set([...(links.hide || []), id])];
     for (const y of add) for (const k of ["from", "to"] as const) { const e = y[k]; if ("line" in e && e.line === id) y[k] = { line: picked, t: e.t }; }
   });
-  pickedLine.value = picked;
+  pickLines([picked]);
 }
-function removeLine(id: string) {
+function removeLines(ids: string[]) {
+  if (!ids.length) return;
   change((d) => {
-    const links = (d.links ||= {}), gone = new Set([id]);
-    if (!own(id)) links.hide = [...new Set([...(links.hide || []), id])];
+    const links = (d.links ||= {}), gone = new Set(ids);
+    links.hide = [...new Set([...(links.hide || []), ...ids.filter((id) => !own(id))])];
     // and every line resting on it, and on those
     for (let grew = true; grew;) {
       grew = false;
       for (const y of links.add || []) if (!gone.has(y.id) && [y.from, y.to].some((e) => "line" in e && gone.has(e.line))) { gone.add(y.id); grew = true; }
     }
     links.add = (links.add || []).filter((y) => !gone.has(y.id));
-    if (!links.add.length) delete links.add;
-    if (!links.hide?.length) delete links.hide;
-    if (!Object.keys(links).length) delete d.links;
+    if (links.style) for (const id of gone) delete links.style[id];
+    tidyLinks(d);
   });
-  pickedLine.value = "";
+  pickLines([]);
 }
-function restoreLines() { change((d) => { if (d.links) { delete d.links.hide; if (!Object.keys(d.links).length) delete d.links; } }); }
+function tidyLinks(d: HolyData) {
+  const links = d.links;
+  if (!links) return;
+  if (!links.add?.length) delete links.add;
+  if (!links.hide?.length) delete links.hide;
+  if (links.style && !Object.keys(links.style).length) delete links.style;
+  if (!Object.keys(links).length) delete d.links;
+}
+/** Solid, dashed, or as the graph draws it (null). */
+function styleLines(ids: string[], v: "solid" | "dashed" | null) {
+  change((d) => {
+    const links = (d.links ||= {}), style = (links.style ||= {});
+    for (const id of ids) if (v) style[id] = v; else delete style[id];
+    tidyLinks(d);
+  });
+}
+/** Every dashed line away at once: the second parents' and the ones made dashed. */
+function hideDashed() {
+  const root = svgRoot();
+  if (root) removeLines([...root.querySelectorAll<SVGLineElement>("line[data-link]")].filter((l) => getComputedStyle(l).strokeDasharray !== "none").map((l) => l.dataset.link!));
+}
+function restoreLines() { change((d) => { if (d.links) { delete d.links.hide; tidyLinks(d); } }); }
 function onLineDown(e: PointerEvent, root: SVGSVGElement) {
   const endEl = (e.target as Element).closest<SVGCircleElement>("[data-hge-end]"), start = endEl ? null : anchorAt(root, e.clientX, e.clientY), x0 = e.clientX, y0 = e.clientY;
-  if (!endEl && !start) { // the ground: a click lets go of the picked line, a drag pans
-    const up = (ev: PointerEvent) => { window.removeEventListener("pointerup", up); if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) pickedLine.value = ""; };
+  if (!endEl && !start) { // the ground: a click lets go of the picked lines, Shift and a drag picks an area, a drag pans
+    if (e.shiftKey) { e.stopPropagation(); e.preventDefault(); marquee(root, e, true); return; }
+    const up = (ev: PointerEvent) => { window.removeEventListener("pointerup", up); if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) pickLines([]); };
     window.addEventListener("pointerup", up);
     return;
   }
@@ -330,7 +359,12 @@ function onLineDown(e: PointerEvent, root: SVGSVGElement) {
     ghost.remove();
     if (l) l.style.opacity = "";
     if (endEl) endEl.style.pointerEvents = "";
-    if (!live) { if (start) pickedLine.value = "line" in start.end ? start.end.line : ""; return; }
+    if (!live) {
+      const id = start && "line" in start.end ? start.end.line : "";
+      if (!id) return pickLines([]);
+      pickLines(e.shiftKey || e.ctrlKey || e.metaKey ? (pickedLines.value.includes(id) ? pickedLines.value.filter((x) => x !== id) : [...pickedLines.value, id]) : [id]);
+      return;
+    }
     const at = anchorAt(root, ev.clientX, ev.clientY, l ? pickedLine.value : ""), p = toSvg(root, ev.clientX, ev.clientY);
     const end: LinkEnd = at ? at.end : { x: Math.round(p.x), y: Math.round(p.y) }; // nothing there: a point of the drawing
     if (l) moveEnd(pickedLine.value, which, end);
@@ -404,8 +438,8 @@ function onDown(e: PointerEvent) {
   window.addEventListener("pointerup", onUp);
   window.addEventListener("pointercancel", onUp);
 }
-/** Shift and a drag over the ground: a rectangle, and every project whose middle it holds joins what's picked. */
-function marquee(root: SVGSVGElement, e: PointerEvent) {
+/** Shift and a drag over the ground: a rectangle, and every project (or line, in Lines) whose middle it holds joins what's picked. */
+function marquee(root: SVGSVGElement, e: PointerEvent, lines = false) {
   const a = toSvg(root, e.clientX, e.clientY), r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
   r.setAttribute("class", "hge-marquee");
   root.appendChild(r);
@@ -418,7 +452,15 @@ function marquee(root: SVGSVGElement, e: PointerEvent) {
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     r.remove();
-    const [lx, hx2, ly, hy2] = [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.y, b.y), Math.max(a.y, b.y)], inside = new Set(chosen.value);
+    const [lx, hx2, ly, hy2] = [Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.y, b.y), Math.max(a.y, b.y)];
+    const holds = (x: number, y: number) => x >= lx && x <= hx2 && y >= ly && y <= hy2;
+    if (lines) {
+      const ids = new Set(pickedLines.value);
+      for (const l of root.querySelectorAll<SVGLineElement>("line[data-link]")) { const [x1, y1, x2, y2] = coords(l); if (holds((x1 + x2) / 2, (y1 + y2) / 2)) ids.add(l.dataset.link!); }
+      pickLines([...ids]);
+      return;
+    }
+    const inside = new Set(chosen.value);
     for (const g of root.querySelectorAll("[data-hg]")) {
       const bb = shapeOf(g)?.getBBox();
       if (bb && bb.x + bb.width / 2 >= lx && bb.x + bb.width / 2 <= hx2 && bb.y + bb.height / 2 >= ly && bb.y + bb.height / 2 <= hy2) inside.add(keyOf(g));
@@ -482,7 +524,7 @@ function onUndoKey(e: KeyboardEvent) {
   const el = e.target as HTMLElement;
   if (el.closest?.("input, textarea, select, [contenteditable]")) return; // a text field's own undo and keys
   if (!(e.ctrlKey || e.metaKey) || e.altKey) {
-    if (pickedLine.value && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); removeLine(pickedLine.value); }
+    if (pickedLines.value.length && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); removeLines(pickedLines.value); }
     return;
   }
   const key = e.key.toLowerCase();
@@ -588,8 +630,8 @@ async function builtIn() {
         <template v-else>
           <section class="hge-ring">
             <div v-for="[k, range] in ranges" :key="k" class="hge-slider">
-              <label :for="`hge-${k}`">{{ LABELS[k][es ? 1 : 0] }}<b>{{ layout[k].toFixed(k.startsWith("ring_t") || k.startsWith("ring_s") ? 2 : 0) }}</b></label>
-              <input :id="`hge-${k}`" type="range" :min="range[0]" :max="range[1]" :step="k.startsWith('ring_t') || k.startsWith('ring_s') ? 0.02 : 1" :value="layout[k]"
+              <label :for="`hge-${k}`">{{ LABELS[k][es ? 1 : 0] }}<b>{{ layout[k].toFixed(fine(k) ? 2 : 0) }}</b></label>
+              <input :id="`hge-${k}`" type="range" :min="range[0]" :max="range[1]" :step="fine(k) ? 0.02 : 1" :value="layout[k]"
                 @change="setLayout(k, +($event.target as HTMLInputElement).value)">
             </div>
           </section>
@@ -605,8 +647,17 @@ async function builtIn() {
           <button class="btn secondary" type="button" @click="toggleFull">{{ full ? t("Leave full screen", "Salir de pantalla completa") : t("Full screen", "Pantalla completa") }}</button>
           <button class="btn secondary" type="button" :aria-pressed="lineMode" @click="lineMode = !lineMode">{{ t("Lines", "Líneas") }}</button>
           <template v-if="lineMode">
-            <template v-if="pickedLine"><b>{{ lineName(pickedLine) }}</b><button class="btn secondary" type="button" @click="removeLine(pickedLine)">{{ t("Take the line away", "Quitar la línea") }}</button></template>
-            <p v-else class="note">{{ t("Drag from a project or a line to a project, a point of a line or anywhere to draw a line. Click a line to pick it: drag its round ends to move it, Delete takes it away.", "Arrastra desde un proyecto o una línea hasta un proyecto, un punto de una línea o donde quieras para trazar una línea. Pulsa una línea para elegirla: arrastra sus extremos redondos para moverla y Supr la quita.") }}</p>
+            <template v-if="pickedLines.length">
+              <b>{{ pickedLine ? lineName(pickedLine) : t(`${pickedLines.length} lines`, `${pickedLines.length} líneas`) }}</b>
+              <div class="seg" role="group" :aria-label="t('Line', 'Línea')">
+                <button type="button" @click="styleLines(pickedLines, 'solid')">{{ t("Solid", "Continua") }}</button>
+                <button type="button" @click="styleLines(pickedLines, 'dashed')">{{ t("Dashed", "Discontinua") }}</button>
+                <button type="button" @click="styleLines(pickedLines, null)">{{ t("As drawn", "Como estaba") }}</button>
+              </div>
+              <button class="btn secondary" type="button" @click="removeLines(pickedLines)">{{ pickedLines.length === 1 ? t("Take the line away", "Quitar la línea") : t("Take them away", "Quitarlas") }}</button>
+            </template>
+            <p v-else class="note">{{ t("Drag from a project or a line to a project, a point of a line or anywhere to draw a line. Click a line to pick it: drag its round ends to move it, Delete takes it away. Shift, Ctrl or ⌘ and a click picks more, Shift and a drag over the ground picks an area.", "Arrastra desde un proyecto o una línea hasta un proyecto, un punto de una línea o donde quieras para trazar una línea. Pulsa una línea para elegirla: arrastra sus extremos redondos para moverla y Supr la quita. Mayús, Ctrl o ⌘ y un clic eligen más, Mayús y arrastrar sobre el fondo elige una zona.") }}</p>
+            <button class="btn secondary" type="button" @click="hideDashed">{{ t("Take every dashed line away", "Quitar todas las discontinuas") }}</button>
             <button v-if="hiddenLines" class="btn secondary" type="button" @click="restoreLines">{{ t(`Bring back the ${hiddenLines} taken away`, `Devolver las ${hiddenLines} quitadas`) }}</button>
           </template>
           <template v-else-if="chosen.length">

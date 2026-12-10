@@ -11,6 +11,9 @@ import { campus } from "./campus";
 const num = (f: Page["f"], v: number, d = 0, unit = "") =>
   `<span data-count="${v}" data-dec="${d}">${esc(f.num(v, d))}</span>${unit ? `<small>${esc(unit)}</small>` : ""}`;
 /** Hours as a big figure: hours and minutes ("1,131:24 h"), counting up the same way. */
+/** A desk globe (the owner's pick for the holy graph's button, 2026-12-10): a filled sphere, its meridian arc, the stand. */
+const GLOBE = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="11" cy="9.5" r="5.5" fill="currentColor"/>`
+  + `<path d="M16.8 3.2a8.5 8.5 0 0 1-12 12M10.4 18.4v2.4M6.8 21h7.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const hoursFigure = (f: Page["f"], h: number) => `<span data-count="${h}" data-hm="1">${esc(f.hmm(h))}</span><small> h</small>`;
 
 /** Who this is: the photo in a soft frame; "name | login"; the title chosen on the intra (or the login) and the campus; the
@@ -36,7 +39,9 @@ function card(pg: Page): string {
   const state = rank === "alumni" ? "alumni" : rank === "outer-core" ? "outer" : rank?.startsWith("rank-") ? "cc" : "piscine";
   const tag = ([t, k]: [string, string]) => `<span class="badge tag k-${k}${k === "grade" || k === "milestone" ? ` g-${state}` : ""}"${k === "coal" ? ` style="--tag:${safeColor(coal?.color)}"` : ""}>${esc(t)}</span>`;
   const tags = kinds.map(tag).join("") + `<details class="pop tag-more" data-float hidden><summary class="badge tag">+</summary>`
-    + `<div class="pop-panel"><span class="tag-all">${kinds.map(tag).join("")}</span></div></details>`;
+    + `<div class="pop-panel"><span class="tag-all">${kinds.map(tag).join("")}</span></div></details>`
+    // the holy graph: a small globe after the tags, never a line of its own (owner, 2026-12-10)
+    + (HOLY ? `<a class="pf-holy" href="${esc(pg.url("holygraph"))}" aria-label="${esc(f.t("holy.open"))}" title="${esc(f.t("holy.open"))}">${GLOBE}</a>` : "");
   // the four figures, drawn like the three modules under the card (larger: spacing.css, --card-module-*) and counting up
   // like them, each with a line (already escaped): your place by level in Madrid (live, the server reads it every hour;
   // until it has, the way to the next level), in your kickoff, the wallet (the API keeps no history of it: staff only),
@@ -65,7 +70,7 @@ function card(pg: Page): string {
     + `<div class="pf-head"><div class="avatar-lg pf-photo"><span aria-hidden="true">${esc(initials(P.name || P.login))}</span>${P.image ? `<img src="${esc(P.image)}" alt="">` : ""}</div>`
     + `<div class="pf-id"><p class="pf-name">${esc(P.name || P.login)}${status ? `<span class="pf-status">${esc(f.t(`profile.${status}`))}</span>` : ""}</p>`
     + `<p class="pf-sub pf-who"><span>${who}</span></p><div class="pf-sub pf-tags">${tags}</div>`
-    + (HOLY ? `<p class="pf-actions"><a class="btn secondary" href="${esc(pg.url("holygraph"))}">${esc(f.t("holy.open"))}</a></p>` : "") + "</div></div>"
+    + "</div></div>"
     + figures
     + "</section>";
 }

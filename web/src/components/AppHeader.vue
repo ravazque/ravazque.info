@@ -14,7 +14,7 @@ import { offline } from "../offline";
 
 // nav: the pages and the star menu without a page of them being the current one (Server stats); simple: before your
 // whole history is read, only the pages the light summary draws (no locked ones), the band's progress only while it reads
-const props = defineProps<{ page?: PageKey; period?: string; periods?: string[]; nav?: boolean; simple?: boolean }>();
+const props = defineProps<{ page?: PageKey; period?: string; who?: string; periods?: string[]; nav?: boolean; simple?: boolean }>();
 const pages = computed(() => bandPages(!!props.simple));
 const emit = defineEmits<{ refreshed: [] }>();
 const router = useRouter();
@@ -89,7 +89,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
   <header class="topbar">
     <RouterLink class="brand" to="/app" :aria-label="f.t('brand.name')" @click="page === 'home' && toTop()"><BrandMark /><span>{{ f.t("brand.name") }}</span></RouterLink>
     <nav v-if="page || nav" class="pages" :aria-label="f.t('pages.label')">
-      <RouterLink v-for="k in pages" :key="k" :to="href(k)" :aria-current="current(k) ? 'page' : undefined" @click="k === page && toTop()">{{ label(k) }}</RouterLink>
+      <RouterLink v-for="k in pages" :key="k" :to="href(k)" :class="{ campus: k === 'cc' || k === 'madrid' }" :aria-current="current(k) ? 'page' : undefined" @click="k === page && toTop()">{{ label(k) }}</RouterLink>
     </nav>
     <div class="topbar-end">
       <div v-if="status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
@@ -121,7 +121,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
       </div>
       <details class="pop settings-wrap">
         <summary class="gear" :aria-label="f.t('settings.label')" :title="f.t('settings.label')">
-          <i v-if="period && period !== 'all'" :class="`period-dot pd-${period}`" :title="`${f.t('rail.period')}: ${f.t(`period.${period}`)}`"></i>
+          <i v-if="period && period !== 'all'" :class="`period-dot pd-${period === 'student' ? who || 'cc' : period}`" :title="`${f.t('rail.period')}: ${f.t(`period.${period}`)}`"></i>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></svg>
         </summary>
         <div class="settings" role="group" :aria-label="f.t('settings.label')">
@@ -161,7 +161,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
           <svg class="shut" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </summary>
         <nav class="menu" :aria-label="f.t('pages.label')">
-          <a v-for="k in pages" :key="k" :href="href(k)" :aria-current="current(k) ? 'page' : undefined" @click.prevent="go(href(k)); k === page && toTop()">{{ label(k) }}</a>
+          <a v-for="k in pages" :key="k" :href="href(k)" :class="{ campus: k === 'cc' || k === 'madrid' }" :aria-current="current(k) ? 'page' : undefined" @click.prevent="go(href(k)); k === page && toTop()">{{ label(k) }}</a>
         </nav>
       </details>
     </div>

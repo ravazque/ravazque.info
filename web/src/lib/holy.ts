@@ -2,6 +2,7 @@
 // with the Outer Core's branches around them, laid out so no two nodes touch; every node opens a panel (views/holygraph.ts
 // writes them), and the stage zooms and pans. Data: @data/holygraph.json (tools/holygraph/build.py).
 import { esc } from "./h";
+import { pyRound } from "../fmt";
 import { floatAt } from "./behave";
 
 export type HolyState = "done" | "bonus" | "doing" | "failed" | "open" | "locked" | "other" | "view";
@@ -16,7 +17,7 @@ export type HolyData = {
   layout?: Partial<typeof LAYOUT>;
   nodes?: Record<string, HolyNode>;
   /** the drawing's lines by hand (the editor): structural ones not drawn ("parent>child", ">root") and lines of its own */
-  links?: { hide?: string[]; add?: HolyLink[] };
+  links?: { hide?: string[]; add?: HolyLink[]; style?: Record<string, "solid" | "dashed"> };
 };
 /** A line's end: a project, a point along another line (t from its start to its end), or a point of the drawing. */
 export type LinkEnd = { node: string } | { line: string; t: number } | { x: number; y: number };
@@ -31,14 +32,17 @@ export type Look = { state(slug: string): HolyState; name(slug: string): string;
 
 const GAP = 34, BOX_W = 190, BOX_ROW = 32;
 /** The drawing's numbers: the editor's (holygraph.json "layout", core.HolyLayout's ranges) over these defaults. */
-export const LAYOUT = { cc_node: 40, cc_module: 21, ring_first: 130, ring_gap: 34, ring_turn: 0.62, ring_spin: 0, outer_node: 31, outer_depth: 96, outer_leaf: 76, piscine_node: 40 };
+export const LAYOUT = { cc_node: 40, cc_module: 21, ring_first: 130, ring_gap: 34, ring_turn: 0.62, ring_spin: 0, outer_node: 31, outer_depth: 96, outer_leaf: 76, piscine_node: 40,
+  // the bands between the rings in the accent (0: none) and each ring's own radius beyond the rest (owner, 2026-12-10)
+  ring_fill: 0, ring_dr_1: 0, ring_dr_2: 0, ring_dr_3: 0, ring_dr_4: 0, ring_dr_5: 0, ring_dr_6: 0, ring_dr_7: 0 };
 /** Each number's range, the same as the server checks (core.HolyLayout). */
 export const LAYOUT_RANGE: Record<keyof typeof LAYOUT, [number, number]> = {
   cc_node: [20, 80], cc_module: [10, 40], ring_first: [60, 400], ring_gap: [10, 200], ring_turn: [0, 6.3], ring_spin: [-3.2, 3.2],
   outer_node: [16, 60], outer_depth: [40, 240], outer_leaf: [40, 200], piscine_node: [20, 80],
+  ring_fill: [0, 1], ring_dr_1: [-150, 400], ring_dr_2: [-150, 400], ring_dr_3: [-150, 400], ring_dr_4: [-150, 400], ring_dr_5: [-150, 400], ring_dr_6: [-150, 400], ring_dr_7: [-150, 400],
 };
-let P = { ...LAYOUT }, N: Record<string, HolyNode> = {}, H = new Set<string>(), L: HolyLink[] = [];
-const useLayout = (g: HolyData) => { P = { ...LAYOUT, ...(g.layout || {}) }; N = g.nodes || {}; H = new Set(g.links?.hide || []); L = g.links?.add || []; };
+let P = { ...LAYOUT }, N: Record<string, HolyNode> = {}, H = new Set<string>(), L: HolyLink[] = [], S: Record<string, string> = {};
+const useLayout = (g: HolyData) => { P = { ...LAYOUT, ...(g.layout || {}) }; N = g.nodes || {}; H = new Set(g.links?.hide || []); L = g.links?.add || []; S = g.links?.style || {}; };
 /** Where a project is drawn: where the layout puts it, moved as the editor says. */
 const moved = (s: string, x: number, y: number): [number, number] => [x + (N[s]?.dx || 0), y + (N[s]?.dy || 0)];
 const satisfied = (s: HolyState) => s === "done" || s === "bonus";
@@ -102,7 +106,8 @@ class Canvas {
     if (id && H.has(id)) return;
     if (id) this.segs.set(id, [x1, y1, x2, y2]);
     const ends = (from ? ` data-from="${esc(from)}"` : "") + (to ? ` data-to="${esc(to)}"` : "") + (id ? ` data-link="${esc(id)}"` : "");
-    this.lines.push(`<line class="hg-e${lit ? " lit" : ""}${extra}"${ends} x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`);
+    const look = id && (S[id] === "solid" || S[id] === "dashed") ? ` ${S[id]}` : ""; // the owner's solid or dashed
+    this.lines.push(`<line class="hg-e${lit ? " lit" : ""}${extra}${look}"${ends} x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`);
   }
   /** start: the square around the middle the stage opens on (the whole graph when 0). */
   svg(label: string, back: string[] = [], start = 0): string {
@@ -165,13 +170,17 @@ function itemDone(it: Item, look: Look): boolean {
   return it.alt.some((m) => itemDone(m, look));
 }
 
+let fills = 0; // each drawing's gradient its own id: a page may hold two
 /** The rings: their radii (each as large as its items need) and the circle that closes the Common Core. */
 function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): number {
   let R = 0;
+  const radii: number[] = [], under = back.length;
   rings.forEach((items, k) => {
     if (k === 0) { items.forEach((it) => drawItem(c, it, 0, 0, look, back)); return; }
     const widths = items.map((it) => itemWidth(it, look) + GAP), need = widths.reduce((a, b) => a + b, 0) / (2 * Math.PI);
-    R = Math.max(k === 1 ? P.ring_first : R + 2 * P.cc_node + P.ring_gap, need);
+    // its own radius on top: the rings outside start from it, so they follow
+    R = Math.max(k === 1 ? P.ring_first : R + 2 * P.cc_node + P.ring_gap, need) + ((P as Record<string, number>)[`ring_dr_${k}`] || 0);
+    radii.push(R);
     const full = look.milestone(k) && items.every((it) => itemDone(it, look));
     back.push(`<circle class="hg-ring${full ? " full" : ""}" cx="0" cy="0" r="${f1(R)}"/>`); // no milestone number on the ring (owner, 2026-12-01)
     // the items share the whole ring: the room their widths leave goes evenly between them; each ring starts a little
@@ -180,7 +189,15 @@ function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): num
     const spare = (2 * Math.PI * R - widths.reduce((x, y) => x + y, 0)) / items.length, start = -Math.PI / 2 + P.ring_spin + k * P.ring_turn;
     items.forEach((it, i) => { drawItem(c, it, R, start + (cum + (widths[i] + spare) / 2) / R, look, back); cum += widths[i] + spare; });
   });
-  return R + P.cc_node + 40;
+  const end = R + P.cc_node + 40; // the circle that closes the Common Core
+  if (P.ring_fill > 0 && R > 0) { // under everything: the accent from the middle, a step fainter at each ring, none at the close
+    const id = `hg-fill-${++fills}`, n = radii.length + 1;
+    const stops = [[0, P.ring_fill], ...radii.map((r, i) => [r / end, pyRound(P.ring_fill * (1 - (i + 1) / n), 3)]), [1, 0]]
+      .map(([o, op]) => `<stop offset="${pyRound(o, 4)}" style="stop-color:var(--accent);stop-opacity:${op}"/>`).join("");
+    back.splice(under, 0, `<defs><radialGradient id="${id}" cx="0" cy="0" r="${f1(end)}" gradientUnits="userSpaceOnUse">${stops}</radialGradient></defs>`
+      + `<circle class="hg-fill" cx="0" cy="0" r="${f1(end)}" fill="url(#${id})"/>`);
+  }
+  return end;
 }
 
 // ---- the Outer Core

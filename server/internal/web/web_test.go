@@ -279,10 +279,10 @@ func TestViewTodayAndConsent(t *testing.T) {
 	if r.StatusCode != 200 || v["period"] != "all" || v["report"] == nil || v["derive"] == nil || v["layout"] == nil || v["network"] == nil {
 		t.Fatalf("%d %v", r.StatusCode, keys(v))
 	}
-	// All is the default since 2026-11-20 (owner), whatever period a saved report names
+	// Student is the default again since 2026-12-10 (owner; All from 2026-11-20), whatever period a saved report names
 	for _, q := range []string{"?period=bogus", ""} {
-		if r := e.do(t, "GET", "/api/me/view"+q, nil, nil); r.StatusCode != 200 || !strings.Contains(readAll(r), `"period":"all"`) {
-			t.Fatalf("view%s falls back to all", q)
+		if b := readAll(e.do(t, "GET", "/api/me/view"+q, nil, nil)); !strings.Contains(b, `"period":"student"`) || !strings.Contains(b, `"default_period":"student"`) {
+			t.Fatalf("view%s falls back to student", q)
 		}
 	}
 	e.s.M.Delete(e.s.M.Keys("consent:*")...)
@@ -1194,6 +1194,19 @@ func TestCampusStatsCarryTheCoalitionsStanding(t *testing.T) {
 	}
 	if strings.Contains(body, `"mine":true`) {
 		t.Fatalf("nothing of the reader: %s", body)
+	}
+}
+
+// Owner, 2026-12-10: how each person did is never said: a count from before (on disk) loses who and who_reasons; who did a
+// small project (logins) stays.
+func TestCampusStatsNameNoOutcome(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "campus.json")
+	os.WriteFile(file, []byte(`{"filled_at":"2026-11-30T04:00:00Z","projects":[{"slug":"t","registered":3,"logins":["peer01"],"who":{"failed":["peer01"]},"who_reasons":{"cheat":["peer01"]}}]}`), 0o600)
+	e := newEnv(t, func(s *app.Settings) { s.CampusStats = file })
+	e.signIn(t)
+	body := readAll(e.do(t, "GET", "/api/campus-stats", nil, nil))
+	if strings.Contains(body, "who") || !strings.Contains(body, `"logins":["peer01"]`) {
+		t.Fatalf("stats %s", body)
 	}
 }
 

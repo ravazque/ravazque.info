@@ -316,14 +316,12 @@ type projectAcc struct {
 	slug, name, milestone, track                            string
 	registered, passed, failed, lost, open, attempts, first int
 	openAlumni, frozen, closed                              int // open attempts that are not "on it" (owner, 2026-12-02)
-	unmarked                                                int
+	pendingOpen, pendingGone                                int // signed up, nothing handed in: still with it open, or gone (owner, 2026-12-10)
 	bonus, max, outstanding, out3, failedTeams              int
 	tries                                                   [4]int
 	days, marks                                             []float64
 	reasons                                                 map[string]int
 	logins                                                  []string
-	who                                                     map[string][]string // an outcome's logins, by its count's key
-	whoReasons                                              map[string][]string // a failure reason's logins
 }
 
 // Result is the count's anonymous totals.
@@ -367,25 +365,35 @@ func (c *CampusCount) Result() map[string]any {
 			} else if !ok {
 				ms, track = "outer-core", "outer"
 			}
-			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}, who: map[string][]string{}, whoReasons: map[string][]string{}}
+			p = &projectAcc{slug: a.slug, name: a.name, milestone: ms, track: track, reasons: map[string]int{}}
 			projects[a.slug] = p
 		}
 		names[a.slug] = a.name
+		p.attempts += len(a.teams)
+		// the ring and its share count who handed in at least one attempt of it (owner, 2026-12-10): whoever only signed
+		// up stands apart, still with it open or gone without handing it in (a black hole, an account not active, closed
+		// without a mark)
+		if !a.validated && !slices.ContainsFunc(a.teams, func(t campusTeam) bool { return !t.open && (t.validated || !t.unmarked) }) {
+			if a.open && who.active && who.state != "blackholed" {
+				p.pendingOpen++
+			} else {
+				p.pendingGone++
+			}
+			if a.open && who.state == "blackholed" {
+				if lostOn[a.slug] == nil {
+					lostOn[a.slug] = map[int]bool{}
+				}
+				lostOn[a.slug][a.uid] = true
+			}
+			continue
+		}
 		p.registered++
 		if !who.erased {
 			p.logins = append(p.logins, who.login)
 		}
-		p.attempts += len(a.teams)
-		// whose outcome this is (policy v10): named only when the outcome covers 1 to 4 people of a bigger project
-		named := func(k string) {
-			if !who.erased {
-				p.who[k] = append(p.who[k], who.login)
-			}
-		}
 		switch {
 		case a.validated:
 			p.passed++
-			named("passed")
 			if i := slices.IndexFunc(a.teams, func(t campusTeam) bool { return t.validated }); i >= 0 {
 				p.tries[min(i, 3)]++
 				if i == 0 {
@@ -413,15 +421,10 @@ func (c *CampusCount) Result() map[string]any {
 					highest[a.uid] = i + 1 // 0: none validated
 				}
 			}
-		case !a.open && a.unmarked:
-			p.unmarked++ // closed without a mark: neither passed nor failed
-			named("closed_unmarked")
 		case !a.open:
 			p.failed++
-			named("failed")
 		case who.state == "blackholed":
 			p.lost++
-			named("lost_blackhole")
 			if lostOn[a.slug] == nil {
 				lostOn[a.slug] = map[int]bool{}
 			}
@@ -429,20 +432,15 @@ func (c *CampusCount) Result() map[string]any {
 		case ranks[a.slug] != "": // the Common Core: nobody is an Alumni there, only a freeze stops it
 			if who.active {
 				p.open++
-				named("in_progress")
 			} else {
 				p.frozen++
-				named("frozen")
 			}
 		case !who.active: // the Outer Core has no freeze: an account not active is closed
 			p.closed++
-			named("closed")
 		case who.state == "alumni":
 			p.openAlumni++ // an Alumni can still do it
-			named("in_progress_alumni")
 		default:
 			p.open++ // a student, or a transcender on the Outer Core (their work experience too)
-			named("in_progress")
 		}
 		for _, t := range a.teams {
 			p.outstanding += c.flags[t.id].out
@@ -450,9 +448,6 @@ func (c *CampusCount) Result() map[string]any {
 				r := c.reason(a.slug, t)
 				p.reasons[r]++
 				p.failedTeams++
-				if !who.erased && !slices.Contains(p.whoReasons[r], who.login) {
-					p.whoReasons[r] = append(p.whoReasons[r], who.login)
-				}
 			}
 		}
 	}
@@ -601,8 +596,8 @@ func (c *CampusCount) Result() map[string]any {
 			}
 			return pyRound(median(xs), 1)
 		}
-		// where everyone who signed up stands is exact whatever the size (owner, 2026-12-02; policy v10): an outcome of 1 to 4
-		// people names them below; the rest (reasons, tries, Outstandings, medians) keeps hiding what is under 5
+		// where everyone who signed up stands is exact whatever the size (owner, 2026-12-02; policy v10), never who did how
+		// (owner, 2026-12-10); the rest (tries, Outstandings, medians) keeps hiding what is under 5
 		exact := func(n int) any { return n }
 		reasons := map[string]any{}
 		for _, r := range reasonOrder {
@@ -615,34 +610,12 @@ func (c *CampusCount) Result() map[string]any {
 		row := map[string]any{"slug": p.slug, "name": p.name, "milestone": p.milestone, "track": p.track,
 			"registered": exact(p.registered), "passed": exact(p.passed), "failed": exact(p.failed), "lost_blackhole": exact(p.lost),
 			"in_progress": exact(p.open), "in_progress_alumni": exact(p.openAlumni), "frozen": exact(p.frozen), "closed": exact(p.closed),
-			"closed_unmarked": exact(p.unmarked), "attempts": cnt(p.attempts),
+			"signed_up_open": exact(p.pendingOpen), "signed_up_gone": exact(p.pendingGone), "attempts": cnt(p.attempts),
 			"first_try": cnt(p.first), "tries": tries, "median_days": med(p.days), "median_mark": med(p.marks), "bonus": cnt(p.bonus), "max": cnt(p.max),
 			"outstanding": cnt(p.outstanding), "outstanding_3": cnt(p.out3), "failed_attempts": cnt(p.failedTeams),
 			"reasons": reasons}
 		if few && len(p.logins) > 0 {
 			row["logins"] = slices.Sorted(slices.Values(p.logins))
-		}
-		{ // an outcome of 1 to 4 people names them, in a small project too (owner, 2026-12-02; policy v10)
-			counts := map[string]int{"passed": p.passed, "failed": p.failed, "lost_blackhole": p.lost, "in_progress": p.open, "in_progress_alumni": p.openAlumni,
-				"frozen": p.frozen, "closed": p.closed, "closed_unmarked": p.unmarked}
-			whoOut := map[string]any{}
-			for k, n := range counts {
-				if l := p.who[k]; n >= 1 && n <= 4 && len(l) > 0 {
-					whoOut[k] = slices.Sorted(slices.Values(l))
-				}
-			}
-			if len(whoOut) > 0 {
-				row["who"] = whoOut
-			}
-			whyOut := map[string]any{} // and a reason attempts failed for (a negative flag among them)
-			for r, n := range p.reasons {
-				if l := p.whoReasons[r]; n >= 1 && n <= 4 && len(l) > 0 {
-					whyOut[r] = slices.Sorted(slices.Values(l))
-				}
-			}
-			if len(whyOut) > 0 {
-				row["who_reasons"] = whyOut
-			}
 		}
 		projOut = append(projOut, row)
 	}

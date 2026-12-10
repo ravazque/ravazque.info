@@ -36,7 +36,7 @@ func (s *Server) loadCampus() {
 		return
 	}
 	if b, err := os.ReadFile(s.S.CampusStats); err == nil && json.Valid(b) {
-		b = s.cursusOnly(core.DropLogins(b, s.S.OptoutLogins)) // excluded since that count
+		b = s.cursusOnly(core.DropWho(core.DropLogins(b, s.S.OptoutLogins))) // excluded since that count; how each did never said (2026-12-10)
 		s.campus.Store(&b)
 	}
 }
@@ -331,7 +331,7 @@ func (s *Server) FollowCampus() {
 
 // keepCampus makes b the count shown, in memory and on disk (temp file, then rename).
 func (s *Server) keepCampus(b []byte) {
-	b = s.cursusOnly(core.DropLogins(b, s.S.OptoutLogins)) // an imported count may predate someone's exclusion
+	b = s.cursusOnly(core.DropWho(core.DropLogins(b, s.S.OptoutLogins))) // an imported count may predate someone's exclusion, or name how each did
 	if p := s.S.CampusStats; p != "" {
 		if err := os.WriteFile(p+".tmp", b, 0o600); err != nil || os.Rename(p+".tmp", p) != nil {
 			slog.Warn("campus count not written to disk")

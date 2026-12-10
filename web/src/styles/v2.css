@@ -118,12 +118,13 @@
   :where(body:not(.site)) .topbar .btn.on-band { padding: 0 10px; }
   :where(body:not(.site)) .topbar .best { padding: 0 6px; gap: 2px; }
 }
-/* the period you look at, while it isn't All (the default): a circle on the settings' gear, where it is set (owner's pick
+/* the period you look at, while it isn't the default (Student, or All without one): a circle on the settings' gear, where it is set (owner's pick
    2026-11-23): Piscine grey, Student the accent, framed in the band's ink; on phones smaller, 2px further in */
 :where(body:not(.site)) .topbar .gear:has(.period-dot) { position: relative; overflow: visible; }  /* a summary clips what it holds */
 :where(body:not(.site)) .topbar .period-dot { position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px var(--on-accent); pointer-events: none; }
 :where(body:not(.site)) .topbar .period-dot.pd-piscine { background: var(--state-piscine); }
-:where(body:not(.site)) .topbar .period-dot.pd-student { background: var(--state-cc); }
+:where(body:not(.site)) .topbar .period-dot.pd-cc { background: var(--state-cc); } :where(body:not(.site)) .topbar .period-dot.pd-outer { background: var(--state-outer); }
+:where(body:not(.site)) .topbar .period-dot.pd-alumni { background: var(--state-alumni); box-shadow: 0 0 0 2px var(--on-accent), inset 0 0 0 1px var(--alumni-edge); }
 @media (max-width: 519.98px) { :where(body:not(.site)) .topbar .period-dot { top: -3px; right: -3px; width: 10px; height: 10px; } }
 /* the settings panel scrolls inside itself on a short screen: its last buttons stay reachable */
 :where(body:not(.site)) .settings { max-height: calc(100dvh - var(--c-topbar-height) - 20px); overflow-y: auto; overscroll-behavior: contain; }
@@ -464,6 +465,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .tag.k-group { --tag: var(--group); }
 :where(body:not(.site)) .pf-tags { flex-wrap: nowrap; overflow: hidden; }
 :where(body:not(.site)) .pf-tags > * { flex: none; }
+:where(body:not(.site)) .pf-tags > .tag.squeeze { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :where(body:not(.site)) .tag-more > summary { cursor: pointer; }
 :where(body:not(.site)) .tag-more[open] > .pop-panel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :where(body:not(.site)) #float .tag-all { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
@@ -556,7 +558,10 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .hg-bar .seg { background: var(--ground); }
 :where(body:not(.site)) .hg-bar .hg-key { margin: 0; padding: 4px 8px; background: color-mix(in oklab, var(--ground) 86%, transparent); }
 :where(body:not(.site)) .hg-hint { position: absolute; z-index: 2; left: 16px; bottom: 10px; margin: 0; padding: 2px 6px; font-size: 13px; color: var(--muted); background: color-mix(in oklab, var(--ground) 86%, transparent); pointer-events: none; }
-:where(body:not(.site)) .pf-actions { margin: 12px 0 0; }
+:where(body:not(.site)) .pf-holy { display: inline-flex; align-items: center; justify-content: center; flex: none; align-self: stretch; aspect-ratio: 1; min-width: 26px;
+  border-radius: var(--c-badge-radius); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--rule-strong); }
+:where(body:not(.site)) .pf-holy:hover { color: var(--accent-ink, var(--accent)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+:where(body:not(.site)) .pf-holy:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 2px; }
 :where(body:not(.site)) .hg-stage { position: relative; height: min(78vh, 900px); border: var(--list-line, 1px) solid var(--rule); background: var(--surface); overflow: hidden; touch-action: none; user-select: none; }
 :where(body:not(.site)) .hg-stage:focus-visible { outline: var(--c-focus-width) solid var(--focus); outline-offset: var(--c-focus-offset); }
 :where(body:not(.site)) .holy-graph { display: block; width: 100%; height: 100%; font-family: var(--type-font-text); cursor: grab; }
@@ -574,6 +579,11 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .holy-graph .hg-e { stroke: var(--rule); stroke-width: 3; }
 :where(body:not(.site)) .holy-graph .hg-e.lit { stroke: var(--done); }
 :where(body:not(.site)) .holy-graph .hg-e.second { stroke-dasharray: 6 5; }
+/* the owner's look for a line (editor, links.style), over its kind's */
+:where(body:not(.site)) .holy-graph .hg-e.dashed { stroke-dasharray: 6 5; }
+:where(body:not(.site)) .holy-graph .hg-e.solid { stroke-dasharray: none; }
+/* the bands between the rings (layout ring_fill): the accent fading outwards, under everything, never in the way */
+:where(body:not(.site)) .holy-graph .hg-fill { pointer-events: none; }
 :where(body:not(.site)) .holy-graph .hg-n { cursor: pointer; outline: none; }
 :where(body:not(.site)) .holy-graph .hg-n > :is(circle, rect, polygon) { stroke-width: 3; transition: stroke-width var(--motion-fast) ease-out; }
 :where(body:not(.site)) .holy-graph .hg-n text { font-weight: 600; pointer-events: none; fill: var(--ink); }
@@ -703,7 +713,19 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
   :where(body:not(.site)) .hg-bar { right: 12px; left: 12px; top: 10px; }
   :where(body:not(.site)) .hg-bar .seg { max-width: 100%; overflow-x: auto; }
   :where(body:not(.site)) .hg-bar .hg-key { display: none; } /* the states are in each node's panel */
-  :where(body:not(.site)) .hg-full .hg-zoom { top: auto; bottom: 12px; } /* the switch has the top */
+  /* phones (owner, 2026-12-10): the switch across the top line, the zoom on the line under it, both the whole width */
+  :where(body:not(.site)) .hg-bar .seg { display: flex; width: 100%; }
+  :where(body:not(.site)) .seg.kind-seg > a { font-size: 14px; }
+  :where(body:not(.site)) :is(.hg-bar .seg, .panel-head > .seg.kind-seg) > a { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; padding-inline: 8px; }
+  :where(body:not(.site)) .seg.kind-seg { display: flex; width: 100%; }
+  /* at the bottom of the screen, three apart (owner, 2026-12-10); fixed: whatever sits above the band (dev's strip) */
+  :where(body:not(.site)) .hg-full .hg-zoom { position: fixed; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; gap: 10px; }
+  :where(body:not(.site)) .hg-full .hg-zoom .btn { flex: 0 0 48px; }
+  :where(body:not(.site)) .hg-full .hg-zoom .btn[data-hg-zoom="fit"] { flex: 1 1 auto; }
+  /* the donuts three a row, a shorter last row centred under them */
+  :where(body:not(.site)) .donuts { display: flex; flex-wrap: wrap; justify-content: center; }
+  :where(body:not(.site)) .donuts > .donut { flex: 0 0 calc((100% - 28px) / 3); }
+  :where(body:not(.site)) .donuts > .donut-alt { flex: 0 0 100%; }
   :where(body:not(.site)) .hg-hint { display: none; }
 }
 /* Monday's maintenance notice (Maintenance.vue): the band, the poster title over a 6 px rule, the text and a game */
@@ -783,8 +805,11 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 /* a donut with nothing to show (no attempt at 42 Madrid, or under 5): a dashed ring, so it reads as empty, not missing */
 :where(body:not(.site)) .donut .dn-edge { fill: none; stroke: var(--control); stroke-width: 1.5; } /* nobody tried it: the ring's outline */
 :where(body:not(.site)) .dn-few { stroke: color-mix(in oklab, var(--control) 55%, var(--ground)); } /* 1 to 4 signed up: the ring, figures hidden */
-:where(body:not(.site)) .dn-open { stroke: color-mix(in oklab, var(--slate) 60%, var(--ground)); background: color-mix(in oklab, var(--slate) 60%, var(--ground)); } /* still on it (signed up) */
-:where(body:not(.site)) .dn-none { stroke: color-mix(in oklab, var(--slate) 40%, var(--ground)); background: color-mix(in oklab, var(--slate) 40%, var(--ground)); } /* the rest (out of days, frozen, closed, closed without a mark): a pale ring that keeps the figure whole; a project nobody tried has only the outline */
+html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1px; vector-effect: non-scaling-stroke; } /* the page's colour between slices */
+:where(body:not(.site)) .dn-open { stroke: var(--slate); background: var(--slate); } /* still on it (signed up) */
+/* the rest (out of days, frozen, closed, closed without a mark): a slate that keeps 3:1 on the ground, so it never reads as a gap
+   in either theme (owner, 2026-12-10: ft_printf looked holed); a project nobody tried has only the outline */
+:where(body:not(.site)) .dn-none { stroke: color-mix(in oklab, var(--slate) 70%, var(--ground)); background: color-mix(in oklab, var(--slate) 70%, var(--ground)); }
 :where(body:not(.site)) .donut:is(.empty, :has(.dn-few)) text { fill: var(--muted); font-weight: 600; }
 /* the editor's hand on each project: grab to move, the picked one outlined, the square on its edge to size it */
 :where(body:not(.site)) .hge-node { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; min-height: 56px; padding-bottom: 10px; }
@@ -814,6 +839,11 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 
 /* ---------- the band's eight pages (2026-11-26): they need 1366px, the menu below ---------- */
 :where(body:not(.site)) .topbar .pages a { white-space: nowrap; }
+/* 42 Madrid is everyone's, not yours: apart from your pages by a rule on the band (owner, 2026-12-10), and in the menu by a line over it */
+:where(body:not(.site)) .topbar .pages a.campus { position: relative; margin: 0 17px; } /* a rule each side (owner, 2026-12-10) */
+:where(body:not(.site)) .topbar .pages a.campus::before, :where(body:not(.site)) .topbar .pages a.campus::after { content: ""; position: absolute; left: -9px; top: 22%; bottom: 22%; width: 2px; background: var(--on-accent); opacity: .55; pointer-events: none; }
+:where(body:not(.site)) .topbar .pages a.campus::after { left: auto; right: -9px; }
+:where(body:not(.site)) .topbar .menu a.campus { border-top: 2px solid var(--rule-strong); margin-top: 6px; padding-top: 10px; }
 @media (min-width: 1280px) and (max-width: 1365.98px) {
   :where(body:not(.site)) .topbar .pages { display: none; }
   :where(body:not(.site)) .menu-wrap { display: block; }
@@ -920,19 +950,34 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 
 
 /* Time on projects with a fail (views/projects.ts failedTime, owner 2026-12-01): each attempt a chip in its mark's colour */
-:where(body:not(.site)) .ft-list { list-style: none; padding: 0 14px 0 0; margin: 0; display: grid; gap: 0; max-width: 960px; }
+:where(body:not(.site)) .ft-list { list-style: none; padding: 0 14px 0 0; margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 20px; }
+:where(body:not(.site)) .ft-list > li { grid-column: 1 / -1; } /* one name column for every row: the bars start together */
 /* a long one scrolls in its own box, as the evaluation log does (owner, 2026-12-03) */
 :where(body:not(.site)) .ft-list.list { max-height: var(--c-table-tall-max-height); overflow: auto; }
-:where(body:not(.site)) .ft-list > li { border-bottom: 1px solid var(--rule); padding: 12px 0; }
-:where(body:not(.site)) .ft-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0 0 8px; }
+/* one line a project: its name and days, then its attempts over the rest of the width; what doesn't fit starts with +N
+   (Dashboard fitChips; owner, 2026-12-10) */
+:where(body:not(.site)) .ft-list > .ft-row { display: grid; grid-template-columns: subgrid; align-items: center; row-gap: 6px; border-bottom: 1px solid var(--rule); padding: 10px 0; }
+:where(body:not(.site)) .ft-head { display: flex; align-items: baseline; gap: 4px 10px; margin: 0; white-space: nowrap; }
 :where(body:not(.site)) .ft-head b { color: var(--ink); font-size: 17px; }
 :where(body:not(.site)) .ft-head span { color: var(--text-2); font-size: 14px; }
-:where(body:not(.site)) .ft-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+:where(body:not(.site)) .ft-list > .ft-group { display: block; padding: 0; }
+:where(body:not(.site)) .ft-group h3 { margin: 22px 0 2px; font-size: 15px; color: var(--text-2); }
+:where(body:not(.site)) .ft-chips { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 6px; margin: 0; overflow: hidden; }
 :where(body:not(.site)) .ft-step { color: var(--muted); }
-:where(body:not(.site)) .ft-chip { border: 2px solid currentColor; padding: 2px 8px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-:where(body:not(.site)) .ft-chip.fail { color: var(--critical); }
-:where(body:not(.site)) .ft-chip.pass { color: color-mix(in oklab, var(--ok) 66%, var(--ink)); }
-:where(body:not(.site)) .ft-chip.open { color: var(--text-2); }
+:where(body:not(.site)) :is(.ft-chip, .ft-more) { border: 2px solid currentColor; padding: 2px 8px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+:where(body:not(.site)) .ft-more { color: var(--text-2); border-style: dashed; cursor: help; }
+:where(body:not(.site)) .ft-chip.fail, :where(body:not(.site)) .ft-b.fail { color: var(--critical); }
+:where(body:not(.site)) .ft-chip.pass, :where(body:not(.site)) .ft-b.pass { color: color-mix(in oklab, var(--ok) 66%, var(--ink)); }
+:where(body:not(.site)) .ft-chip.open, :where(body:not(.site)) .ft-b.open { color: var(--text-2); }
+/* as a chart: a bar a project on one scale (the longest the whole width), a block an attempt as long as its days */
+:where(body:not(.site)) .ft-bar { display: flex; min-width: 28px; height: 26px; gap: 2px; }
+:where(body:not(.site)) .ft-b { flex: 1 1 0; min-width: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; font: 700 12px/1 var(--type-font-text);
+  font-style: normal; font-variant-numeric: tabular-nums; background: color-mix(in oklab, currentColor 22%, transparent); box-shadow: inset 0 0 0 1.5px currentColor; }
+:where(body:not(.site)) .ft-switches { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 519.98px) {
+  :where(body:not(.site)) .ft-list { grid-template-columns: minmax(0, 1fr); }
+  :where(body:not(.site)) .ft-chips { justify-content: flex-start; }
+}
 
 /* Profile's top (views/now.ts, owner 2026-12-01): 42 Madrid's hucha (slate: everyone's) and my logtime bonus ring (accent) */
 :where(body:not(.site)) .nx-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 48px; margin: 8px 0 40px; }

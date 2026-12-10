@@ -117,7 +117,7 @@ func TestCheckHolyGraph(t *testing.T) {
 	}
 	withLinks = func(l map[string]any) []byte { return mutate(func(c map[string]any) { c["links"] = l }) }
 	withLayout := mutate(func(c map[string]any) {
-		c["layout"] = map[string]any{"cc_node": 44.0, "ring_gap": 40.0, "outer_depth": 100.0}
+		c["layout"] = map[string]any{"cc_node": 44.0, "ring_gap": 40.0, "outer_depth": 100.0, "ring_fill": 0.4, "ring_dr_3": 60.0, "ring_dr_7": -20.0}
 	})
 	if err := CheckHolyGraph(withLayout); err != nil {
 		t.Fatalf("a layout refused: %v", err)
@@ -128,7 +128,7 @@ func TestCheckHolyGraph(t *testing.T) {
 	if err := CheckHolyGraph(withLinks(map[string]any{"hide": []any{"libasm>b", ">libasm"}, "add": []any{
 		line("l1", map[string]any{"node": "cc1"}, map[string]any{"line": "libasm>b", "t": 0.5}),
 		line("l2", map[string]any{"line": "l1", "t": 0.25}, map[string]any{"x": 10.0, "y": -20.5}),
-	}})); err != nil {
+	}, "style": map[string]any{"l1": "dashed", "42cursus-scop>42cursus-humangl": "solid"}})); err != nil {
 		t.Fatalf("the owner's lines refused: %v", err)
 	}
 	withGroups := mutate(func(c map[string]any) {
@@ -166,6 +166,10 @@ func TestCheckHolyGraph(t *testing.T) {
 		"two lines with one id":                  withLinks(map[string]any{"add": []any{line("l1", map[string]any{"node": "libasm"}, map[string]any{"node": "b"}), line("l1", map[string]any{"node": "b"}, map[string]any{"node": "cc1"})}}),
 		"a hidden line that is no link":          withLinks(map[string]any{"hide": []any{"libasm>cc1"}}),
 		"a links field nothing reads":            withLinks(map[string]any{"colour": "red"}),
+		"a ring fill over the whole":             mutate(func(c map[string]any) { c["layout"] = map[string]any{"ring_fill": 1.5} }),
+		"an eighth ring":                         mutate(func(c map[string]any) { c["layout"] = map[string]any{"ring_dr_8": 10.0} }),
+		"a line style nobody draws":              withLinks(map[string]any{"style": map[string]any{"libasm>b": "dotted"}}),
+		"a style for no line":                    withLinks(map[string]any{"style": map[string]any{"l7": "dashed"}}),
 		"a node with more": mutate(func(c map[string]any) {
 			c["nodes"] = map[string]any{"42cursus-libft": map[string]any{"colour": "#fff"}}
 		}),

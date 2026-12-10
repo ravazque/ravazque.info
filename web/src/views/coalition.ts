@@ -99,7 +99,7 @@ export function standingsList(pg: Page, C: any[]): string {
 export function coalition(pg: Page, madrid = MADRID): Section[] {
   const f = pg.f, D = pg.D, dv = pg.v.derive || {};
   const out: Section[] = [];
-  const hasPiscine = !!D.piscine_coalition, chosen = pg.params.period || pg.v.default_period || "all";
+  const hasPiscine = !!D.piscine_coalition, chosen = pg.params.period || "all"; // the default period (Student) is not a pick: the switch stays
   const mode = coalitionMode(chosen, hasPiscine, pg.q("coal", "student", ["student", "piscine"]));
   const switcher = hasPiscine && chosen !== "piscine" && chosen !== "student"
     ? pg.seg("coal", [["student", f.t("period.student")], ["piscine", f.t("period.piscine")]], mode, f.t("coal.mode_label"), madrid ? "coal-points" : "standing") : "";

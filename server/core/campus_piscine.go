@@ -271,6 +271,38 @@ func checkWho(row map[string]any, v any, reasons bool) error {
 	return nil
 }
 
+// DropWho takes every outcome's and reason's names (who, who_reasons) out of a count made before 2026-12-10: how each
+// person did is never said (owner); an unreadable count comes back as it was.
+func DropWho(raw []byte) []byte {
+	var v map[string]any
+	if json.Unmarshal(raw, &v) != nil {
+		return raw
+	}
+	rows := List(v, "projects")
+	if pi := Obj(v, "piscine"); pi != nil {
+		rows = append(rows, List(pi, "projects")...)
+	}
+	changed := false
+	for _, x := range rows {
+		if row, _ := x.(map[string]any); row != nil {
+			for _, k := range []string{"who", "who_reasons"} {
+				if _, ok := row[k]; ok {
+					delete(row, k)
+					changed = true
+				}
+			}
+		}
+	}
+	if !changed {
+		return raw
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		return raw
+	}
+	return out
+}
+
 // DropLogins takes the opted-out students out of a count's names (a project's logins), the key with them when none is
 // left; with nobody to drop, or a count it can't read, it gives raw back as it was.
 func DropLogins(raw []byte, optout []string) []byte {

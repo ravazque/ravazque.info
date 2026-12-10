@@ -56,11 +56,11 @@ test("each exam: who signed up, passed, how many sittings failed, passed the fir
 
 test("42 Madrid is one link of the band, its tabs have addresses of their own and none repeats a page of yours", async () => {
   const { pagesFor, PATHS, CAMPUS_TABS } = await import("./page");
-  expect(pagesFor(true, true).at(-1)).toBe("madrid");
-  expect(pagesFor(true, true)).not.toContain("exams");
-  // main (MADRID off): the Cursus' projects as the last link, the holy graph only when HOLY
-  expect(pagesFor(false, true).slice(-2)).toEqual(["holygraph", "cc"]);
-  expect(pagesFor(false, false)).not.toContain("holygraph");
+  expect(pagesFor(true).at(-1)).toBe("madrid");
+  expect(pagesFor(true)).not.toContain("exams");
+  // main (MADRID off): the Cursus' projects as the last link; the holy graph never in the band, only Profile's globe opens it (owner, 2026-12-10)
+  expect(pagesFor(false).at(-1)).toBe("cc");
+  expect([...pagesFor(true), ...pagesFor(false)]).not.toContain("holygraph");
   expect(CAMPUS_TABS.map((k) => PATHS[k])).toEqual(["/app/madrid", "/app/madrid/exams", "/app/madrid/42cursus", "/app/madrid/piscine"]);
 });
 

@@ -36,14 +36,20 @@ export type Slice = { cls: string; value: number; label: string };
 /** A donut: its slices in order round from the top, the share in the middle, a name and a line under it. */
 export function donut(slices: Slice[], middle: string, name: string, under: string, tip: string): string {
   const total = slices.reduce((a, s) => a + Math.max(0, s.value), 0), r = 30;
-  let at = 0;
-  // the slices cover the whole ring with no track behind them: the gaps between them are the page, so two greys side by
-  // side still read as two slices; one slice alone is the whole ring
+  // the slices cover the whole ring, a 1 px line of the page's colour between two (white or black by theme, owner
+  // 2026-12-10); a slice is at least 1.5% of the ring so a tiny one shows as a sliver, not a gap (its figure is in the tip)
   const shown = slices.filter((s) => s.value > 0);
-  const parts = total ? shown.map((s) => {
-    const a = at, b = at + s.value / total;
+  const MIN = 0.015, w = shown.map((s) => Math.max(s.value / (total || 1), MIN)), sum = w.reduce((a, b) => a + b, 0);
+  let at = 0;
+  const cuts: number[] = [];
+  const parts = total ? shown.map((s, i) => {
+    const a = at, b = at + w[i] / sum;
     at = b;
-    return `<path class="dn-${s.cls}" d="${shown.length === 1 ? arc(0, 0, r, 0, 1) : arc(0, 0, r, a + 0.006, Math.max(a + 0.006, b - 0.006))}"/>`;
+    if (shown.length > 1) cuts.push(a);
+    return `<path class="dn-${s.cls}" d="${shown.length === 1 ? arc(0, 0, r, 0, 1) : arc(0, 0, r, a, b)}"/>`;
+  }).join("") + cuts.map((t) => {
+    const x = Math.sin(2 * Math.PI * t), y = -Math.cos(2 * Math.PI * t);
+    return `<path class="dn-sep" d="M${f1(x * (r - 6))} ${f1(y * (r - 6))}L${f1(x * (r + 6))} ${f1(y * (r + 6))}"/>`;
   }).join("") : "";
   // nothing to show: the ring's outline alone; a ring with no colour at all (everyone in the empty track) keeps the outline
   // too, so it doesn't read as a figure cut or missing (owner, 2026-12-02)

@@ -225,10 +225,11 @@ func (s *Server) setCookie(w http.ResponseWriter, name, value string, maxAge int
 		SameSite: http.SameSiteLaxMode})
 }
 
-// clientIP: the first X-Forwarded-For entry (Cloudflare's address of the visitor), else the peer.
+// clientIP: Cloudflare's own address header (the tunnel sets it, a client can't), else the connection's. Never
+// X-Forwarded-For: Cloudflare appends to whatever the client sent, so its first entry is the client's choice.
 func clientIP(r *http.Request) string {
-	if f := r.Header.Get("X-Forwarded-For"); f != "" {
-		return strings.TrimSpace(strings.Split(f, ",")[0])
+	if ip := strings.TrimSpace(r.Header.Get("Cf-Connecting-Ip")); ip != "" {
+		return ip
 	}
 	if i := strings.LastIndexByte(r.RemoteAddr, ':'); i > 0 {
 		return r.RemoteAddr[:i]

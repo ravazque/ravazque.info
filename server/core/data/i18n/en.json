@@ -1045,7 +1045,7 @@
  "about.feature_14": "A profile you arrange: any section of the other pages as a widget, moved, made half or full width, or folded to its figures; and every section you star one click away",
  "holy.title": "Holy graph",
  "policy.campus.title": "Campus statistics",
- "policy.campus.body": ["Once a week the site reads, with its own 42 apps, the public 42 API data of every Cursus student of 42 Madrid Fundación Telefónica (staff not included): enrolment dates and state, projects, attempts and marks, and the flags of evaluations and when they were filled in. From them it computes figures per project (how many signed up, passed, failed and why, how many ran out of days), shown only to signed-in users on the 42 Madrid page, and totals per week.", "Nothing about any one person is kept but logins, and only here: every figure of a project is exact, and any of them that covers 1 to 4 people, in a project of any size, is shown with their logins beside it: an outcome (who passed, failed, ran out of days or is still on it) or a reason attempts failed for, a negative flag such as cheating included, so how each of them did can often be told, as the intra itself shows it to the 42 Network. A figure that is not about one project (a week) and covers fewer than 5 people is shown as \"< 5\". The data is read in memory, added up and dropped when the count ends; only the totals, these figures and these logins are written to disk. Students who asked to be excluded are left out of the count and of those names. Whoever never handed anything in (not one attempt closed) is not counted at all.", "The count also keeps, per start month, how many were still in the Cursus 3, 6, 12 and 18 months later and the average level of those still there, hidden when it would cover fewer than 5 people. The four coalitions' scores are read every 15 minutes: public figures, nothing about anyone."],
+ "policy.campus.body": ["Once a week the site reads, with its own 42 apps, the public 42 API data of every Cursus student of 42 Madrid Fundación Telefónica (staff not included): enrolment dates and state, projects, attempts and marks, and the flags of evaluations and when they were filled in. From them it computes figures per project (how many signed up, passed, failed and why, how many ran out of days), shown only to signed-in users on the 42 Madrid page, and totals per week.", "Nothing about any one person is kept but logins, and only here: every figure of a project is exact, and a project only 1 to 4 people handed in an attempt of lists their logins as who did it (whoever only signed up is counted apart, never named). How each person did (who passed, failed, ran out of days or is still on it, or why their attempts failed) is never shown, though with so few people the figures can sometimes tell it. A figure that is not about one project (a week) and covers fewer than 5 people is shown as \"< 5\". The data is read in memory, added up and dropped when the count ends; only the totals, these figures and these logins are written to disk. Students who asked to be excluded are left out of the count and of those logins. Whoever never handed anything in (not one attempt closed) is not counted at all.", "The count also keeps, per start month, how many were still in the Cursus 3, 6, 12 and 18 months later and the average level of those still there, hidden when it would cover fewer than 5 people. The four coalitions' scores are read every 15 minutes: public figures, nothing about anyone."],
  "holy.campus": "42 Madrid",
  "holy.campus_note": "Count of {date} · {requests} requests to 42 · {minutes}m. A project's figures are exact; any other figure under 5 people shows as < 5.",
  "holy.under5": "< 5",
@@ -1472,5 +1472,12 @@
  "awards.tbd": "date to be announced",
  "awards.dh": "{d}d {h}h",
  "awards.hm": "{h}h {m}m",
- "awards.hide": "Hide this notice"
+ "awards.hide": "Hide this notice",
+ "projects.fail_zone": "Common Core or Outer Core",
+ "projects.fail_view": "List or chart",
+ "projects.fail_list": "List",
+ "projects.fail_chart": "Chart",
+ "holy.t.handed": "{reg} handed in an attempt, {attempts} attempts",
+ "holy.t.pending": "Signed up, nothing handed in yet: {n} · with it open {open} · left without handing it in {gone}",
+ "holy.dn_pending": "+{n} signed up"
 }

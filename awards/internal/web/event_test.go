@@ -3,6 +3,7 @@ package web
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -109,5 +110,20 @@ func TestCollaboratorsAndCoAdmins(t *testing.T) {
 	}
 	if list, _ := e.db.Collaborators(); len(list) != 0 {
 		t.Fatal("deleted", list)
+	}
+}
+
+// Audit (2026-12-10): the sign-in limit keys on Cloudflare's own header, which a client can't set through the tunnel;
+// X-Forwarded-For carries whatever the client wrote first, so it changes nothing.
+func TestClientIPIgnoresForwardedFor(t *testing.T) {
+	r := httptest.NewRequest("GET", "/auth/callback", nil)
+	r.RemoteAddr = "172.18.0.5:41234"
+	r.Header.Set("X-Forwarded-For", "203.0.113.9, 172.18.0.1")
+	if got := clientIP(r); got != "172.18.0.5" {
+		t.Fatalf("X-Forwarded-For trusted: %s", got)
+	}
+	r.Header.Set("Cf-Connecting-Ip", "198.51.100.7")
+	if got := clientIP(r); got != "198.51.100.7" {
+		t.Fatalf("Cloudflare's address not used: %s", got)
 	}
 }

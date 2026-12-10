@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { achievementSeries, activity, profile, widgetPicker, widgets } from "./profile";
 import { Page } from "./page";
 import { Fmt } from "../fmt";
-import { failedTime, portfolioCsv, projectFilters, projectView, projects, timelineLanes, tryChip, unknownSkills } from "./projects";
+import { failedTime, portfolioCsv, projectFilters, projectView, projects, tryChip, unknownSkills } from "./projects";
 import { parseCsv } from "../lib/table";
 
 const a = (name: string, description: string, at: string) => ({ name, description, at, tier: "none" });
@@ -140,13 +140,6 @@ const at = (name: string, group: string, spans: [number, number][], o: any = {})
   registered: "2026-01-01", first_ms: spans[0][0], xp_earned: 0, xp_base: 0, outstanding: 0, ...o,
   attempts: spans.map(([a, b], i) => ({ n: i + 1, start_ms: a, end_ms: b, start: "2026-01-01 10:00", validated: true, mark: 100, days: 1, evals: [] })) });
 
-test("the attempts line has a row per milestone, not per project: exams out, work experience on its own, attempts at the same time on a row under", () => {
-  const rows = timelineLanes([at("Libft", "rank-00", [[0, 10]]), at("get_next_line", "rank-01", [[10, 20]]), at("ft_printf", "rank-01", [[15, 30]]), at("Born2beroot", "rank-01", [[30, 40]]),
-    at("Exam Rank 02", "rank-02", [[40, 41]], { exam: true }), at("Work Exp. I - Duration", "outer-core", [[50, 60]]), at("ft_ls", "outer-core", [[50, 70]])], (g) => g.toUpperCase());
-  expect(rows.map(([label, spans]) => [label, spans.map((s) => s.name)])).toEqual([
-    ["RANK-00", ["Libft"]], ["RANK-01", ["get_next_line", "Born2beroot"]], ["", ["ft_printf"]], ["OUTER-CORE", ["ft_ls"]], ["WORK", ["Work Exp. I - Duration"]]]);
-});
-
 test("the projects table is one open list like the evaluation log: no groups, its count in the title, a milestone filter, Clear filters while one is set", () => {
   const all = [at("Libft", "rank-00", [[1, 2]]), at("get_next_line", "rank-01", [[3, 4]]), at("ft_printf", "rank-01", [[5, 6]], { status: "in_progress" })];
   const html = (q: Record<string, string>) => {
@@ -169,7 +162,7 @@ test("the projects table is one open list like the evaluation log: no groups, it
   expect(rowsOf(html({ milestone: "nonsense" })).length).toBe(3);
 });
 
-test("projects of another cursus (a Discovery piscine, a Piscine Reload) are a milestone of their own, in the table's filter and on the attempts line", () => {
+test("projects of another cursus (a Discovery piscine, a Piscine Reload) are a milestone of their own, in the table's filter", () => {
   const all = [at("ft_ls", "outer-core", [[1, 2]], { slug: "ft_ls", track: "outer-core" }), at("Cellule0.0 - Shell", "outer-core", [[3, 4]], { slug: "cellule0-0-shell", track: "outer-core" }),
     at("Piscine Django", "outer-core", [[5, 6]], { slug: "piscine-django", track: "outer-core" })];
   const D = { projects: all, extras: { cursus: [], skills: [] }, insights: {}, summary: {}, given: [],
@@ -183,7 +176,6 @@ test("projects of another cursus (a Discovery piscine, a Piscine Reload) are a m
     .find((s) => s.id === "projects-table")!.html.matchAll(/<td class="proj" data-v="([^"]+)"/g)].map((x) => x[1]).sort();
   expect(only("outside")).toEqual(["Cellule0.0 - Shell"]);
   expect(only("outer-core")).toEqual(["Piscine Django", "ft_ls"]); // not evaluated in another cursus: it stays
-  expect(secs.find((s) => s.id === "timeline")!.html).toContain(`<span class="gt-group">${f.t("projects.outside")}</span>`);
 });
 
 test("the portfolio's areas: the skills 42's transcript gives a project, else its RNCP domains by name; work experience the internship's", () => {
@@ -221,19 +213,6 @@ test("Technical domains: Skills or RNCP, RNCP first when there is any; RNCP a sq
   expect(html(web)).not.toContain('data-download="portfolio"');
   expect(html(web).match(/class="seg dom-switch/g)?.length).toBe(2); // by the title, and on top of the rows for phones
   expect(html(web)).not.toContain("csv-bottom"); // phones: no Preview (owner, 2026-11-25)
-});
-
-test("the attempts line shows in dev only; production keeps the two cumulative charts (owner, 2026-12-03)", () => {
-  const f = new Fmt("en");
-  const all = [at("Libft", "rank-00", [[1, 2]])];
-  const D = { projects: all, extras: { cursus: [], skills: [] }, insights: {}, summary: {}, given: [], received: [] };
-  const secs = (dev: boolean) => projects(new Page(f, { period: "student", report: D, all_projects: all, derive: {} } as any, "projects", {}, dev));
-  expect(secs(true).find((s) => s.id === "timeline")!.html).toContain('data-panel="timeline"');
-  const prod = secs(false).find((s) => s.id === "timeline")!.html;
-  expect(prod).not.toContain('data-panel="timeline"');
-  expect(prod).toContain('data-panel="cum-retries"');
-  expect(prod).toContain('data-panel="cum-validated"');
-  expect(prod).toContain(f.t("projects.cum_section"));
 });
 
 test("Pace for a transcender: how long the Common Core took, and how far the alumni estimate is", () => {
@@ -285,7 +264,7 @@ test("time on projects with a fail: each attempt's days and mark, the total, new
   ];
   const out = failedTime(projects, now);
   expect(out.map((p) => p.name)).toEqual(["Inception", "ft_irc"]);
-  expect(out[1]).toEqual({ name: "ft_irc", days: 34, attempts: [{ mark: 42, days: 12, state: "fail" }, { mark: 0, days: 4, state: "fail" }, { mark: 101, days: 18, state: "pass" }] });
+  expect(out[1]).toEqual({ name: "ft_irc", days: 34, exam: false, track: "", attempts: [{ mark: 42, days: 12, state: "fail" }, { mark: 0, days: 4, state: "fail" }, { mark: 101, days: 18, state: "pass" }] });
   expect(out[0].attempts[1]).toEqual({ mark: null, days: 6, state: "open" });
   expect(out[0].days).toBe(11);
 });
@@ -306,4 +285,61 @@ test("the skills' bars are rows of squares on the radar's scale, as Technical do
   expect(html).not.toContain('class="hbars');
   const rows = [...html.matchAll(/<li><span class="sb-label"[^>]*>([^<]+)<\/span><span class="seats"[^>]*>((?:<i[^>]*><\/i>)+)<\/span>/g)].map((m) => [m[1], (m[2].match(/class="on"/g) || []).length]);
   expect(rows).toEqual([["Rigor", 20], ["Unix", 10]]); // the radar's top (10) is twenty squares; a skill at 0 has no row
+});
+
+test("the holy graph opens from a small globe at the end of the card's tags, not a button on a line of its own (owner, 2026-12-10)", () => {
+  const html = profile(cardPage())[0].html;
+  const tags = html.match(/<div class="pf-sub pf-tags">([\s\S]*?)<\/div><\/div><\/div>/)?.[1] || "";
+  expect(tags).toMatch(/<a class="pf-holy" href="\/app\/holygraph[^"]*" aria-label="My holy graph" title="My holy graph"><svg/);
+  expect(html).not.toContain("pf-actions");
+});
+
+// Time on projects with a fail (owner, 2026-12-10): exams in one group (every one, a first-try pass too), a Common Core |
+// Outer Core | All switch, List | Chart; the attempt timeline ("Projects and retries") is gone
+const ftPage = (q: Record<string, string> = {}, dev = true) => {
+  const day = 864e5, t0 = Date.parse("2026-01-01T10:00:00Z");
+  const att = (n: number, d0: number, days: number, mark: number, ok: boolean) => ({ n, start_ms: t0 + d0 * day, end_ms: t0 + (d0 + days) * day, start: "2026-01-01 10:00", days, mark, validated: ok, evals: [] });
+  const all = [
+    { ...at("ft_irc", "outer-core", [[0, 1]]), track: "outer-core", attempts: [att(1, 0, 12, 0, false), att(2, 20, 3, 125, true)] },
+    { ...at("minishell", "rank-03", [[0, 1]]), attempts: [att(1, 1, 30, 40, false), att(2, 40, 9, 101, true)] },
+    { ...at("Exam Rank 04", "rank-04", [[0, 1]], { exam: true }), attempts: [att(1, 50, 0.2, 100, true)] }, // passed the first time
+    { ...at("Exam Rank 05", "rank-05", [[0, 1]], { exam: true }), attempts: [att(1, 60, 0.2, 0, false), att(2, 70, 0.2, 100, true)] },
+  ];
+  const D = { projects: all, extras: { cursus: [], skills: [] }, insights: {}, summary: {} };
+  return projects(new Page(new Fmt("en"), { period: "student", report: D, all_projects: all, derive: {} } as any, "projects", q, dev));
+};
+const ftOf = (q: Record<string, string> = {}) => ftPage(q).find((s) => s.id === "failed-time")!.html;
+const ftNames = (h: string) => [...h.matchAll(/<li class="ft-row[^"]*"[^>]*><p class="ft-head"><b>([^<]+)<\/b>/g)].map((m) => m[1]);
+
+test("time on projects with a fail: the exams in a group of their own, a first-try pass too; a Common Core | Outer Core | All switch", () => {
+  const h = ftOf();
+  expect(ftNames(h)).toEqual(["minishell", "ft_irc", "Exam Rank 05", "Exam Rank 04"]);
+  expect(h).toMatch(/<li class="ft-group"><h3>Exams<\/h3><\/li><li class="ft-row[^"]*"[^>]*><p class="ft-head"><b>Exam Rank 05/);
+  expect(h).toContain('aria-label="Common Core or Outer Core"');
+  expect(ftNames(ftOf({ ftz: "cc" }))).toEqual(["minishell", "Exam Rank 05", "Exam Rank 04"]);
+  expect(ftNames(ftOf({ ftz: "outer" }))).toEqual(["ft_irc"]);
+  expect(ftOf({ ftz: "outer" })).not.toContain("ft-group");
+});
+
+test("time on projects with a fail keeps each row to one line: a hidden +N before the chips, for the browser to fill (Dashboard fitChips)", () => {
+  const h = ftOf();
+  expect(h).toMatch(/<p class="ft-chips"><span class="ft-more" hidden><\/span><span class="ft-chip fail">/);
+});
+
+test("time on projects with a fail as a chart: a bar per project, a block per attempt as long as its days, the bars on one scale", () => {
+  const h = ftOf({ ftv: "chart" });
+  expect(h).not.toContain("ft-chips");
+  expect(ftNames(h)).toEqual(["minishell", "ft_irc", "Exam Rank 05", "Exam Rank 04"]);
+  const bar = (name: string) => h.match(new RegExp(`<b>${name}</b>[\\s\\S]*?<span class="ft-bar" style="width:([\\d.]+)%">([\\s\\S]*?)</span></li>`))!;
+  expect(+bar("minishell")[1]).toBe(100); // the longest: 39 days
+  expect(+bar("ft_irc")[1]).toBeCloseTo(15 / 39 * 100, 1);
+  expect(bar("ft_irc")[2]).toMatch(/^<i class="ft-b fail" style="flex-grow:12"[^>]*>0<\/i><i class="ft-b pass" style="flex-grow:3"[^>]*>125<\/i>$/);
+});
+
+test("Projects and retries' attempt timeline is gone, in make dev too: the two cumulative charts stay", () => {
+  const t = ftPage({}, true).find((s) => s.id === "timeline")!;
+  expect(t.html).not.toContain('data-panel="timeline"');
+  expect(t.nav).toBe("Retries and validated, cumulative");
+  expect(t.html).toContain('data-panel="cum-retries"');
+  expect(t.html).toContain('data-panel="cum-validated"');
 });

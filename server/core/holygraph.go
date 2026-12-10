@@ -13,6 +13,10 @@ import (
 var HolyLayout = map[string][2]float64{
 	"cc_node": {20, 80}, "cc_module": {10, 40}, "ring_first": {60, 400}, "ring_gap": {10, 200}, "ring_turn": {0, 6.3}, "ring_spin": {-3.2, 3.2},
 	"outer_node": {16, 60}, "outer_depth": {40, 240}, "outer_leaf": {40, 200}, "piscine_node": {20, 80},
+	// the bands between the rings in the accent, fading outwards (0: none), and each ring's own radius beyond the layout's,
+	// the rings outside it moving with it (owner, 2026-12-10)
+	"ring_fill": {0, 1}, "ring_dr_1": {-150, 400}, "ring_dr_2": {-150, 400}, "ring_dr_3": {-150, 400}, "ring_dr_4": {-150, 400},
+	"ring_dr_5": {-150, 400}, "ring_dr_6": {-150, 400}, "ring_dr_7": {-150, 400},
 }
 
 // HolyNode: what the editor may change of one project's drawing (moved by dx, dy from where the layout puts it, its
@@ -202,7 +206,8 @@ var linkID = regexp.MustCompile(`^l[0-9]{1,6}$`)
 
 // checkLinks: the owner's lines from the editor, the drawing's alone (the layout and the page's branches keep to
 // outer.edges). hide: structural lines not drawn, "parent>child" or ">root" (a root's from the Common Core); add: lines
-// l1, l2… whose ends are each a project {node}, a point along another line {line, t} or a point {x, y}.
+// l1, l2… whose ends are each a project {node}, a point along another line {line, t} or a point {x, y}; style: a line
+// (either kind) drawn "solid" or "dashed" instead of its own way.
 func checkLinks(links map[string]json.RawMessage, roots []string, edges [][]string, known func(string) error) error {
 	structural := map[string]bool{}
 	for _, e := range edges {
@@ -214,7 +219,7 @@ func checkLinks(links map[string]json.RawMessage, roots []string, edges [][]stri
 		structural[">"+r] = true
 	}
 	for k := range links {
-		if k != "hide" && k != "add" {
+		if k != "hide" && k != "add" && k != "style" {
 			return fmt.Errorf("links hold %q, which nothing reads", k)
 		}
 	}
@@ -242,6 +247,18 @@ func checkLinks(links map[string]json.RawMessage, roots []string, edges [][]stri
 			if k != "id" && k != "from" && k != "to" {
 				return fmt.Errorf("line %s holds %q", id, k)
 			}
+		}
+	}
+	var style map[string]string
+	if raw, ok := links["style"]; ok && (json.Unmarshal(raw, &style) != nil || len(style) > 3000) {
+		return errors.New("links.style is not a line's look")
+	}
+	for id, v := range style {
+		if v != "solid" && v != "dashed" {
+			return fmt.Errorf("links.style: %q is no look of a line", v)
+		}
+		if !structural[id] && !ids[id] {
+			return fmt.Errorf("links.style: %q is no line of the graph", id)
 		}
 	}
 	num := func(raw json.RawMessage, lo, hi float64) bool {

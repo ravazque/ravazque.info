@@ -8,7 +8,7 @@ import { VIEW_TTL, viewCache } from "../viewcache";
 import { closePops, dragScroll, hideTip, settle } from "../lib/behave";
 import { esc, initials, keywords, plain } from "../lib/h";
 import { parseCsv } from "../lib/table";
-import { CAMPUS_TABS, HOLY, MADRID, PATHS, Page, keptParams, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
+import { CAMPUS_TABS, HOLY, MADRID, PATHS, Page, keptParams, myRank, onCampus, pagePeriod, simpleOk, type PageKey, type Section, type View } from "../views/page";
 import { lightView, nowPage } from "../views/now";
 import { offline } from "../offline";
 import { WIDGETS, profile as profileSections } from "../views/profile";
@@ -239,6 +239,7 @@ watch(sections, async () => {
   fitTitles(main.value);
   fitCard(main.value);
   fitTags(main.value);
+  fitChips(main.value);
   fitKeys(main.value);
   fitLists(main.value);
   fitSelects(main.value);
@@ -406,14 +407,34 @@ function fitTags(root: HTMLElement) {
   root.querySelectorAll<HTMLElement>(".pf-tags").forEach((row) => {
     const tags = [...row.querySelectorAll<HTMLElement>(":scope > .tag")], more = row.querySelector<HTMLDetailsElement>(":scope > .tag-more");
     if (!more) return;
-    tags.forEach((t) => (t.style.display = ""));
+    tags.forEach((t) => { t.style.display = ""; t.classList.remove("squeeze"); });
     more.hidden = true;
     const over = () => row.scrollWidth > row.clientWidth + 1;
     if (!over()) return;
     more.hidden = false;
     let n = tags.length;
     do { tags[--n].style.display = "none"; more.querySelector("summary")!.textContent = `+${tags.length - n}`; } while (n > 1 && over());
+    if (n && over()) tags[0].classList.add("squeeze"); // the last tag cut short: "+N" and the globe always show (owner, 2026-12-10)
     more.querySelectorAll<HTMLElement>(".pop-panel .tag").forEach((c, i) => (c.style.display = i < n ? "none" : ""));
+  });
+}
+/** Time on projects with a fail: a project's attempts keep to one line, the earliest going into "+N" (their marks in its tip). */
+function fitChips(root: HTMLElement) {
+  root.querySelectorAll<HTMLElement>(".ft-chips").forEach((row) => {
+    const more = row.querySelector<HTMLElement>(":scope > .ft-more"), chips = [...row.querySelectorAll<HTMLElement>(":scope > .ft-chip")];
+    if (!more) return;
+    row.querySelectorAll<HTMLElement>(":scope > :is(.ft-chip, .ft-step)").forEach((c) => (c.style.display = ""));
+    more.hidden = true;
+    const over = () => row.scrollWidth > row.clientWidth + 1;
+    if (chips.length < 2 || !over()) return;
+    more.hidden = false;
+    let n = 0;
+    do { // a chip goes with the arrow after it
+      chips[n].style.display = "none";
+      (chips[n].nextElementSibling as HTMLElement).style.display = "none";
+      more.textContent = `+${++n}`;
+    } while (n < chips.length - 1 && over());
+    more.title = chips.slice(0, n).map((c) => c.textContent).join(" → ");
   });
 }
 /** A list kept to one line (people.ts oneLineList): when the whole of it overflows its line, its first and "+N more". */
@@ -494,7 +515,7 @@ function placeMarks(root: HTMLElement) {
   });
 }
 let zoomResize = 0;
-const onResize = () => { cancelAnimationFrame(zoomResize); zoomResize = requestAnimationFrame(() => { fitPreview(); if (main.value) { markZoom(main.value); placeMarks(main.value); fitAxes(main.value); fitTicks(main.value); fitTitles(main.value); fitCard(main.value); fitTags(main.value); fitKeys(main.value); fitLists(main.value); fitSelects(main.value); evenRows(main.value); } }); };
+const onResize = () => { cancelAnimationFrame(zoomResize); zoomResize = requestAnimationFrame(() => { fitPreview(); if (main.value) { markZoom(main.value); placeMarks(main.value); fitAxes(main.value); fitTicks(main.value); fitTitles(main.value); fitCard(main.value); fitTags(main.value); fitChips(main.value); fitKeys(main.value); fitLists(main.value); fitSelects(main.value); evenRows(main.value); } }); };
 window.addEventListener("resize", onResize);
 document.fonts?.ready.then(onResize); // the display type changes every width the fits measured before it came
 onBeforeUnmount(() => window.removeEventListener("resize", onResize));
@@ -736,16 +757,18 @@ const periodHref = (p: string) => router.resolve({ query: { ...params.value, per
 // Coalition keeps to the student period: its switch shows it and changes nothing, the chosen period waits in the address;
 // whoever had a Piscine coalition picks it there (coalitionMode)
 const locked = computed(() => pagePeriod(key.value, "") !== "" && !view.value?.report?.piscine_coalition);
-const pressedPeriod = computed(() => (key.value === "coalition" && !locked.value ? params.value.period || view.value?.default_period : view.value?.period));
+const pressedPeriod = computed(() => (key.value === "coalition" && !locked.value ? params.value.period || "all" : view.value?.period));
 // the period the settings' dot shows is the one this page is drawn for (Coalition: the student one); the chosen one waits in
 // the address and comes back on the next page
+// the dot's colour for the student period: where you are, as on Profile's tags (owner, 2026-12-10)
+const who = computed(() => { const r = view.value?.report?.extras ? myRank(view.value.report.extras) : null; return r === "alumni" ? "alumni" : r === "outer-core" ? "outer" : "cc"; });
 const shownPeriod = computed(() => key.value === "coalition"
-  ? coalitionMode(params.value.period || view.value?.default_period || "all", !!view.value?.report?.piscine_coalition, params.value.coal || "student")
+  ? coalitionMode(params.value.period || "all", !!view.value?.report?.piscine_coalition, params.value.coal || "student")
   : pagePeriod(key.value, params.value.period || view.value?.period || ""));
 </script>
 
 <template>
-  <AppHeader :page="key" :period="shownPeriod" :periods="periods" :simple="simple" @refreshed="watchSync" />
+  <AppHeader :page="key" :period="shownPeriod" :who="who" :periods="periods" :simple="simple" @refreshed="watchSync" />
   <main v-if="screen === 'page'" id="main" ref="main" :data-page="`web-${key}`" :class="{ 'holy-full': key === 'holygraph' }" @click="onClick" @input="onInput" @change="onInput" @submit.prevent
     @keydown="onKey" @dragstart="onDragStart" @dragover="onDragOver" @drop="onDrop" @dragend="onDragEnd">
     <h1 v-if="key === 'holygraph'" class="visually-hidden">{{ title }}</h1>

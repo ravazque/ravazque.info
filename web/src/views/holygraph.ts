@@ -174,8 +174,8 @@ function graphSection(pg: Page, kind: Kind, stats: any): Section {
 }
 
 /** The title of a campus page's first section, with the switch between the tracks it can show. */
-const kindSwitch = (pg: Page, kind: Kind, title: string, kinds: readonly Kind[]) => kinds.length < 2 ? `<h2>${esc(title)}</h2>`
-  : `<div class="panel-head"><h2>${esc(title)}</h2>${pg.seg("graph", kinds.map((k) => [k, pg.f.t(`holy.kind_${k}`)]), kind, pg.f.t("holy.kind_label"), "madrid")}</div>`;
+const kindSwitch = (pg: Page, kind: Kind, title: string, kinds: readonly Kind[], tip = "") => kinds.length < 2 ? `<h2>${esc(title)}${tip ? ` ${info(tip)}` : ""}</h2>`
+  : `<div class="panel-head"><h2>${esc(title)}${tip ? ` ${info(tip)}` : ""}</h2>${pg.seg("graph", kinds.map((k) => [k, pg.f.t(`holy.kind_${k}`)]), kind, pg.f.t("holy.kind_label"), "madrid", "kind-seg")}</div>`;
 
 // ---- the campus figures (the weekly count): rings, donuts and 100% bars instead of long tables
 
@@ -190,21 +190,35 @@ const FLAG_GROUPS = 4;
 type Count = number | null | undefined;
 type Row = { registered?: Count; passed?: Count; failed?: Count; lost_blackhole?: Count; first_try?: Count; median_days?: number | null; median_mark?: number | null; reasons?: Record<string, number | null>;
   in_progress?: Count; in_progress_alumni?: Count; frozen?: Count; closed?: Count; abandoned?: Count; closed_unmarked?: Count; attempts?: Count; failed_attempts?: Count; bonus?: Count; max?: Count; outstanding?: Count; outstanding_3?: Count;
-  logins?: string[]; // logins: only a project 1 to 4 people signed up for, with its exact figures (core/campus.go, policy v8)
-  who?: Record<string, string[]>; who_reasons?: Record<string, string[]> }; // the logins of an outcome, or a failure reason, of 1 to 4 people (policy v10)
+  signed_up_open?: Count; signed_up_gone?: Count; // signed up, nothing handed in: apart from the ring (owner, 2026-12-10)
+  logins?: string[] }; // who did a project 1 to 4 people signed up for, never how each did (core/campus.go; owner, 2026-12-10)
 /** The reasons an attempt fails that are a negative flag, and those that aren't (core/campus.go reasonOrder). */
 const FLAGGED = ["cheat", "forbidden_function", "norme", "leaks", "crash", "invalid_compilation", "empty_work", "incomplete_work", "cant_explain", "other_flag"];
 const UNFLAGGED = ["eval_marks", "auto_grading", "exam", "no_evaluation"];
 const num = (v: number | null | undefined) => v ?? 0;
 
 /** One project's (or a series') donut: first try, after retries, failed, ran out of days; the share that passed inside. */
-/** An outcome's figure: exact (counts from 2026-12-02), else from the names of a hidden one of 1 to 4, else 0. */
-const outcome = (r: Row, k: keyof Row & string) => (typeof r[k] === "number" ? (r[k] as number) : r.who?.[k]?.length || 0);
+/** An outcome's figure: exact (counts from 2026-12-02), else 0 (a hidden one of a count from before). */
+const outcome = (r: Row, k: keyof Row & string) => (typeof r[k] === "number" ? (r[k] as number) : 0);
+
+/** Who signed up and handed nothing in (counts from 2026-12-10): apart from the ring, still with it open or gone without
+ * handing it in; a figure of 1 to 4 says "< 5" unless the project is small (fewer than 5 handed in). */
+function pending(pg: Page, r: Row) {
+  const total = num(r.signed_up_open) + num(r.signed_up_gone), small = num(r.registered) < 5;
+  const n = (v: Count) => (!small && num(v) > 0 && num(v) < 5 ? pg.f.t("holy.under5") : pg.f.num(num(v)));
+  return { total, under: total ? pg.f.t("holy.dn_pending", { n: n(total) }) : "",
+    tip: total ? pg.f.t("holy.t.pending", { n: n(total), open: n(r.signed_up_open), gone: n(r.signed_up_gone) }) : "" };
+}
+const withPending = (under: string, p: { under: string }) => [under, p.under].filter(Boolean).join(" · ");
 
 function projectDonut(pg: Page, name: string, r: Row | undefined, under: string): string {
   const f = pg.f;
-  // nobody at 42 Madrid has tried it: the ring's outline alone; a count before policy v8 hid a small project whole
-  if (!r || r.registered === 0) return donut([], "–", name, f.t("holy.dn_none"), `${name}\n${f.t("holy.dn_none")}`);
+  // nobody at 42 Madrid has tried it: the ring's outline alone (who only signed up beneath it); a count before policy v8
+  // hid a small project whole
+  if (!r || r.registered === 0) {
+    const p = r ? pending(pg, r) : { under: "", tip: "" };
+    return donut([], "–", name, p.under || f.t("holy.dn_none"), [name, f.t("holy.dn_none"), p.tip].filter(Boolean).join("\n"));
+  }
   if (r.registered === null) return donut([{ cls: "few", value: 1, label: "" }], f.t("holy.under5"), name, f.t("holy.dn_few"),
     `${name}\n${f.t("holy.t.few")}${r.logins?.length ? `\n${f.t("holy.t.who", { who: r.logins.join(", ") })}` : ""}`);
   // the whole ring is everyone who signed up (owner, 2026-12-02): passed with 3 Outstandings in deep green, the other passes in
@@ -214,7 +228,7 @@ function projectDonut(pg: Page, name: string, r: Row | undefined, under: string)
   const failed = outcome(r, "failed"), open = outcome(r, "in_progress") + outcome(r, "in_progress_alumni");
   const rest = Math.max(0, reg - passed - failed - open);
   return donut([{ cls: "out", value: out, label: "" }, { cls: "pass", value: passed - out, label: "" }, { cls: "failed", value: failed, label: "" },
-    { cls: "open", value: open, label: "" }, { cls: "none", value: rest, label: "" }], reg < 5 ? f.t("holy.under5") : `${Math.round((100 * passed) / reg)}%`, name, under, donutTip(pg, name, r)); // fewer than 5 signed up: "< 5" outside, every figure in the tip
+    { cls: "open", value: open, label: "" }, { cls: "none", value: rest, label: "" }], reg < 5 ? f.t("holy.under5") : `${Math.round((100 * passed) / reg)}%`, name, withPending(under, pending(pg, r)), donutTip(pg, name, r)); // fewer than 5 signed up: "< 5" outside, every figure in the tip
 }
 
 /** Everything the count knows of a project, worst to best (owner, 2026-11-25): out of days, failed attempts by flag and
@@ -223,16 +237,17 @@ function projectDonut(pg: Page, name: string, r: Row | undefined, under: string)
 function donutTip(pg: Page, name: string, r: Row): string {
   const f = pg.f, n = (v: Count) => (v === null ? f.t("holy.under5") : f.num(v ?? 0));
   const has = (v: Count) => v !== undefined, some = (v: Count) => v === null || (v ?? 0) > 0;
-  const reasons = (keys: string[], key: string) => keys.filter((k) => some(r.reasons?.[k])).map((k) => f.t(key, { why: f.t(`holy.reason.${k}`), n: n(r.reasons![k]) })
-    + (r.who_reasons?.[k]?.length ? ` · ${r.who_reasons[k].join(", ")}` : "")); // 1 to 4: who (policy v10)
-  // where everyone who signed up stands, as shares first: "75% passed · 120"; a figure under 5 says so, with no share
-  // a hidden outcome of a bigger project names its 1 to 4 people (policy v10)
-  const COUNT: Record<string, string> = { passed: "passed", failed: "failed", lost: "lost_blackhole", open: "in_progress", open_alumni: "in_progress_alumni", frozen: "frozen", closed: "closed", unmarked: "closed_unmarked" };
+  const reasons = (keys: string[], key: string) => keys.filter((k) => some(r.reasons?.[k])).map((k) => f.t(key, { why: f.t(`holy.reason.${k}`), n: n(r.reasons![k]) }));
+  // where everyone who signed up stands, as shares first: "75% passed · 120"; a figure under 5 says so, with no share; who
+  // did how is never said (owner, 2026-12-10): only who did a small project, above
   const share = (key: string, v: Count) => {
-    const label = f.t(`holy.o.${key}`), names = r.who?.[COUNT[key]]?.length ? ` · ${r.who[COUNT[key]].join(", ")}` : "";
-    const exact = v === null && r.who?.[COUNT[key]]?.length ? r.who[COUNT[key]].length : v; // a hidden figure its names tell
-    return exact === null || !r.registered ? `${label[0].toUpperCase()}${label.slice(1)}: ${n(exact)}${names}` : `${Math.round((100 * num(exact)) / r.registered)}% ${label} · ${f.num(num(exact))}${names}`;
+    const label = f.t(`holy.o.${key}`);
+    return v === null || !r.registered ? `${label[0].toUpperCase()}${label.slice(1)}: ${n(v)}` : `${Math.round((100 * num(v)) / r.registered)}% ${label} · ${f.num(num(v))}`;
   };
+  // still on it: the Outer Core's and the Alumni's together (owner, 2026-12-10); shortcut: a hidden part of a count from
+  // before 2026-12-02 counts as 0
+  const open: Count = r.in_progress === undefined && r.in_progress_alumni === undefined ? undefined
+    : r.in_progress === null && !r.in_progress_alumni ? null : num(r.in_progress) + num(r.in_progress_alumni);
   const failing = [...reasons(FLAGGED, "holy.t.flag"), ...reasons(UNFLAGGED, "holy.t.noflag")];
   const passing = [
     has(r.first_try) && f.t("holy.t.first", { n: n(r.first_try) }),
@@ -242,10 +257,13 @@ function donutTip(pg: Page, name: string, r: Row): string {
     r.median_days != null && f.t("holy.t.median", { days: f.num(r.median_days, Number.isInteger(r.median_days) ? 0 : 1), mark: r.median_mark != null ? f.num(r.median_mark) : "–" }),
   ].filter(Boolean) as string[];
   const lines = [
-    has(r.attempts) ? f.t("holy.t.signed", { reg: n(r.registered), attempts: n(r.attempts) }) : f.t("holy.t.signed_only", { reg: n(r.registered) }),
+    // a count from 2026-12-10 on counts who handed in; one before, who signed up
+    has(r.signed_up_open) ? f.t("holy.t.handed", { reg: n(r.registered), attempts: n(r.attempts) })
+      : has(r.attempts) ? f.t("holy.t.signed", { reg: n(r.registered), attempts: n(r.attempts) }) : f.t("holy.t.signed_only", { reg: n(r.registered) }),
+    ...(pending(pg, r).tip ? [pending(pg, r).tip] : []),
     ...(r.logins?.length ? [f.t("holy.t.who", { who: r.logins.join(", ") })] : []), "---",
     share("passed", r.passed),
-    ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", r.in_progress], ["open_alumni", r.in_progress_alumni], ["frozen", r.frozen], ["closed", r.closed], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
+    ...([["failed", r.failed], ["lost", r.lost_blackhole], ["open", open], ["frozen", r.frozen], ["closed", r.closed], ["gone", r.abandoned], ["unmarked", r.closed_unmarked]] as [string, Count][])
       .filter(([, v]) => has(v)).map(([k, v]) => share(k, v)), // every outcome the count has, 0 included: every tip reads the same (owner, 2026-12-02)
     ...(has(r.failed_attempts) || failing.length ? ["---", `# ${f.t("holy.t.failed_attempts", { n: has(r.failed_attempts) ? n(r.failed_attempts) : "–" })}`, ...failing] : []),
     ...(passing.length ? ["---", `# ${f.t("holy.t.how_passed")}`, ...passing] : []),
@@ -259,7 +277,8 @@ function seriesRow(rows: (Row | undefined)[]): Row | undefined {
   if (!rs.length) return undefined;
   const sum = (k: keyof Row) => rs.reduce((a, r) => a + num(r[k] as number), 0);
   return { registered: sum("registered"), passed: sum("passed"), failed: sum("failed"), lost_blackhole: sum("lost_blackhole"), first_try: sum("first_try"),
-    in_progress: sum("in_progress"), in_progress_alumni: sum("in_progress_alumni"), frozen: sum("frozen"), closed: sum("closed"), abandoned: sum("abandoned"), closed_unmarked: sum("closed_unmarked") };
+    in_progress: sum("in_progress"), in_progress_alumni: sum("in_progress_alumni"), frozen: sum("frozen"), closed: sum("closed"), abandoned: sum("abandoned"), closed_unmarked: sum("closed_unmarked"),
+    ...(rs.some((r) => r.signed_up_open !== undefined) ? { signed_up_open: sum("signed_up_open"), signed_up_gone: sum("signed_up_gone") } : {}) };
 }
 
 function reasonParts(rows: (Row | undefined)[]) {
@@ -355,7 +374,7 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
   const every = [...new Set(groups.flatMap((b) => b.slugs))], tried = every.filter((x) => num(row(x)?.registered) > 0 || row(x)?.registered === null).length;
   const outerForm = filters("outer-core", search("oq", oq, f.t("holy.o_search"), f.t("holy.o_search_ph"))
     + select("branch", f.t("holy.o_branch"), [["", f.t("holy.o_all")], ...groups.map((b) => [b.key, b.name] as [string, string])], branch));
-  const outerHtml = `<p class="note">${esc(f.t("holy.o_lead", { n: every.length, tried }))}</p>${outerForm}`
+  const outerHtml = outerForm // its lead is the title's tip (owner, 2026-12-10)
     + (shown.length ? shown.map((b) => `<div class="hg-strip"><h3>${esc(b.name)}<span class="count"><span class="sep"> · </span>${esc(f.plural(b.slugs.length, "holy.o_count"))}</span></h3>`
       + `<ol class="donuts" data-roving>${b.slugs.map((x) => projectDonut(pg, pname(x), row(x), row(x)?.median_days != null ? f.t("holy.dn_days", { n: f.num(row(x)!.median_days!) }) : "")).join("")}</ol></div>`).join("")
       : `<p class="note">${esc(f.t("holy.o_none"))}</p>`);
@@ -365,11 +384,12 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
   const reasonBars = whyBars(pg, [...G.common_core[kind].map((items, k): [string, (Row | undefined)[]] => [f.t(`groups.${RANKS[k]}`), items.flatMap(slugsOf).map(row)]), [f.t("groups.outer-core"), outer]]);
   // main (owner, 2026-12-03): no At a glance; its C/Python switch and the count's date go to By milestone
   const milestones = glance ? section("by-milestone", f.t("holy.by_milestone"), donutKey + strips)
-    : section("by-milestone", f.t("holy.by_milestone"), `<p class="note">${esc(note)}</p>` + donutKey + strips, { head: kindSwitch(pg, kind, f.t("holy.by_milestone"), ["c", "python"]) });
+    : section("by-milestone", f.t("holy.by_milestone"), donutKey + strips, { head: kindSwitch(pg, kind, f.t("holy.by_milestone"), ["c", "python"], note) }); // the count's line a tip (owner, 2026-12-10)
   return [
     ...(glance ? [{ id: "madrid", nav: f.t("holy.glance"), html: section("madrid", f.t("holy.glance"), funnel, { head: kindSwitch(pg, kind, f.t("holy.campus"), ["c", "python"]) }) }] : []),
     { id: "by-milestone", nav: f.t("holy.by_milestone"), html: milestones },
-    { id: "outer-core", nav: f.t("groups.outer-core"), html: section("outer-core", f.t("groups.outer-core"), donutKey + outerHtml) },
+    { id: "outer-core", nav: f.t("groups.outer-core"), html: section("outer-core", f.t("groups.outer-core"), donutKey + outerHtml,
+      { head: `<h2>${esc(f.t("groups.outer-core"))} ${info(f.t("holy.o_lead", { n: every.length, tried }))}</h2>` }) },
     { id: "why", nav: f.t("holy.why"), html: section("why", f.t("holy.why"), `<p class="note">${esc(f.t("holy.why_note"))}</p>${reasonBars}`) },
   ];
 }

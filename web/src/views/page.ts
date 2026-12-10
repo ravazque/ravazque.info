@@ -20,9 +20,13 @@ export const MADRID = false;
 /** The holy graph page (your graph, its editor and Server stats' import) on its own: on main too (owner, 2026-12-10). */
 export const HOLY = true;
 const ALL = ["home", "projects", "evaluations", "coalition", "people", "campus", "holygraph", "madrid"] as const; // the Holy graph: the whole window
-// main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band
-export const pagesFor = (madrid: boolean, holy: boolean): readonly PageKey[] => (madrid ? ALL : [...ALL.filter((k) => k !== "madrid" && (holy || k !== "holygraph")), "cc"]);
-export const PAGES = pagesFor(MADRID, HOLY);
+// main (owner, 2026-12-03): of 42 Madrid, the Cursus' projects alone, "cc" in the band; the holy graph is never in the
+// band, Profile's globe opens it (owner, 2026-12-10)
+export const pagesFor = (madrid: boolean): readonly PageKey[] => {
+  const band = ALL.filter((k) => k !== "holygraph");
+  return madrid ? band : [...band.filter((k) => k !== "madrid"), "cc"];
+};
+export const PAGES = pagesFor(MADRID);
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");
