@@ -63,6 +63,8 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build -t ravazque-info:ci .
+      - name: The awards' image
+        run: docker build -f awards/Dockerfile -t awards:ci .
 
   secrets:
     runs-on: ubuntu-24.04

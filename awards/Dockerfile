@@ -1,6 +1,6 @@
 # The awards in one static binary (templates, CSS and texts embedded). Built from the repository root: it needs
 # server/ for the shared 42 client and rules (go.mod's replace).
-FROM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS build
+FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS build
 WORKDIR /src/awards
 COPY server/go.mod /src/server/
 COPY awards/go.mod awards/go.sum ./
