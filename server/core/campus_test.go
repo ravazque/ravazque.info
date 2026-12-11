@@ -939,3 +939,34 @@ func TestCampusMedianDaysLeaveOutMarkedBeforeCreated(t *testing.T) {
 		t.Fatalf("median days %v", d)
 	}
 }
+
+// The black hole cancels whatever was open (owner, 2026-12-11): the intra closes it with a 0 and no evaluation ("Project
+// has been cancelled"), so a closed attempt of someone black-holed whose last try had no evaluation ran out of days; one
+// evaluated and failed stays a fail, and a closed attempt with no evaluation of someone still active stays a fail too.
+func TestCampusBlackHoleCancelledAttemptIsLost(t *testing.T) {
+	c := NewCampusCount(nil, campusNow)
+	var people []any
+	people = append(people, many(900001, 5, "", "2023-09-01T08:00:00Z", "2024-03-01T00:00:00Z", false)...) // black hole
+	people = append(people, many(900011, 5, "", "2023-09-01T08:00:00Z", "2024-03-01T00:00:00Z", false)...) // black hole
+	people = append(people, many(900021, 5, "", "2024-09-01T08:00:00Z", "2027-01-01T00:00:00Z", true)...)  // active
+	c.People(people)
+	var pus []any
+	for _, uid := range append(append(uidRange(900001, 5), uidRange(900011, 5)...), uidRange(900021, 5)...) {
+		pus = append(pus, projectUser(600000+uid-900000, uid, "42cursus-libft", "finished", false, 0.0, "2023-10-01T00:00:00Z", "2024-03-01T00:00:00Z",
+			tm{3000000 + uid, 0.0, false, "finished", "2023-10-01T00:00:00Z"}))
+	}
+	c.Attempts(pus)
+	var evs []any
+	for _, uid := range uidRange(900011, 5) {
+		evs = append(evs, evaluation(3000000+uid, "Ok", true, 20.0))
+	}
+	c.Evaluations(evs)
+	p := projectRow(t, campusResult(t, c), "42cursus-libft")
+	if p["registered"] != 15.0 || p["lost_blackhole"] != 5.0 || p["failed"] != 10.0 {
+		t.Fatalf("row %v", p)
+	}
+	// a cancelled try is not a failed one: why attempts fail leaves it out
+	if r := p["reasons"].(map[string]any); p["failed_attempts"] != 10.0 || r["no_evaluation"] != 5.0 || r["eval_marks"] != 5.0 {
+		t.Fatalf("failed attempts %v, reasons %v", p["failed_attempts"], r)
+	}
+}

@@ -270,6 +270,17 @@ func (c *campusFold) handed() map[int]bool {
 	return out
 }
 
+// cancelled: the last try closed without a single evaluation, as the black hole leaves whatever was open ("Project has
+// been cancelled", a 0).
+func (c *campusFold) cancelled(a campusAttempt) bool {
+	if len(a.teams) == 0 {
+		return false
+	}
+	t := a.teams[len(a.teams)-1]
+	_, evaluated := c.flags[t.id]
+	return t.failed() && !evaluated && !examSlug.MatchString(a.slug)
+}
+
 func (c *campusFold) reason(slug string, t campusTeam) string {
 	e, ok := c.flags[t.id]
 	switch {
@@ -438,7 +449,7 @@ func (c *CampusCount) Result() map[string]any {
 		case !a.open && a.unmarked:
 			p.unmarked++ // closed without a mark: neither passed nor failed
 			named("closed_unmarked")
-		case !a.open:
+		case !a.open && !(who.state == "blackholed" && c.cancelled(a)):
 			p.failed++
 			named("failed")
 		case who.state == "blackholed":
@@ -466,9 +477,10 @@ func (c *CampusCount) Result() map[string]any {
 			p.open++ // a student, or a transcender on the Outer Core (their work experience too)
 			named("in_progress")
 		}
-		for _, t := range a.teams {
+		cancelled := who.state == "blackholed" && c.cancelled(a) // the black hole closed its last try: not a fail
+		for i, t := range a.teams {
 			p.outstanding += c.flags[t.id].out
-			if t.failed() {
+			if t.failed() && !(cancelled && i == len(a.teams)-1) {
 				r := c.reason(a.slug, t)
 				p.reasons[r]++
 				p.failedTeams++
