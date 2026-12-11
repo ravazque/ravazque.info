@@ -30,7 +30,7 @@ const (
 	sessionCookie = "__Host-session"
 	langCookie    = "__Host-lang"
 	sessionTTL    = 7 * 24 * time.Hour
-	csp           = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+	csp           = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://*.42.fr"
 )
 
 //go:embed templates static i18n

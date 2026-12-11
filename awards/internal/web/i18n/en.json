@@ -11,9 +11,9 @@
  "foot.not_42": "Not affiliated with 42",
  "foot.powered": "Powered by",
  "foot.repo": "Source code",
- "landing.lead": "Awards voted by 42 Madrid's own students. Sign in with your 42 account, pick your favourites in each category, and see who wins.",
+ "landing.lead": "Awards voted by 42 Madrid's own students. Sign in with your 42 account, pick your favorites in each category, and see who wins.",
  "landing.deleted": "Your data has been deleted.",
- "landing.err.consent": "Tick the box to accept the privacy policy before signing in.",
+ "landing.err.consent": "Check the box to accept the privacy policy before signing in.",
  "landing.err.signin": "42 did not confirm your sign-in. Try again in a moment.",
  "landing.err.soon": "The awards are not open yet. Come back on the opening date.",
  "landing.opens": "Opens",
@@ -222,5 +222,5 @@
  "adm.msg.bad_url": "The link must be an https address.",
  "adm.msg.co_admin_login": "A co-admin needs a 42 login.",
  "pol.credits.t": "Collaborators",
- "pol.credits.b": "The organiser may credit people who helped on the landing (a name, a role and an optional link), only with their agreement. Ask the contact above to change or remove yours; Delete my data also removes a credit under your login."
+ "pol.credits.b": "The organizer may credit people who helped on the landing (a name, a role and an optional link), only with their agreement. Ask the contact above to change or remove yours; Delete my data also removes a credit under your login."
 }

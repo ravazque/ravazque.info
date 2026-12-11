@@ -360,3 +360,16 @@ func TestHSTS(t *testing.T) {
 		t.Fatal("an https site keeps browsers on https", r.Header.Get("Strict-Transport-Security"))
 	}
 }
+
+func TestFormActionAllowsOAuth(t *testing.T) {
+	e := setup(t)
+	r, err := e.client().Get(e.ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	// browsers apply form-action to the redirect after the sign-in form: /auth/login → 42's authorize page
+	if !strings.Contains(r.Header.Get("Content-Security-Policy"), "form-action 'self' https://*.42.fr") {
+		t.Fatal("the sign-in form's redirect to 42 must be allowed", r.Header.Get("Content-Security-Policy"))
+	}
+}
