@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"ravazque.info/awards/internal/rules"
@@ -20,9 +22,13 @@ func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 		s.oops(w, r, who{}, err)
 		return
 	}
+	if ev.HideCredits {
+		collab = nil
+	}
 	// the countdown: to the opening, then to the end of voting, then none
 	var until time.Time
-	if !ev.Open.IsZero() && now.Before(ev.Open) {
+	if ev.HideCountdown {
+	} else if !ev.Open.IsZero() && now.Before(ev.Open) {
 		until = ev.Open
 	} else if !ev.Open.IsZero() && !ev.Close.IsZero() && now.Before(ev.Close) {
 		until = ev.Close
@@ -43,14 +49,45 @@ func left(d time.Duration) [4]int {
 type event struct {
 	NameEN, NameES         string
 	AnnounceEN, AnnounceES string
+	LeadEN, LeadES         string // the landing's own texts; empty = the site's
+	CTAEN, CTAES           string
+	WhoEN, WhoES           string
+	TickerEN, TickerES     string // the ticker's phrases, one a line
+	Theme                  string // the palette: one of themes
 	Open, Close            time.Time
 	Notice                 bool
+	// the landing's blocks the owner hid
+	HideCountdown, HideWho, HideCredits, HideTicker bool
+}
+
+// themes: the palettes in site.css (html[data-theme]); the first is the default.
+var themes = []string{"gala", "noche", "grafito"}
+
+func theme(v string) string {
+	if slices.Contains(themes, v) {
+		return v
+	}
+	return themes[0]
+}
+
+// lines: v's non-blank lines, trimmed.
+func lines(v string) []string {
+	var out []string
+	for _, l := range strings.Split(v, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func (s *Server) event() event {
 	t := func(k string) time.Time { v, _ := time.Parse(time.RFC3339, s.DB.Setting(k)); return v }
-	e := event{NameEN: s.DB.Setting("name_en"), NameES: s.DB.Setting("name_es"), AnnounceEN: s.DB.Setting("announce_en"),
-		AnnounceES: s.DB.Setting("announce_es"), Open: t("open_at"), Close: t("close_at"), Notice: s.DB.Setting("notice") == "1"}
+	g, on := s.DB.Setting, func(k string) bool { return s.DB.Setting(k) == "1" }
+	e := event{NameEN: g("name_en"), NameES: g("name_es"), AnnounceEN: g("announce_en"), AnnounceES: g("announce_es"),
+		LeadEN: g("lead_en"), LeadES: g("lead_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
+		TickerEN: g("ticker_en"), TickerES: g("ticker_es"), Theme: theme(g("theme")), Open: t("open_at"), Close: t("close_at"),
+		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker")}
 	if e.Close.IsZero() {
 		e.Close = s.DB.LastVoteTo()
 	}
@@ -102,7 +139,8 @@ type sectionView struct {
 	Cats []catView
 }
 
-func (s *Server) sectionViews(login string, keep func(store.Category) bool) ([]sectionView, error) {
+// sectionViews: the sections with their categories kept by keep (nil = all); empty ones only with empties (the admin).
+func (s *Server) sectionViews(login string, keep func(store.Category) bool, empties bool) ([]sectionView, error) {
 	secs, err := s.DB.Sections()
 	if err != nil {
 		return nil, err
@@ -122,7 +160,7 @@ func (s *Server) sectionViews(login string, keep func(store.Category) bool) ([]s
 				v.Cats = append(v.Cats, catView{c, c.Phase(now), mine[c.ID]})
 			}
 		}
-		if len(v.Cats) > 0 {
+		if empties || len(v.Cats) > 0 {
 			out = append(out, v)
 		}
 	}
@@ -130,7 +168,7 @@ func (s *Server) sectionViews(login string, keep func(store.Category) bool) ([]s
 }
 
 func (s *Server) voteIndex(w http.ResponseWriter, r *http.Request, wh who) {
-	secs, err := s.sectionViews(wh.user.Login, nil)
+	secs, err := s.sectionViews(wh.user.Login, nil, false)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return
@@ -208,7 +246,7 @@ type resultView struct {
 
 func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView, error) {
 	now := s.now()
-	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Released && c.Phase(now) == rules.Closed })
+	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Released && c.Phase(now) == rules.Closed }, false)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -241,7 +279,7 @@ func (s *Server) results(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) me(w http.ResponseWriter, r *http.Request, wh who) {
-	secs, err := s.sectionViews(wh.user.Login, func(c store.Category) bool { return true })
+	secs, err := s.sectionViews(wh.user.Login, func(c store.Category) bool { return true }, false)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return

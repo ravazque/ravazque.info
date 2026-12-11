@@ -1,13 +1,13 @@
 {{define "layout"}}<!DOCTYPE html>
-<html lang="{{.L}}">
+<html lang="{{.L}}" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>{{block "title" .}}{{.Name}}{{end}}</title>
-<link rel="stylesheet" href="/static/fonts.css">
-<link rel="stylesheet" href="/static/site.css">
+<link rel="preload" href="/static/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css?v={{.V}}">
 <link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 </head>
@@ -15,19 +15,21 @@
 <a class="skip" href="#main">{{.T "nav.skip"}}</a>
 <header class="band">
   <div class="wrap">
-    <a class="brand" href="/">{{.Name}}</a>
+    <a class="brand" href="/"><img src="{{or .Logo "/static/emblem-96.webp"}}" width="44" height="44" alt="">{{.Name}}</a>
     <nav aria-label="{{.T "nav.label"}}">
       {{if .User}}
-      <a href="/vote"{{if .Under "/vote"}} aria-current="page"{{end}}>{{.T "nav.vote"}}</a>
-      <a href="/results"{{if .Under "/results"}} aria-current="page"{{end}}>{{.T "nav.results"}}</a>
-      {{if .Admin}}<a href="/admin"{{if .Under "/admin"}} aria-current="page"{{end}}>{{.T "nav.admin"}}</a>{{end}}
-      <a href="/me" class="who"{{if eq .Path "/me"}} aria-current="page"{{end}}>{{.User.Login}}</a>
-      <form method="post" action="/auth/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="linkbtn">{{.T "nav.logout"}}</button></form>
+      <a class="nb" href="/vote"{{if .Under "/vote"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18v8H3zM7 12V3h10v9M9.5 7.5l1.75 1.75L14.5 6"/></svg><span>{{.T "nav.vote"}}</span></a>
+      <a class="nb" href="/results"{{if .Under "/results"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>{{.T "nav.results"}}</span></a>
+      {{if .Admin}}<a class="nb" href="/admin"{{if .Under "/admin"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg><span>{{.T "nav.admin"}}</span></a>{{end}}
+      <span class="nav-sep" aria-hidden="true"></span>
+      <a class="nb who" href="/me"{{if eq .Path "/me"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>{{.User.Login}}</span></a>
+      <form method="post" action="/auth/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="nb" title="{{.T "nav.logout"}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>{{.T "nav.logout"}}</span></button></form>
       {{end}}
-      <a href="/lang/{{.Other}}?back={{.Path}}" lang="{{.Other}}" hreflang="{{.Other}}">{{.T "nav.other_lang"}}</a>
+      <a class="nb lang" href="/lang/{{.Other}}?back={{.Path}}" lang="{{.Other}}" hreflang="{{.Other}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/></svg><span>{{.T "nav.other_lang"}}</span></a>
     </nav>
   </div>
 </header>
+{{with .Ticker}}<div class="ticker" role="region" aria-label="{{$.T "ticker.label"}}"><div class="ticker-view"><div class="ticker-track"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div></div></div>{{end}}
 <main id="main"><div class="wrap">{{template "content" .}}</div></main>
 <footer class="foot">
   <div class="wrap">
@@ -38,23 +40,24 @@
     <a class="icon-link" href="https://github.com/ravazque" rel="me noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></a>
   </div>
 </footer>
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v={{.V}}" defer></script>
 </body>
 </html>{{end}}
 
 {{define "catform"}}{{$p := .P}}
-<form class="form" method="post" action="/admin/categories{{with .C}}/{{.ID}}{{end}}"><input type="hidden" name="csrf" value="{{$p.CSRF}}">
+<form class="form" method="post" action="/admin/categories{{with .C}}/{{.ID}}{{end}}"><input type="hidden" name="csrf" value="{{$p.CSRF}}">{{if .Fixed}}
+  <input type="hidden" name="section_id" value="{{.Sec}}">{{end}}
   <div class="row">
-    <div class="field"><label>{{$p.T "adm.section"}}<select name="section_id">{{range .Sections}}<option value="{{.ID}}"{{if eq .ID $.Sec}} selected{{end}}>{{.TitleEN}} / {{.TitleES}}</option>{{end}}</select></label></div>
+    {{if not .Fixed}}<div class="field"><label>{{$p.T "adm.section"}}<select name="section_id">{{range .Sections}}<option value="{{.ID}}"{{if eq .ID $.Sec}} selected{{end}}>{{.TitleEN}} / {{.TitleES}}</option>{{end}}</select></label></div>{{end}}
     <div class="field"><label>{{$p.T "adm.position"}}<input type="number" name="position" value="{{with .C}}{{.Position}}{{else}}0{{end}}"></label></div>
   </div>
   <div class="row">
-    <div class="field"><label>{{$p.T "adm.title_en"}}<input type="text" name="title_en" value="{{with .C}}{{.TitleEN}}{{end}}"></label></div>
-    <div class="field"><label>{{$p.T "adm.title_es"}}<input type="text" name="title_es" value="{{with .C}}{{.TitleES}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120" value="{{with .C}}{{.TitleEN}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120" value="{{with .C}}{{.TitleES}}{{end}}"></label></div>
   </div>
   <div class="row">
-    <div class="field"><label>{{$p.T "adm.desc_en"}}<textarea name="desc_en">{{with .C}}{{.DescEN}}{{end}}</textarea></label></div>
-    <div class="field"><label>{{$p.T "adm.desc_es"}}<textarea name="desc_es">{{with .C}}{{.DescES}}{{end}}</textarea></label></div>
+    <div class="field"><label>{{$p.T "adm.desc_en"}}<textarea name="desc_en" maxlength="600">{{with .C}}{{.DescEN}}{{end}}</textarea></label></div>
+    <div class="field"><label>{{$p.T "adm.desc_es"}}<textarea name="desc_es" maxlength="600">{{with .C}}{{.DescES}}{{end}}</textarea></label></div>
   </div>
   <div class="row">
     <div class="field"><label>{{$p.T "adm.vote_from"}}<input type="datetime-local" name="vote_from" value="{{with .C}}{{$p.Input .From}}{{end}}"></label></div>
@@ -66,32 +69,40 @@
   </select></label></div>
   <label class="check"><input type="checkbox" name="allow_change" value="1"{{with .C}}{{if .AllowChange}} checked{{end}}{{end}}> <span>{{$p.T "adm.allow_change"}}</span></label>
   <p class="muted">{{$p.T "adm.times_madrid"}}</p>
-  <p><button class="btn small">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
+  <p><button class="btn">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
 </form>
 {{end}}
 
 {{define "collabform"}}{{$p := .P}}
 <form class="form" method="post" action="/admin/collaborators{{with .C}}/{{.ID}}{{end}}"><input type="hidden" name="csrf" value="{{$p.CSRF}}">
   <div class="row">
-    <div class="field"><label>{{$p.T "adm.collab_name"}}<input type="text" name="name" maxlength="80" required value="{{with .C}}{{.Name}}{{end}}"></label></div>
-    <div class="field"><label>{{$p.T "adm.login_opt"}}<input type="text" name="login" pattern="[a-z0-9\-]{1,32}" value="{{with .C}}{{.Login}}{{end}}"></label></div>
-    <div class="field"><label>{{$p.T "adm.position"}}<input type="number" name="position" value="{{with .C}}{{.Position}}{{else}}0{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.login_opt"}}<input type="text" name="login" pattern="[a-z0-9\-]{1,32}" value="{{with .C}}{{.Login}}{{end}}" autocapitalize="none" spellcheck="false"></label></div>
+    <div class="field"><label>{{$p.T "adm.collab_name"}}<input type="text" name="name" maxlength="80" value="{{with .C}}{{.Name}}{{end}}"></label></div>
   </div>
+  <p class="muted">{{$p.T "adm.collab_login_help"}}</p>
   <div class="row">
     <div class="field"><label>{{$p.T "adm.role_en"}}<input type="text" name="role_en" maxlength="80" value="{{with .C}}{{.RoleEN}}{{end}}"></label></div>
     <div class="field"><label>{{$p.T "adm.role_es"}}<input type="text" name="role_es" maxlength="80" value="{{with .C}}{{.RoleES}}{{end}}"></label></div>
+    <div class="field"><label>{{$p.T "adm.position"}}<input type="number" name="position" value="{{with .C}}{{.Position}}{{else}}0{{end}}"></label></div>
   </div>
-  <div class="field"><label>{{$p.T "adm.collab_url"}}<input type="url" name="url" maxlength="300" placeholder="https://" value="{{with .C}}{{.URL}}{{end}}"></label></div>
-  <label class="check"><input type="checkbox" name="co_admin" value="1"{{with .C}}{{if .CoAdmin}} checked{{end}}{{end}}> <span>{{$p.T "adm.co_admin_help"}}</span></label>
-  <p><button class="btn small">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
+  <div class="field"><label>{{$p.T "adm.collab_links"}}<textarea name="links" rows="3" maxlength="1900" placeholder="https://github.com/…&#10;https://www.linkedin.com/in/…">{{with .C}}{{.Links}}{{end}}</textarea></label></div>
+  {{with .C}}{{if .Login}}<label class="check"><input type="checkbox" name="photo" value="1"> <span>{{$p.T "adm.collab_photo"}}</span></label>{{end}}{{end}}
+  <p><button class="btn">{{if .C}}{{$p.T "adm.save"}}{{else}}{{$p.T "adm.create"}}{{end}}</button></p>
 </form>
 {{end}}
 
 {{define "credits"}}{{$p := .P}}{{with .C}}
 <section class="credits" aria-labelledby="credits-t"><h2 id="credits-t">{{$p.T "credits.title"}}</h2>
-<ul>{{range .}}<li>{{if .URL}}<a href="{{.URL}}" rel="noopener" target="_blank">{{.Name}}</a>{{else}}<b>{{.Name}}</b>{{end}}{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}</li>{{end}}</ul>
+<ul>{{range .}}<li>
+  {{if .PhotoAt}}<img class="face" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="56" height="56" alt="" loading="lazy">{{else}}<span class="face mono" aria-hidden="true">{{initials .Name .Login}}</span>{{end}}
+  <div class="who"><b>{{.Name}}</b>{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}
+  {{if or .Login .Links}}<p class="links">{{with .Login}}<a href="https://profile.intra.42.fr/users/{{.}}" rel="noopener" target="_blank" aria-label="{{.}} · 42 intra" title="42 intra">{{template "icon" "42"}}</a>{{end}}{{range lines .Links}}{{$k := linkKind .}}<a href="{{.}}" rel="noopener" target="_blank" aria-label="{{$p.T (print "link." $k)}}" title="{{$p.T (print "link." $k)}}">{{template "icon" $k}}</a>{{end}}</p>{{end}}
+  </div>
+</li>{{end}}</ul>
 </section>{{end}}
 {{end}}
+
+{{define "icon"}}<svg class="li" viewBox="0 0 24 24" aria-hidden="true">{{if eq . "github"}}<path class="f" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/>{{else if eq . "linkedin"}}<path class="f" d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/>{{else if eq . "instagram"}}<path d="M4 4h16v16H4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17 7h.01"/>{{else if eq . "x"}}<path d="M4 4l16 16M20 4L4 20"/>{{else if eq . "42"}}<text class="f" x="12" y="19" text-anchor="middle">42</text>{{else}}<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>{{end}}</svg>{{end}}
 
 {{define "states"}}{{$p := .P}}
 {{if .Rows}}<div class="scroll"><table>

@@ -2,16 +2,24 @@
 {{define "content"}}
 <h1>{{.T "vote.title"}}</h1>
 {{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
-{{range .D.Sections}}
-<h2>{{$.Pick .TitleEN .TitleES}}</h2>
-<ul class="cats">
-  {{range .Cats}}
-  <li><a class="row" href="/vote/{{.ID}}">
-    <span class="t">{{$.Pick .TitleEN .TitleES}}</span>
-    <span class="s">{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</span>
-    <span class="m">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else if eq .Phase "soon"}}{{with .From}}{{$.T "vote.from"}} {{$.Date .}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq .Phase "open"}}{{$.T "vote.until"}} {{$.Date .To}}{{else}}{{$.T "vote.closed_on"}} {{$.Date .To}}{{end}}</span>
-  </a></li>
-  {{end}}
+{{if .D.Sections}}
+<ul class="cards">
+  {{range $sec := .D.Sections}}{{range .Cats}}
+  <li class="card{{if eq .Phase "open"}} live{{end}}">
+    <p class="card-top"><span class="label">{{$.Pick $sec.TitleEN $sec.TitleES}}</span>{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
+    <h2 class="card-t"><a href="/vote/{{.ID}}">{{$.Pick .TitleEN .TitleES}}</a></h2>
+    {{with $.Pick .DescEN .DescES}}<p class="card-desc">{{.}}</p>{{end}}
+    <p class="card-meta">
+      {{if not .From.IsZero}}<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>{{if eq .Phase "soon"}}{{$.T "vote.opens"}}{{else}}{{$.T "vote.opened"}}{{end}} <span class="nw">{{$.Date .From}}</span></span>{{end}}
+      {{if not .To.IsZero}}<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3.25l2 1.25"/></svg>{{if eq .Phase "closed"}}{{$.T "vote.closed"}}{{else}}{{$.T "vote.closes"}}{{end}} <span class="nw">{{$.Date .To}}</span></span>{{end}}
+      {{if and .From.IsZero .To.IsZero}}<span>{{$.T "vote.no_dates"}}</span>{{end}}
+    </p>
+    <div class="card-foot">
+      <span class="muted">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span>
+      <span class="go{{if not (eq .Phase "open")}} quiet{{end}}" aria-hidden="true">{{if and (eq .Phase "open") (not $.D.Staff)}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+    </div>
+  </li>
+  {{end}}{{end}}
 </ul>
 {{else}}
 <p class="lead">{{.T "vote.none"}}</p>

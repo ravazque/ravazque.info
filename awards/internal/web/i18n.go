@@ -6,8 +6,12 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"ravazque.info/server/core"
 
@@ -58,8 +62,14 @@ type page struct {
 	L, Other   string
 	Name, Path string
 	User       *store.User
-	Admin      bool
-	Owner      bool // AWARDS_ADMINS: settings and collaborators
+	Admin      bool // any role: the panel
+	Manager    bool // owner or admin: the event's settings and the collaborators
+	Owner      bool // AWARDS_ADMINS: who runs the panel
+	Ticker     []string
+	Theme      string
+	Logo       string // the emblem's URL: the owner's upload, else the built-in one
+	Event      event
+	V          string // the static files' version, so a deploy is never hidden by the hour of cache
 	CSRF       string
 	Controller string
 	Contact    string
@@ -74,12 +84,20 @@ func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
 	ev := s.event()
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
-		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, D: d, texts: s.texts[l]}
+		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme}
 	if n := p.Pick(ev.NameEN, ev.NameES); n != "" {
 		p.Name = n
 	}
+	if !ev.HideTicker {
+		p.Ticker = lines(p.Pick(ev.TickerEN, ev.TickerES))
+	}
+	p.Event = ev
+	if at := s.DB.ImageAt("logo"); at != 0 {
+		p.Logo = "/media/logo?v=" + strconv.FormatInt(at, 10)
+	}
 	if wh.user != nil {
-		p.Admin, p.Owner, p.CSRF = s.isAdmin(wh.user.Login), s.C.Admins[wh.user.Login], wh.sess.CSRF
+		role := s.role(wh.user.Login)
+		p.Admin, p.Manager, p.Owner, p.CSRF = role != "", role == "owner" || role == "admin", role == "owner", wh.sess.CSRF
 	}
 	return p
 }
@@ -125,6 +143,9 @@ func (p page) Pct(n, total int) string {
 }
 
 // Under tells whether the page is at path or below it, for the band's aria-current.
+// Themes lists the palettes for the admin's choice.
+func (p page) Themes() []string { return themes }
+
 func (p page) Under(path string) bool {
 	return p.Path == path || strings.HasPrefix(p.Path, path+"/")
 }
@@ -137,15 +158,50 @@ func (p page) Input(t time.Time) string {
 	return t.In(core.Madrid).Format("2006-01-02T15:04")
 }
 
+// initials: a nominee's monogram, the first letters of the first and last words of the name that start with a letter
+// ("Peer 01" is P), else the login's first.
+func initials(name, login string) string {
+	f := slices.DeleteFunc(strings.Fields(name), func(w string) bool { return !unicode.IsLetter([]rune(w)[0]) })
+	if len(f) == 0 {
+		f = strings.Fields(login)
+	}
+	if len(f) == 0 {
+		return "?"
+	}
+	first := func(w string) string { return strings.ToUpper(string([]rune(w)[:1])) }
+	if len(f) == 1 {
+		return first(f[0])
+	}
+	return first(f[0]) + first(f[len(f)-1])
+}
+
+// linkKind names a link's site for its icon and label: github, linkedin, instagram, x, 42, else web.
+func linkKind(v string) string {
+	u, err := url.Parse(v)
+	if err != nil {
+		return "web"
+	}
+	h := strings.TrimPrefix(u.Hostname(), "www.")
+	for _, k := range []struct{ host, kind string }{{"github.com", "github"}, {"linkedin.com", "linkedin"}, {"instagram.com", "instagram"},
+		{"x.com", "x"}, {"twitter.com", "x"}, {"42.fr", "42"}} {
+		if h == k.host || strings.HasSuffix(h, "."+k.host) {
+			return k.kind
+		}
+	}
+	return "web"
+}
+
 func (s *Server) loadPages() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
+		"initials": initials,
 		// catForm and states hand a partial both the page and its own data
-		"catForm": func(p page, c any, secs any) map[string]any {
-			var sec int64
+		// catForm: a category's form; a new one gets its section (fixed, no select) as sec
+		"catForm": func(p page, c any, secs any, sec int64) map[string]any {
+			fixed := c == nil
 			if v, ok := c.(catView); ok {
 				sec = v.SectionID
 			}
-			return map[string]any{"P": p, "C": c, "Sections": secs, "Sec": sec}
+			return map[string]any{"P": p, "C": c, "Sections": secs, "Sec": sec, "Fixed": fixed}
 		},
 		"states": func(p page, rows any) map[string]any { return map[string]any{"P": p, "Rows": rows} },
 		"collabForm": func(p page, c any) map[string]any {
@@ -154,7 +210,9 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 			}
 			return map[string]any{"P": p, "C": c}
 		},
-		"credits": func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
+		"credits":  func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
+		"lines":    lines,
+		"linkKind": linkKind,
 	}
 	names, err := fs.Glob(files, "templates/*.html")
 	if err != nil {

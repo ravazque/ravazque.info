@@ -1,32 +1,35 @@
-{{define "content"}}
+{{define "content"}}{{$ev := .Event}}
 <section class="hero">
-  <img class="emblem" src="/static/emblem.png" width="160" height="160" alt="">
-  <h1>{{.Name}}</h1>
-  {{with .Pick .D.Event.AnnounceEN .D.Event.AnnounceES}}<p class="announce">{{.}}</p>{{end}}
-  <p class="lead">{{.T "landing.lead"}}</p>
-  {{with .D.Until}}<div class="countdown" data-countdown="{{.UTC.Format "2006-01-02T15:04:05Z07:00"}}" role="timer" aria-live="off">
-    <span class="muted">{{if $.D.Opened}}{{$.T "count.closes"}}{{else}}{{$.T "count.opens"}}{{end}}</span>
-    {{$l := $.D.Left}}<p class="cd-units"><span><b data-u="d">{{index $l 0}}</b>{{$.T "count.d"}}</span><span><b data-u="h">{{index $l 1}}</b>{{$.T "count.h"}}</span><span><b data-u="m">{{index $l 2}}</b>{{$.T "count.m"}}</span><span class="cd-s"><b data-u="s">{{index $l 3}}</b>{{$.T "count.s"}}</span></p>
-    <p class="muted cd-date">{{$.Date .}}</p>
-  </div>{{end}}
+  <div class="hero-head">
+    <img class="emblem" src="{{or .Logo "/static/emblem.webp"}}" width="320" height="320" alt="" fetchpriority="high">
+    <div class="hero-text">
+      <h1>{{.Name}}</h1>
+      {{with .Pick $ev.AnnounceEN $ev.AnnounceES}}<p class="announce">{{.}}</p>{{end}}
+      {{if not .User}}<p class="lead">{{or (.Pick $ev.LeadEN $ev.LeadES) (.T "landing.lead")}}</p>{{end}}
+    </div>
+  </div>
   {{if .D.Deleted}}<p class="note ok" role="status">{{.T "landing.deleted"}}</p>{{end}}
   {{with .D.Error}}<p class="note bad" role="alert">{{$.T (print "landing.err." .)}}</p>{{end}}
-  <div class="dates">
-    <div><span class="muted">{{if .D.Opened}}{{.T "landing.opened"}}{{else}}{{.T "landing.opens"}}{{end}}</span><b>{{with .D.Open}}{{$.Date .}}{{else}}{{$.T "landing.tbd"}}{{end}}</b></div>
-    <div><span class="muted">{{.T "landing.how"}}</span><b>{{.T "landing.how_v"}}</b></div>
+  {{with .D.Until}}{{if not .IsZero}}<div class="countdown" data-countdown="{{.UTC.Format "2006-01-02T15:04:05Z07:00"}}" role="timer" aria-live="off">
+    <p class="cd-title">{{if $.D.Opened}}{{$.T "count.closes"}}{{else}}{{$.T "count.opens"}}{{end}} <span class="muted cd-date">{{$.Date .}}</span></p>
+    {{$l := $.D.Left}}<p class="cd-units"><span><b data-u="d">{{index $l 0}}</b>{{$.T "count.d"}}</span><span><b data-u="h">{{index $l 1}}</b>{{$.T "count.h"}}</span><span><b data-u="m">{{index $l 2}}</b>{{$.T "count.m"}}</span><span class="cd-s"><b data-u="s">{{index $l 3}}</b>{{$.T "count.s"}}</span></p>
+  </div>{{end}}{{end}}
+  <div class="hero-foot">
+    {{if .User}}
+    <p class="cta"><a class="btn" href="/vote">{{or (.Pick $ev.CTAEN $ev.CTAES) (.T "landing.go_vote")}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
+    {{else}}
+    <form class="signin" method="get" action="/auth/login">
+      <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>.</span></label>
+      <p class="cta"><button class="btn">{{.T "landing.signin"}}</button></p>
+    </form>
+    {{end}}
+    <dl class="facts">
+      {{if .D.Until.IsZero}}<div><dt>{{if .D.Opened}}{{.T "landing.opened"}}{{else}}{{.T "landing.opens"}}{{end}}</dt><dd>{{if .D.Open.IsZero}}{{$.T "landing.tbd"}}{{else}}{{$.Date .D.Open}}{{end}}</dd></div>{{end}}
+      {{if not $ev.HideWho}}<div><dt>{{.T "landing.how"}}</dt><dd>{{or (.Pick $ev.WhoEN $ev.WhoES) (.T "landing.how_v")}}</dd></div>{{end}}
+    </dl>
   </div>
-  {{if .User}}
-  <p><a class="btn" href="/vote">{{.T "landing.go_vote"}}</a></p>
-  {{else}}
-  <form class="signin" method="get" action="/auth/login">
-    <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>.</span></label>
-    <p><button class="btn">{{.T "landing.signin"}}</button></p>
-  </form>
-  {{if .Dev}}
-  <h2>{{.T "dev.title"}}</h2>
-  <p class="muted">{{.T "dev.body"}}</p>
-  <div class="actions"><a class="btn ghost" href="/dev/login?as=dev-admin">dev-admin</a><a class="btn ghost" href="/dev/login?as=dev-student">dev-student</a><a class="btn ghost" href="/dev/login?as=dev-staff">dev-staff</a></div>
-  {{end}}
+  {{if and .Dev (not .User)}}
+  <div class="actions dev"><span class="muted">{{.T "dev.title"}}</span><a class="btn small ghost" href="/dev/login?as=dev-admin">dev-admin</a><a class="btn small ghost" href="/dev/login?as=dev-student">dev-student</a><a class="btn small ghost" href="/dev/login?as=dev-staff">dev-staff</a></div>
   {{end}}
 </section>
 {{template "credits" (credits $ .D.Collaborators)}}

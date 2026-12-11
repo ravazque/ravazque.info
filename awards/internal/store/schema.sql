@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
 );
--- People credited on the site; co_admin (with a login) also opens the admin panel, but not settings nor this list.
+-- People credited on the site; url holds their links, one https URL a line. co_admin is old: Open moves a flagged login into admins as a co_admin and clears it.
 CREATE TABLE IF NOT EXISTS collaborators (
   id INTEGER PRIMARY KEY,
   login TEXT NOT NULL DEFAULT '',
@@ -76,4 +76,20 @@ CREATE TABLE IF NOT EXISTS collaborators (
   url TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL DEFAULT 0,
   co_admin INTEGER NOT NULL DEFAULT 0
+);
+-- Who runs the panel besides AWARDS_ADMINS (the owners, who alone edit this list): admin = everything else, co_admin =
+-- everything but the event's settings and the collaborators.
+CREATE TABLE IF NOT EXISTS admins (
+  login TEXT PRIMARY KEY,
+  role TEXT NOT NULL CHECK (role IN ('admin', 'co_admin'))
+);
+INSERT OR IGNORE INTO admins (login, role) SELECT login, 'co_admin' FROM collaborators WHERE co_admin = 1 AND login <> '';
+UPDATE collaborators SET co_admin = 0 WHERE co_admin = 1;
+-- The landing's logo ("logo") and the collaborators' 42 photos ("collab:<id>"): the intra CDN serves photos only with
+-- an API token, so they are kept here and served from /media/.
+CREATE TABLE IF NOT EXISTS images (
+  key TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  data BLOB NOT NULL,
+  at INTEGER NOT NULL
 );

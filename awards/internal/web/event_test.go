@@ -2,6 +2,8 @@ package web
 
 import (
 	"encoding/json"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -28,7 +30,7 @@ func TestEventSettingsAndAnnounce(t *testing.T) {
 	_, body := get(t, boss, e.ts.URL+"/admin")
 	csrf := csrfField.FindStringSubmatch(body)[1]
 	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "name_en": {"The Gala"}, "name_es": {"La Gala"},
-		"announce_en": {"Soon <b>here</b>"}, "announce_es": {"Pronto"}, "open_at": {"2026-12-10T13:00"}, "close_at": {"2026-12-20T20:00"}, "notice": {"1"}})
+		"announce_en": {"Soon <b>here</b>"}, "announce_es": {"Pronto"}, "open_at": {"2026-12-10T13:00"}, "close_at": {"2026-12-20T20:00"}, "has": {"notice"}, "notice": {"1"}})
 	if r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("settings", r.Request.URL)
 	}
@@ -58,58 +60,145 @@ func TestEventSettingsAndAnnounce(t *testing.T) {
 	}
 }
 
-func TestCollaboratorsAndCoAdmins(t *testing.T) {
+func TestCollaborators(t *testing.T) {
 	e := setup(t)
 	boss, _ := e.signIn(t, "boss")
 	_, body := get(t, boss, e.ts.URL+"/admin")
 	csrf := csrfField.FindStringSubmatch(body)[1]
 	add := url.Values{"csrf": {csrf}, "name": {"Ana Pérez"}, "login": {"ana"}, "role_en": {"Design"}, "role_es": {"Diseño"},
-		"url": {"https://example.invalid/ana"}, "position": {"1"}, "co_admin": {"1"}}
+		"links": {"https://github.com/ana\r\n\r\nhttps://example.invalid/ana "}, "position": {"1"}}
 	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators", add); r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("add", r.Request.URL)
 	}
-	bad := url.Values{"csrf": {csrf}, "name": {"X"}, "url": {"javascript:alert(1)"}}
+	bad := url.Values{"csrf": {csrf}, "name": {"X"}, "links": {"https://ok.invalid\njavascript:alert(1)"}}
 	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators", bad); r.Request.URL.RawQuery != "msg=bad_url" {
 		t.Fatal("bad url", r.Request.URL)
 	}
-	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators", url.Values{"csrf": {csrf}, "name": {"Y"}, "co_admin": {"1"}}); r.Request.URL.RawQuery != "msg=co_admin_login" {
-		t.Fatal("co-admin without login", r.Request.URL)
+	_, body = get(t, e.client(), e.ts.URL+"/")
+	if !contains(body, "Ana Pérez") || !contains(body, "Design") || !contains(body, `href="https://github.com/ana"`) ||
+		!contains(body, `href="https://example.invalid/ana"`) || !contains(body, `href="https://profile.intra.42.fr/users/ana"`) ||
+		!contains(body, `src="/media/collab/1?v=`) {
+		t.Fatal("credits on the landing: name, role, links, the 42 profile and the photo", body)
 	}
-	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, "Ana Pérez") || !contains(body, "Design") {
-		t.Fatal("credits on the landing")
+	code, img := get(t, e.client(), e.ts.URL+"/media/collab/1")
+	if code != 200 || !strings.HasPrefix(img, "\xff\xd8") {
+		t.Fatal("photo served", code)
 	}
-	// ana, a co-admin, signs in before opening and runs the panel, but not settings nor collaborators
+	// a login only: the name comes from 42; no photo on the profile, initials
+	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators", url.Values{"csrf": {csrf}, "login": {"bob"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("login only", r.Request.URL)
+	}
+	if list, _ := e.db.Collaborators(); len(list) != 2 || list[0].Name != "bob Name" || list[0].PhotoAt != 0 {
+		t.Fatalf("bob: %+v", list)
+	}
+	postForm(t, boss, e.ts.URL+"/admin/collaborators/2/delete", url.Values{"csrf": {csrf}})
+	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators/99", url.Values{"csrf": {csrf}, "login": {"ana"}}); r.StatusCode != 404 || e.db.ImageAt(store.CollabPhoto(99)) != 0 {
+		t.Fatal("an unknown collaborator: 404 and no photo", r.StatusCode)
+	}
+	e.db.SetSetting("hide_credits", "1")
+	if code, _ := get(t, e.client(), e.ts.URL+"/media/collab/1"); code != 404 {
+		t.Fatal("credits hidden: photos too", code)
+	}
+	e.db.SetSetting("hide_credits", "")
+	// a credit opens nothing
+	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
 	ana, at := e.signIn(t, "ana")
 	if at != "/vote?" {
-		t.Fatal("co-admin signs in before opening", at)
-	}
-	code, body := get(t, ana, e.ts.URL+"/admin")
-	if code != 200 || contains(body, `action="/admin/settings"`) || contains(body, `action="/admin/collaborators"`) {
-		t.Fatal("co-admin panel without owner forms", code)
-	}
-	ac := csrfField.FindStringSubmatch(body)[1]
-	if r := postForm(t, ana, e.ts.URL+"/admin/sections", url.Values{"csrf": {ac}, "title_en": {"S"}}); r.Request.URL.RawQuery != "msg=saved" {
-		t.Fatal("co-admin edits sections", r.Request.URL)
-	}
-	if r := postForm(t, ana, e.ts.URL+"/admin/settings", url.Values{"csrf": {ac}, "open_at": {""}}); r.StatusCode != 404 {
-		t.Fatal("co-admin settings", r.StatusCode)
-	}
-	if r := postForm(t, ana, e.ts.URL+"/admin/collaborators", url.Values{"csrf": {ac}, "name": {"Z"}}); r.StatusCode != 404 {
-		t.Fatal("co-admin collaborators", r.StatusCode)
-	}
-	// the owner removes the flag: gone at the next request
-	add.Set("co_admin", "")
-	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators/1", add); r.Request.URL.RawQuery != "msg=saved" {
-		t.Fatal("edit", r.Request.URL)
+		t.Fatal("signed in", at)
 	}
 	if code, _ := get(t, ana, e.ts.URL+"/admin"); code != 404 {
-		t.Fatal("flag removed", code)
+		t.Fatal("a collaborator is not an admin", code)
 	}
 	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators/1/delete", url.Values{"csrf": {csrf}}); r.Request.URL.RawQuery != "msg=deleted" {
 		t.Fatal("delete", r.Request.URL)
 	}
 	if list, _ := e.db.Collaborators(); len(list) != 0 {
 		t.Fatal("deleted", list)
+	}
+}
+
+// The owner (AWARDS_ADMINS) hands out roles: admin runs everything but this list, co_admin everything but the event's
+// settings, the collaborators and this list. Read at every request.
+func TestAdminRoles(t *testing.T) {
+	e := setup(t)
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	set := func(login, role string) string {
+		r := postForm(t, boss, e.ts.URL+"/admin/admins", url.Values{"csrf": {csrf}, "login": {login}, "role": {role}})
+		return r.Request.URL.RawQuery
+	}
+	if q := set("ana", "co_admin"); q != "msg=saved" {
+		t.Fatal("co_admin", q)
+	}
+	if q := set("bob", "admin"); q != "msg=saved" {
+		t.Fatal("admin", q)
+	}
+	if q := set("far", "god"); q != "msg=bad_role" {
+		t.Fatal("bad role", q)
+	}
+	if q := set("No Login", "admin"); q != "msg=bad_login" {
+		t.Fatal("bad login", q)
+	}
+	ana, at := e.signIn(t, "ana")
+	if at != "/vote?" {
+		t.Fatal("co-admin signs in before opening", at)
+	}
+	code, body := get(t, ana, e.ts.URL+"/admin")
+	if code != 200 || contains(body, `action="/admin/settings"`) || contains(body, `action="/admin/collaborators"`) || contains(body, `action="/admin/admins"`) {
+		t.Fatal("co-admin panel without owner forms", code)
+	}
+	ac := csrfField.FindStringSubmatch(body)[1]
+	if r := postForm(t, ana, e.ts.URL+"/admin/sections", url.Values{"csrf": {ac}, "title_en": {"S"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("co-admin edits sections", r.Request.URL)
+	}
+	for _, p := range []string{"/admin/settings", "/admin/collaborators", "/admin/admins"} {
+		if r := postForm(t, ana, e.ts.URL+p, url.Values{"csrf": {ac}, "name": {"Z"}, "login": {"ana"}, "role": {"admin"}}); r.StatusCode != 404 {
+			t.Fatal("co-admin", p, r.StatusCode)
+		}
+	}
+	bob, _ := e.signIn(t, "bob")
+	code, body = get(t, bob, e.ts.URL+"/admin")
+	if code != 200 || !contains(body, `action="/admin/settings"`) || contains(body, `action="/admin/admins"`) {
+		t.Fatal("admin panel: settings, no admins list", code)
+	}
+	bc := csrfField.FindStringSubmatch(body)[1]
+	if r := postForm(t, bob, e.ts.URL+"/admin/settings", url.Values{"csrf": {bc}, "name_en": {"Gala"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("admin saves settings", r.Request.URL)
+	}
+	if r := postForm(t, bob, e.ts.URL+"/admin/admins", url.Values{"csrf": {bc}, "login": {"far"}, "role": {"admin"}}); r.StatusCode != 404 {
+		t.Fatal("admin hands out roles", r.StatusCode)
+	}
+	// removed: gone at the next request
+	if r := postForm(t, boss, e.ts.URL+"/admin/admins", url.Values{"csrf": {csrf}, "login": {"ana"}, "remove": {"1"}}); r.Request.URL.RawQuery != "msg=deleted" {
+		t.Fatal("remove", r.Request.URL)
+	}
+	if code, _ := get(t, ana, e.ts.URL+"/admin"); code != 404 {
+		t.Fatal("role removed", code)
+	}
+}
+
+// The ticker: one phrase a line in each language, under the band on every page; none without phrases.
+func TestTicker(t *testing.T) {
+	e := setup(t)
+	if _, body := get(t, e.client(), e.ts.URL+"/"); contains(body, `class="ticker"`) {
+		t.Fatal("no phrases, no ticker")
+	}
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "ticker_en": {"One\r\n\r\n  Two <b>  \n"}, "ticker_es": {"Uno"}})
+	if r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("settings", r.Request.URL)
+	}
+	_, body = get(t, e.client(), e.ts.URL+"/privacy")
+	if !contains(body, `class="ticker"`) || !contains(body, "<li>One</li>") || !contains(body, "<li>Two &lt;b&gt;</li>") || contains(body, "<li></li>") {
+		t.Fatal("ticker in English, escaped, blank lines dropped", body)
+	}
+	c := e.client()
+	get(t, c, e.ts.URL+"/lang/es")
+	if _, body = get(t, c, e.ts.URL+"/"); !contains(body, "<li>Uno</li>") {
+		t.Fatal("ticker in Spanish")
 	}
 }
 
@@ -125,5 +214,155 @@ func TestClientIPIgnoresForwardedFor(t *testing.T) {
 	r.Header.Set("Cf-Connecting-Ip", "198.51.100.7")
 	if got := clientIP(r); got != "198.51.100.7" {
 		t.Fatalf("Cloudflare's address not used: %s", got)
+	}
+}
+
+// A zero time is still a value to html/template's with: no open date must mean no countdown, not one to year 1.
+func TestNoDatesNoCountdown(t *testing.T) {
+	e := setup(t)
+	if _, body := get(t, e.client(), e.ts.URL+"/"); contains(body, "data-countdown") {
+		t.Fatal("countdown without dates")
+	}
+}
+
+// Production, 2026-12-11: two sections made, no way to add a category: the panel hid sections without categories, and
+// the new-category form with them. An empty section shows, with its own form.
+func TestEmptySectionTakesCategories(t *testing.T) {
+	e := setup(t)
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	if r := postForm(t, boss, e.ts.URL+"/admin/sections", url.Values{"csrf": {csrf}, "title_en": {"Fun"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("section", r.Request.URL)
+	}
+	_, body = get(t, boss, e.ts.URL+"/admin")
+	if !contains(body, "Fun") || !contains(body, `<input type="hidden" name="section_id" value="1">`) {
+		t.Fatal("the empty section and its new-category form", body)
+	}
+	r := postForm(t, boss, e.ts.URL+"/admin/categories", url.Values{"csrf": {csrf}, "section_id": {"1"}, "title_en": {"Best laugh"}, "mode": {"open"}})
+	if r.Request.URL.Path != "/admin/categories/1" || r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("category", r.Request.URL)
+	}
+}
+
+// The palette: the owner picks gala, noche or grafito in Event; every page carries it on <html>; anything else = gala.
+func TestTheme(t *testing.T) {
+	e := setup(t)
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `data-theme="gala"`) {
+		t.Fatal("gala by default")
+	}
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "theme": {"noche"}})
+	if _, body := get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, `data-theme="noche"`) {
+		t.Fatal("noche")
+	}
+	postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "theme": {`x" onload="`}})
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `data-theme="gala"`) {
+		t.Fatal("unknown theme falls back to gala")
+	}
+}
+
+// Hardening: titles and descriptions are cut to their limits; a stale form token gets a page in the site's language
+// saying what to do, not a bare line of text.
+func TestLimitsAndStaleForm(t *testing.T) {
+	e := setup(t)
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	postForm(t, boss, e.ts.URL+"/admin/sections", url.Values{"csrf": {csrf}, "title_en": {strings.Repeat("S", 500)}})
+	postForm(t, boss, e.ts.URL+"/admin/categories", url.Values{"csrf": {csrf}, "section_id": {"1"}, "title_en": {strings.Repeat("T", 500)},
+		"desc_en": {strings.Repeat("D", 5000)}})
+	secs, _ := e.db.Sections()
+	if len(secs[0].TitleEN) != 120 || len(secs[0].Categories[0].TitleEN) != 120 || len(secs[0].Categories[0].DescEN) != 600 {
+		t.Fatal("limits", len(secs[0].TitleEN), len(secs[0].Categories[0].TitleEN), len(secs[0].Categories[0].DescEN))
+	}
+	r, err := boss.PostForm(e.ts.URL+"/admin/sections", url.Values{"csrf": {"stale"}, "title_en": {"X"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := make([]byte, 1<<16)
+	n, _ := io.ReadFull(r.Body, b)
+	r.Body.Close()
+	if r.StatusCode != 403 || !contains(string(b[:n]), "<!DOCTYPE html>") || !contains(string(b[:n]), "Reload") {
+		t.Fatal("stale form page", r.StatusCode, string(b[:n]))
+	}
+}
+
+// The landing's own texts and blocks; each part of the settings saves alone.
+func TestLandingCustom(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(time.Hour).Format(time.RFC3339))
+	e.db.SetSetting("ticker_en", "Phrase")
+	e.db.SaveCollaborator(&store.Collaborator{Name: "Credit Person"})
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	_, body = get(t, e.client(), e.ts.URL+"/")
+	if !contains(body, "data-countdown") || !contains(body, "Credit Person") || !contains(body, `class="ticker"`) || !contains(body, "42 Madrid students") {
+		t.Fatal("every block shows by default")
+	}
+	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"},
+		"has": {"show_countdown", "show_credits", "show_ticker", "show_who"}, "show_who": {"1"}})
+	if r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("landing settings", r.Request.URL)
+	}
+	_, body = get(t, e.client(), e.ts.URL+"/")
+	if contains(body, "data-countdown") || contains(body, "Credit Person") || contains(body, `class="ticker"`) ||
+		!contains(body, "Our own lead") || !contains(body, "Everyone") {
+		t.Fatal("hidden blocks and own texts", body)
+	}
+	if e.db.Setting("open_at") == "" || e.db.Setting("ticker_en") != "Phrase" {
+		t.Fatal("a part saves alone: the others stay")
+	}
+}
+
+func TestLogo(t *testing.T) {
+	e := setup(t)
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	up := func(name string, data []byte, extra map[string]string) *http.Response {
+		var b strings.Builder
+		w := multipart.NewWriter(&b)
+		w.WriteField("csrf", csrf)
+		for k, v := range extra {
+			w.WriteField(k, v)
+		}
+		if data != nil {
+			f, _ := w.CreateFormFile("logo", name)
+			f.Write(data)
+		}
+		w.Close()
+		r, err := boss.Post(e.ts.URL+"/admin/logo", w.FormDataContentType(), strings.NewReader(b.String()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+		return r
+	}
+	png := []byte("\x89PNG\r\n\x1a\n rest")
+	if r := up("l.png", png, nil); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("upload", r.Request.URL)
+	}
+	_, body = get(t, e.client(), e.ts.URL+"/")
+	if !contains(body, `src="/media/logo?v=`) || contains(body, "/static/emblem") {
+		t.Fatal("the logo in the band and the landing", body)
+	}
+	if code, b := get(t, e.client(), e.ts.URL+"/media/logo"); code != 200 || b != string(png) {
+		t.Fatal("served", code)
+	}
+	if r := up("x.svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`), nil); r.Request.URL.RawQuery != "msg=bad_image" {
+		t.Fatal("svg refused", r.Request.URL)
+	}
+	if r := up("", nil, map[string]string{"remove": "1"}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("remove", r.Request.URL)
+	}
+	if _, body = get(t, e.client(), e.ts.URL+"/"); !contains(body, "/static/emblem.webp") {
+		t.Fatal("back to the emblem")
+	}
+	if code, _ := get(t, e.client(), e.ts.URL+"/media/logo"); code != 404 {
+		t.Fatal("no logo, 404", code)
 	}
 }

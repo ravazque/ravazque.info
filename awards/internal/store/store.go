@@ -565,7 +565,9 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 		`DELETE FROM sessions WHERE login = ?1`,
 		`DELETE FROM voter_checks WHERE login = ?1`,
 		`DELETE FROM users WHERE login = ?1`,
+		`DELETE FROM images WHERE key IN (SELECT 'collab:' || id FROM collaborators WHERE login = ?1)`,
 		`DELETE FROM collaborators WHERE login = ?1`,
+		`DELETE FROM admins WHERE login = ?1`,
 	} {
 		if _, err := tx.Exec(q, login, now.Unix()); err != nil {
 			return err
@@ -620,33 +622,40 @@ type Collaborator struct {
 	ID             int64
 	Login, Name    string // Login may be empty: a credit only
 	RoleEN, RoleES string
-	URL            string
+	Links          string // one https URL a line
 	Position       int
-	CoAdmin        bool
+	PhotoAt        int64 // when their photo was stored; 0 = none
 }
+
+// CollabPhoto is the images key of collaborator id's photo.
+func CollabPhoto(id int64) string { return "collab:" + strconv.FormatInt(id, 10) }
 
 func (s *Store) SaveCollaborator(c *Collaborator) error {
 	if c.ID == 0 {
-		r, err := s.db.Exec(`INSERT INTO collaborators (login, name, role_en, role_es, url, position, co_admin) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			c.Login, c.Name, c.RoleEN, c.RoleES, c.URL, c.Position, c.CoAdmin)
+		r, err := s.db.Exec(`INSERT INTO collaborators (login, name, role_en, role_es, url, position) VALUES (?, ?, ?, ?, ?, ?)`,
+			c.Login, c.Name, c.RoleEN, c.RoleES, c.Links, c.Position)
 		if err != nil {
 			return err
 		}
 		c.ID, err = r.LastInsertId()
 		return err
 	}
-	_, err := s.db.Exec(`UPDATE collaborators SET login = ?, name = ?, role_en = ?, role_es = ?, url = ?, position = ?, co_admin = ? WHERE id = ?`,
-		c.Login, c.Name, c.RoleEN, c.RoleES, c.URL, c.Position, c.CoAdmin, c.ID)
+	_, err := s.db.Exec(`UPDATE collaborators SET login = ?, name = ?, role_en = ?, role_es = ?, url = ?, position = ? WHERE id = ?`,
+		c.Login, c.Name, c.RoleEN, c.RoleES, c.Links, c.Position, c.ID)
 	return err
 }
 
 func (s *Store) DeleteCollaborator(id int64) error {
+	if err := s.DeleteImage(CollabPhoto(id)); err != nil {
+		return err
+	}
 	_, err := s.db.Exec(`DELETE FROM collaborators WHERE id = ?`, id)
 	return err
 }
 
 func (s *Store) Collaborators() ([]Collaborator, error) {
-	rows, err := s.db.Query(`SELECT id, login, name, role_en, role_es, url, position, co_admin FROM collaborators ORDER BY position, id`)
+	rows, err := s.db.Query(`SELECT c.id, c.login, c.name, c.role_en, c.role_es, c.url, c.position, coalesce(i.at, 0) FROM collaborators c
+		LEFT JOIN images i ON i.key = 'collab:' || c.id ORDER BY c.position, c.id`)
 	if err != nil {
 		return nil, err
 	}
@@ -654,7 +663,7 @@ func (s *Store) Collaborators() ([]Collaborator, error) {
 	out := []Collaborator{}
 	for rows.Next() {
 		var c Collaborator
-		if err := rows.Scan(&c.ID, &c.Login, &c.Name, &c.RoleEN, &c.RoleES, &c.URL, &c.Position, &c.CoAdmin); err != nil {
+		if err := rows.Scan(&c.ID, &c.Login, &c.Name, &c.RoleEN, &c.RoleES, &c.Links, &c.Position, &c.PhotoAt); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -662,14 +671,79 @@ func (s *Store) Collaborators() ([]Collaborator, error) {
 	return out, rows.Err()
 }
 
-// CoAdmin tells whether login is a collaborator with the co-admin flag.
-func (s *Store) CoAdmin(login string) bool {
-	if login == "" {
-		return false
+// ---- images
+
+type Image struct {
+	Type string
+	Data []byte
+	At   int64
+}
+
+func (s *Store) SetImage(key, typ string, data []byte, now time.Time) error {
+	_, err := s.db.Exec(`INSERT INTO images (key, type, data, at) VALUES (?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET type = excluded.type, data = excluded.data, at = excluded.at`, key, typ, data, now.Unix())
+	return err
+}
+
+// Image is nil when key has none.
+func (s *Store) Image(key string) (*Image, error) {
+	var im Image
+	err := s.db.QueryRow(`SELECT type, data, at FROM images WHERE key = ?`, key).Scan(&im.Type, &im.Data, &im.At)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
 	}
-	var n int
-	s.db.QueryRow(`SELECT count(*) FROM collaborators WHERE login = ? AND co_admin = 1`, login).Scan(&n)
-	return n > 0
+	return &im, err
+}
+
+// ImageAt is when key's image was stored (its version in URLs); 0 when none.
+func (s *Store) ImageAt(key string) int64 {
+	var n int64
+	s.db.QueryRow(`SELECT at FROM images WHERE key = ?`, key).Scan(&n)
+	return n
+}
+
+func (s *Store) DeleteImage(key string) error {
+	_, err := s.db.Exec(`DELETE FROM images WHERE key = ?`, key)
+	return err
+}
+
+// ---- admins
+
+type Admin struct{ Login, Role string }
+
+// SetAdmin gives login a role, admin or co_admin (the table's CHECK refuses any other).
+func (s *Store) SetAdmin(login, role string) error {
+	_, err := s.db.Exec(`INSERT INTO admins (login, role) VALUES (?, ?) ON CONFLICT DO UPDATE SET role = excluded.role`, login, role)
+	return err
+}
+
+func (s *Store) RemoveAdmin(login string) error {
+	_, err := s.db.Exec(`DELETE FROM admins WHERE login = ?`, login)
+	return err
+}
+
+func (s *Store) Admins() ([]Admin, error) {
+	rows, err := s.db.Query(`SELECT login, role FROM admins ORDER BY login`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Admin{}
+	for rows.Next() {
+		var a Admin
+		if err := rows.Scan(&a.Login, &a.Role); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// AdminRole is login's role in the admins table; empty when none.
+func (s *Store) AdminRole(login string) string {
+	var r string
+	s.db.QueryRow(`SELECT role FROM admins WHERE login = ?`, login).Scan(&r)
+	return r
 }
 
 // LastVoteTo is the latest end of any category's voting; zero when none has one.

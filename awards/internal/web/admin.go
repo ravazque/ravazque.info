@@ -3,10 +3,13 @@ package web
 import (
 	"context"
 	"encoding/csv"
+	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -19,7 +22,7 @@ import (
 var validLogin = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
 
 func (s *Server) adminHome(w http.ResponseWriter, r *http.Request, wh who) {
-	secs, err := s.sectionViews("", nil)
+	secs, err := s.sectionViews("", nil, true)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return
@@ -39,8 +42,14 @@ func (s *Server) adminHome(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
+	admins, err := s.DB.Admins()
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	owners := slices.Sorted(maps.Keys(s.C.Admins))
 	s.render(w, r, wh, "admin", http.StatusOK, map[string]any{"Sections": secs, "Vetoes": vetoes, "States": states,
-		"Event": s.event(), "Collaborators": collab, "Msg": r.URL.Query().Get("msg")})
+		"Event": s.event(), "Collaborators": collab, "Admins": admins, "Owners": owners, "Msg": r.URL.Query().Get("msg")})
 }
 
 func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
@@ -84,9 +93,19 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 	})
 }
 
+// back returns to the panel with msg; a refusal is logged (path and reason only) so a save that "does nothing" shows.
 func back(w http.ResponseWriter, r *http.Request, to, msg string) {
+	if msg != "saved" && msg != "deleted" && msg != "checked" {
+		slog.Warn("admin: refused", "path", r.URL.Path, "msg", msg)
+	}
 	if msg != "" {
+		to, frag, _ := strings.Cut(to, "#")
 		to += "?msg=" + url.QueryEscape(msg)
+		if frag != "" {
+			to += "#" + frag
+		}
+		http.Redirect(w, r, to, http.StatusSeeOther)
+		return
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }
@@ -107,30 +126,55 @@ func madridTime(v string) (time.Time, bool) {
 
 // adminSettings (owner only): the event's name and announcement in both languages, when it opens and ends, and
 // whether ravazque.info shows its notice.
+// settingText: the event's free texts and their limits. The panel saves them in parts: a key the form does not send keeps
+// its value.
+var settingText = map[string]int{"name_en": 80, "name_es": 80, "announce_en": 600, "announce_es": 600, "lead_en": 600, "lead_es": 600,
+	"cta_en": 60, "cta_es": 60, "who_en": 120, "who_es": 120, "ticker_en": 1500, "ticker_es": 1500}
+
+// settingFlag: the checkboxes, sent only when ticked, so a form lists the ones it holds in "has". show_* are kept as
+// hide_* (unset = shown).
+var settingFlag = map[string]string{"notice": "notice", "show_countdown": "hide_countdown", "show_who": "hide_who",
+	"show_credits": "hide_credits", "show_ticker": "hide_ticker"}
+
 func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, wh who) {
-	open, ok1 := madridTime(r.PostFormValue("open_at"))
-	end, ok2 := madridTime(r.PostFormValue("close_at"))
-	if !ok1 || !ok2 || !open.IsZero() && !end.IsZero() && !end.After(open) {
-		back(w, r, "/admin", "bad_date")
-		return
-	}
-	rfc := func(t time.Time) string {
-		if t.IsZero() {
-			return ""
+	kv := [][2]string{}
+	if _, ok := r.PostForm["open_at"]; ok {
+		open, ok1 := madridTime(r.PostFormValue("open_at"))
+		end, ok2 := madridTime(r.PostFormValue("close_at"))
+		if !ok1 || !ok2 || !open.IsZero() && !end.IsZero() && !end.After(open) {
+			back(w, r, "/admin", "bad_date")
+			return
 		}
-		return t.Format(time.RFC3339)
-	}
-	notice := ""
-	if r.PostFormValue("notice") == "1" {
-		notice = "1"
-	}
-	kv := [][2]string{{"open_at", rfc(open)}, {"close_at", rfc(end)}, {"notice", notice}}
-	for _, k := range []string{"name_en", "name_es", "announce_en", "announce_es"} {
-		n := 600
-		if strings.HasPrefix(k, "name") {
-			n = 80
+		rfc := func(t time.Time) string {
+			if t.IsZero() {
+				return ""
+			}
+			return t.Format(time.RFC3339)
 		}
-		kv = append(kv, [2]string{k, clip(r.PostFormValue(k), n)})
+		kv = append(kv, [2]string{"open_at", rfc(open)}, [2]string{"close_at", rfc(end)})
+	}
+	if _, ok := r.PostForm["theme"]; ok {
+		kv = append(kv, [2]string{"theme", theme(r.PostFormValue("theme"))})
+	}
+	for k, n := range settingText {
+		if _, ok := r.PostForm[k]; ok {
+			kv = append(kv, [2]string{k, clip(r.PostFormValue(k), n)})
+		}
+	}
+	for _, f := range r.PostForm["has"] {
+		key, ok := settingFlag[f]
+		if !ok {
+			continue
+		}
+		on := r.PostFormValue(f) == "1"
+		if key != f { // hide_*
+			on = !on
+		}
+		v := ""
+		if on {
+			v = "1"
+		}
+		kv = append(kv, [2]string{key, v})
 	}
 	for _, x := range kv {
 		if err := s.DB.SetSetting(x[0], x[1]); err != nil {
@@ -141,7 +185,80 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, wh who) {
 	back(w, r, "/admin", "saved")
 }
 
-// clip trims v and cuts it to n characters.
+// imageType: what the bytes are (never what the browser says); only formats that can't carry a script.
+func imageType(b []byte) string {
+	switch t := http.DetectContentType(b); t {
+	case "image/png", "image/jpeg", "image/webp", "image/gif":
+		return t
+	}
+	return ""
+}
+
+const maxLogo = 2 << 20
+
+// adminLogo replaces the emblem in the band and on the landing, or (remove=1) brings it back.
+func (s *Server) adminLogo(w http.ResponseWriter, r *http.Request, wh who) {
+	if r.PostFormValue("remove") == "1" {
+		if err := s.DB.DeleteImage("logo"); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		back(w, r, "/admin#landing", "saved")
+		return
+	}
+	f, _, err := r.FormFile("logo")
+	if err != nil {
+		back(w, r, "/admin#landing", "bad_image")
+		return
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, maxLogo+1))
+	t := imageType(b)
+	if err != nil || len(b) > maxLogo || t == "" {
+		back(w, r, "/admin#landing", "bad_image")
+		return
+	}
+	if err := s.DB.SetImage("logo", t, b, s.now()); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#landing", "saved")
+}
+
+// media serves a stored image: the logo, or a collaborator's photo while the landing shows the credits. A ?v= names
+// one version: the logo is cached for good, a photo for an hour (it must go soon after Delete my data).
+func (s *Server) media(key string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		key := key
+		if id := r.PathValue("id"); id != "" {
+			n, err := strconv.ParseInt(id, 10, 64)
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			if s.DB.Setting("hide_credits") == "1" {
+				http.NotFound(w, r)
+				return
+			}
+			key = store.CollabPhoto(n)
+		}
+		im, err := s.DB.Image(key)
+		if err != nil || im == nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", im.Type)
+		if key != "logo" {
+			w.Header().Set("Cache-Control", "public, max-age=3600")
+		} else if r.URL.Query().Has("v") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "public, max-age=300")
+		}
+		w.Write(im.Data)
+	}
+}
+
 func clip(v string, n int) string {
 	v = strings.TrimSpace(v)
 	if r := []rune(v); len(r) > n {
@@ -150,32 +267,111 @@ func clip(v string, n int) string {
 	return v
 }
 
+// links: the collaborator's links, one https URL a line (at most 6); false when one is not.
+func links(v string) (string, bool) {
+	ls := lines(v)
+	for _, l := range ls {
+		if u, err := url.Parse(l); err != nil || u.Scheme != "https" || u.Host == "" || len(l) > 300 {
+			return "", false
+		}
+	}
+	return strings.Join(ls, "\n"), len(ls) <= 6
+}
+
 func (s *Server) adminSaveCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
 	pos, _ := strconv.Atoi(r.PostFormValue("position"))
 	c := &store.Collaborator{ID: pathID(r), Login: strings.ToLower(strings.TrimSpace(r.PostFormValue("login"))),
 		Name: clip(r.PostFormValue("name"), 80), RoleEN: clip(r.PostFormValue("role_en"), 80), RoleES: clip(r.PostFormValue("role_es"), 80),
-		URL: strings.TrimSpace(r.PostFormValue("url")), Position: pos, CoAdmin: r.PostFormValue("co_admin") == "1"}
+		Position: pos}
+	ls, ok := links(r.PostFormValue("links"))
 	switch {
-	case c.Name == "":
-		back(w, r, "/admin", "no_name")
-		return
 	case c.Login != "" && !validLogin.MatchString(c.Login):
-		back(w, r, "/admin", "bad_login")
+		back(w, r, "/admin#people", "bad_login")
 		return
-	case c.CoAdmin && c.Login == "":
-		back(w, r, "/admin", "co_admin_login")
+	case !ok:
+		back(w, r, "/admin#people", "bad_url")
 		return
-	case c.URL != "":
-		if u, err := url.Parse(c.URL); err != nil || u.Scheme != "https" || u.Host == "" || len(c.URL) > 300 {
-			back(w, r, "/admin", "bad_url")
+	case c.Name == "" && c.Login == "":
+		back(w, r, "/admin#people", "no_name")
+		return
+	}
+	c.Links = ls
+	var before store.Collaborator
+	if c.ID != 0 {
+		list, err := s.DB.Collaborators()
+		if err != nil {
+			s.oops(w, r, wh, err)
 			return
 		}
+		for _, x := range list {
+			if x.ID == c.ID {
+				before = x
+			}
+		}
+		if before.ID == 0 { // no such collaborator: nothing to save, no photo to keep for an id a new one may get
+			http.NotFound(w, r)
+			return
+		}
+	}
+	// a new login, or one without a photo yet: its name and photo from 42 (two requests)
+	var photo []byte
+	if c.Login != "" && (c.Login != before.Login || before.PhotoAt == 0 || r.PostFormValue("photo") == "1") {
+		name, b, err := s.profile(r.Context(), c.Login)
+		if err != nil {
+			slog.Warn("collaborator: 42 profile", "err", err)
+		}
+		if c.Name == "" {
+			c.Name = name
+		}
+		photo = b
+	}
+	if c.Name == "" {
+		c.Name = c.Login
 	}
 	if err := s.DB.SaveCollaborator(c); err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}
-	back(w, r, "/admin", "saved")
+	key := store.CollabPhoto(c.ID)
+	var err error
+	switch {
+	case photo != nil:
+		err = s.DB.SetImage(key, imageType(photo), photo, s.now())
+	case c.Login != before.Login: // a photo is the login's: another login, or none, drops it
+		err = s.DB.DeleteImage(key)
+	}
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#people", "saved")
+}
+
+// profile reads login's display name and small photo from 42; no request in dev (the logins are synthetic).
+func (s *Server) profile(ctx context.Context, login string) (string, []byte, error) {
+	if s.C.Dev {
+		return "", nil, nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	v, err := s.API.Get(ctx, "/v2/users/"+login, nil)
+	if err != nil {
+		return "", nil, err
+	}
+	u, _ := v.(map[string]any)
+	img := core.Obj(u, "image")
+	src := core.Str(core.Obj(img, "versions"), "small")
+	if src == "" {
+		src = core.Str(img, "link")
+	}
+	if src == "" {
+		return core.Str(u, "displayname"), nil, nil
+	}
+	b, _, err := s.API.Avatar(ctx, src)
+	if err != nil || imageType(b) == "" {
+		return core.Str(u, "displayname"), nil, err
+	}
+	return core.Str(u, "displayname"), b, nil
 }
 
 func (s *Server) adminDeleteCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
@@ -186,10 +382,36 @@ func (s *Server) adminDeleteCollaborator(w http.ResponseWriter, r *http.Request,
 	back(w, r, "/admin", "deleted")
 }
 
+// adminSetAdmin (owners only): gives a login the admin or co_admin role, or takes it away with remove=1.
+func (s *Server) adminSetAdmin(w http.ResponseWriter, r *http.Request, wh who) {
+	login, role := strings.ToLower(strings.TrimSpace(r.PostFormValue("login"))), r.PostFormValue("role")
+	if !validLogin.MatchString(login) {
+		back(w, r, "/admin#people", "bad_login")
+		return
+	}
+	if r.PostFormValue("remove") == "1" {
+		if err := s.DB.RemoveAdmin(login); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		back(w, r, "/admin#people", "deleted")
+		return
+	}
+	if role != "admin" && role != "co_admin" {
+		back(w, r, "/admin#people", "bad_role")
+		return
+	}
+	if err := s.DB.SetAdmin(login, role); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#people", "saved")
+}
+
 func (s *Server) adminSaveSection(w http.ResponseWriter, r *http.Request, wh who) {
 	pos, _ := strconv.Atoi(r.PostFormValue("position"))
-	x := &store.Section{ID: pathID(r), TitleEN: strings.TrimSpace(r.PostFormValue("title_en")),
-		TitleES: strings.TrimSpace(r.PostFormValue("title_es")), Position: pos}
+	x := &store.Section{ID: pathID(r), TitleEN: clip(r.PostFormValue("title_en"), 120),
+		TitleES: clip(r.PostFormValue("title_es"), 120), Position: pos}
 	if x.TitleEN == "" && x.TitleES == "" {
 		back(w, r, "/admin", "no_title")
 		return
@@ -215,8 +437,8 @@ func (s *Server) adminSaveCategory(w http.ResponseWriter, r *http.Request, wh wh
 	sec, _ := strconv.ParseInt(f("section_id"), 10, 64)
 	from, ok1 := madridTime(f("vote_from"))
 	to, ok2 := madridTime(f("vote_to"))
-	c := &store.Category{ID: pathID(r), SectionID: sec, TitleEN: strings.TrimSpace(f("title_en")), TitleES: strings.TrimSpace(f("title_es")),
-		DescEN: strings.TrimSpace(f("desc_en")), DescES: strings.TrimSpace(f("desc_es")), Position: pos, Mode: f("mode"),
+	c := &store.Category{ID: pathID(r), SectionID: sec, TitleEN: clip(f("title_en"), 120), TitleES: clip(f("title_es"), 120),
+		DescEN: clip(f("desc_en"), 600), DescES: clip(f("desc_es"), 600), Position: pos, Mode: f("mode"),
 		From: from, To: to, AllowChange: f("allow_change") == "1"}
 	to0 := "/admin"
 	if c.ID > 0 {
@@ -234,6 +456,7 @@ func (s *Server) adminSaveCategory(w http.ResponseWriter, r *http.Request, wh wh
 		return
 	}
 	if err := s.DB.SaveCategory(c); err != nil {
+		slog.Warn("admin: save category", "err", err)
 		back(w, r, to0, "bad_section")
 		return
 	}

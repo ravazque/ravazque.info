@@ -5,12 +5,15 @@ package web
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
+	"encoding/hex"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -22,8 +25,8 @@ import (
 
 // PolicyVersion: raise it when the privacy policy changes; sessions of users who accepted an older one end at start.
 const (
-	PolicyVersion = 2
-	PolicyUpdated = "2026-12-10"
+	PolicyVersion = 3
+	PolicyUpdated = "2026-12-11"
 )
 
 const (
@@ -48,13 +51,14 @@ type Config struct {
 }
 
 type Server struct {
-	C     Config
-	DB    *store.Store
-	API   *api42.Client
-	now   func() time.Time
-	mux   *http.ServeMux
-	pages map[string]*template.Template
-	texts map[string]map[string]string
+	C      Config
+	DB     *store.Store
+	API    *api42.Client
+	now    func() time.Time
+	mux    *http.ServeMux
+	pages  map[string]*template.Template
+	texts  map[string]map[string]string
+	assetV string
 
 	rlMu sync.Mutex
 	rl   map[string][]time.Time // sign-in callbacks per address, in memory only
@@ -69,6 +73,12 @@ func New(c Config, db *store.Store, api *api42.Client) (*Server, error) {
 	if s.pages, err = s.loadPages(); err != nil {
 		return nil, err
 	}
+	h := sha256.New()
+	for _, f := range []string{"static/site.css", "static/app.js"} {
+		b, _ := files.ReadFile(f)
+		h.Write(b)
+	}
+	s.assetV = hex.EncodeToString(h.Sum(nil))[:10]
 	if c.Dev {
 		admins := map[string]bool{"dev-admin": true}
 		for k, v := range c.Admins {
@@ -94,6 +104,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(s.C.BaseURL, "https://") { // not on make awards-dev's http://localhost
 		h.Set("Strict-Transport-Security", "max-age=31536000")
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 3<<20) // forms and a 2 MB logo
 	s.mux.ServeHTTP(w, r)
 }
 
@@ -106,6 +117,9 @@ func (s *Server) routes() {
 		s.fail(w, r, s.whoIs(r), http.StatusNotFound, "err.notfound")
 	})
 	m.HandleFunc("GET /privacy", s.privacy)
+	m.HandleFunc("GET /media/logo", s.media("logo"))
+	m.HandleFunc("GET /media/collab/{id}", s.media(""))
+	m.HandleFunc("POST /admin/logo", s.manager(s.adminLogo))
 	m.HandleFunc("GET /refused", s.refused)
 	m.HandleFunc("GET /lang/{l}", s.setLang)
 	m.HandleFunc("GET /auth/login", s.login)
@@ -123,10 +137,11 @@ func (s *Server) routes() {
 
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
-	m.HandleFunc("POST /admin/settings", s.owner(s.adminSettings))
-	m.HandleFunc("POST /admin/collaborators", s.owner(s.adminSaveCollaborator))
-	m.HandleFunc("POST /admin/collaborators/{id}", s.owner(s.adminSaveCollaborator))
-	m.HandleFunc("POST /admin/collaborators/{id}/delete", s.owner(s.adminDeleteCollaborator))
+	m.HandleFunc("POST /admin/settings", s.manager(s.adminSettings))
+	m.HandleFunc("POST /admin/collaborators", s.manager(s.adminSaveCollaborator))
+	m.HandleFunc("POST /admin/collaborators/{id}", s.manager(s.adminSaveCollaborator))
+	m.HandleFunc("POST /admin/collaborators/{id}/delete", s.manager(s.adminDeleteCollaborator))
+	m.HandleFunc("POST /admin/admins", s.owner(s.adminSetAdmin))
 	m.HandleFunc("GET /announce.json", s.announce)
 	m.HandleFunc("POST /admin/check", s.admin(s.adminCheck))
 	m.HandleFunc("POST /admin/vetoes", s.admin(s.adminVeto))
@@ -188,7 +203,8 @@ func (s *Server) user(h handler) http.HandlerFunc {
 		if r.Method == http.MethodPost {
 			if r.Header.Get("Sec-Fetch-Site") == "cross-site" ||
 				subtle.ConstantTimeCompare([]byte(r.PostFormValue("csrf")), []byte(wh.sess.CSRF)) != 1 {
-				http.Error(w, "Invalid form token. Reload the page and try again.", http.StatusForbidden)
+				slog.Warn("refused: form token", "path", r.URL.Path, "fetch_site", r.Header.Get("Sec-Fetch-Site"))
+				s.fail(w, r, wh, http.StatusForbidden, "err.form")
 				return
 			}
 		}
@@ -196,12 +212,21 @@ func (s *Server) user(h handler) http.HandlerFunc {
 	}
 }
 
-// isAdmin: an owner (AWARDS_ADMINS) or a collaborator with the co-admin flag, read at every request.
-func (s *Server) isAdmin(login string) bool { return s.C.Admins[login] || s.DB.CoAdmin(login) }
+// role: "owner" (AWARDS_ADMINS), else the admins table's "admin" or "co_admin", else none; read at every request.
+func (s *Server) role(login string) string {
+	if s.C.Admins[login] {
+		return "owner"
+	}
+	return s.DB.AdminRole(login)
+}
 
-func (s *Server) admin(h handler) http.HandlerFunc {
+// gate lets h run for the roles given; anyone else gets a 404, logged so a refused save shows in the logs.
+func (s *Server) gate(h handler, roles ...string) http.HandlerFunc {
 	return s.user(func(w http.ResponseWriter, r *http.Request, wh who) {
-		if !s.isAdmin(wh.user.Login) {
+		if !slices.Contains(roles, s.role(wh.user.Login)) {
+			if r.Method == http.MethodPost {
+				slog.Warn("refused: role", "path", r.URL.Path)
+			}
 			http.NotFound(w, r)
 			return
 		}
@@ -209,16 +234,11 @@ func (s *Server) admin(h handler) http.HandlerFunc {
 	})
 }
 
-// owner: the event's settings and the collaborators stay with AWARDS_ADMINS.
-func (s *Server) owner(h handler) http.HandlerFunc {
-	return s.user(func(w http.ResponseWriter, r *http.Request, wh who) {
-		if !s.C.Admins[wh.user.Login] {
-			http.NotFound(w, r)
-			return
-		}
-		h(w, r, wh)
-	})
-}
+// admin: the panel (categories, nominees, vetoes, results); manager: + the event's settings and the collaborators;
+// owner: + who runs the panel.
+func (s *Server) admin(h handler) http.HandlerFunc   { return s.gate(h, "owner", "admin", "co_admin") }
+func (s *Server) manager(h handler) http.HandlerFunc { return s.gate(h, "owner", "admin") }
+func (s *Server) owner(h handler) http.HandlerFunc   { return s.gate(h, "owner") }
 
 func (s *Server) setCookie(w http.ResponseWriter, name, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{Name: name, Value: value, Path: "/", MaxAge: maxAge, Secure: true, HttpOnly: true,

@@ -22,7 +22,8 @@ import (
 
 var t0 = time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
-// fake42 answers the token exchange, /v2/me (the user named by the code) and the voters' cursus_users.
+// fake42 answers the token exchange, /v2/me (the user named by the code), the voters' cursus_users, a user by login
+// with a photo, and the photo on its CDN (/cdn/).
 func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -36,6 +37,15 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 				return
 			}
 			json.NewEncoder(w).Encode(u)
+		case "/cdn/small/ana.jpg":
+			w.Write([]byte("\xff\xd8\xff\xe0 a jpeg"))
+		case "/v2/users/ana", "/v2/users/bob":
+			l := strings.TrimPrefix(r.URL.Path, "/v2/users/")
+			img := map[string]any{"link": nil, "versions": map[string]any{"small": nil}}
+			if l == "ana" {
+				img = map[string]any{"link": "http://" + r.Host + "/cdn/ana.jpg", "versions": map[string]any{"small": "http://" + r.Host + "/cdn/small/ana.jpg"}}
+			}
+			json.NewEncoder(w).Encode(map[string]any{"login": l, "displayname": l + " Name", "image": img})
 		case "/v2/cursus/21/cursus_users":
 			// every voter asked for is now blackholed
 			var out []any
@@ -101,7 +111,7 @@ func setupWith(t *testing.T, dev bool) *env {
 	})
 	t.Cleanup(api42srv.Close)
 	api := api42.New([]api42.App{{UID: "u", Secret: "s"}}, "https://awards.test/auth/callback", testLimiter{}, nil)
-	api.Base = api42srv.URL
+	api.Base, api.CDN = api42srv.URL, api42srv.URL+"/cdn/"
 	srv, err := New(Config{Name: "Los X", BaseURL: "https://awards.test", ClientID: "u", Admins: map[string]bool{"boss": true},
 		ControllerName: "C", ContactEmail: "c@example.invalid", RetentionDays: 30, Dev: dev}, db, api)
 	if err != nil {
@@ -319,12 +329,12 @@ func TestTemplateKeys(t *testing.T) {
 	for _, k := range []string{"phase.soon", "phase.open", "phase.closed", "kind.student", "kind.transcender", "kind.alumni",
 		"kind.blackholed", "kind.frozen", "kind.staff", "kind.unknown", "kind.", "landing.err.consent", "landing.err.signin",
 		"landing.err.soon", "refused.campus.title", "refused.piscine.body", "refused.other.title", "err.internal.body",
-		"err.notfound.title", "vote.staff.title", "cat.err.closed", "cat.err.self", "cat.err.locked", "cat.err.nominee"} {
+		"err.notfound.title", "vote.staff.title", "cat.err.closed", "cat.err.self", "cat.err.locked", "cat.err.nominee", "link.github", "link.linkedin", "link.instagram", "link.x", "link.42", "link.web"} {
 		if _, ok := texts["en"][k]; !ok {
 			t.Errorf("missing text %q", k)
 		}
 	}
-	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed", "no_name", "bad_url", "co_admin_login"} {
+	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed", "no_name", "bad_url", "bad_role", "bad_image"} {
 		if _, ok := texts["en"]["adm.msg."+k]; !ok {
 			t.Errorf("missing text adm.msg.%s", k)
 		}
@@ -338,6 +348,11 @@ func TestPageHelpers(t *testing.T) {
 	}
 	if !en.Under("/vote") || en.Under("/vo") || (page{Path: "/voters"}).Under("/vote") || !(page{Path: "/admin"}).Under("/admin") {
 		t.Fatal("Under")
+	}
+	for in, want := range map[[2]string]string{{"Ana María Pérez", "ana"}: "AP", {"Élodie", "elo"}: "É", {"", "peer01"}: "P", {"Peer 01", "peer01"}: "P", {"42", "zed"}: "Z", {"", ""}: "?"} {
+		if got := initials(in[0], in[1]); got != want {
+			t.Errorf("initials(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

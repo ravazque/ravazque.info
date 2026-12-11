@@ -48,17 +48,21 @@ func (s *Server) seedDev() error {
 		return err
 	}
 	for k, v := range map[string]string{"announce_en": "Voting is open: pick your peers in every category.",
-		"announce_es": "La votación está abierta: elige a tus compañeros en cada categoría.", "notice": "1"} {
+		"announce_es": "La votación está abierta: elige a tus compañeros en cada categoría.", "notice": "1",
+		"ticker_en": "Voting is open\nOne vote per category\nResults after the gala", "ticker_es": "La votación está abierta\nUn voto por categoría\nResultados tras la gala"} {
 		if err := s.DB.SetSetting(k, v); err != nil {
 			return err
 		}
 	}
-	for i, c := range []*store.Collaborator{{Name: "Peer 01", Login: "peer01", RoleEN: "Design", RoleES: "Diseño", URL: "https://example.invalid/peer01"},
-		{Name: "Peer 02", RoleEN: "Categories", RoleES: "Categorías"}, {Name: "dev-student", Login: "dev-student", RoleEN: "Co-admin", RoleES: "Co-admin", CoAdmin: true}} {
+	for i, c := range []*store.Collaborator{{Name: "Peer 01", Login: "peer01", RoleEN: "Design", RoleES: "Diseño", Links: "https://github.com/peer01\nhttps://example.invalid/peer01"},
+		{Name: "Peer 02", RoleEN: "Categories", RoleES: "Categorías"}, {Name: "dev-student", Login: "dev-student", RoleEN: "Co-admin", RoleES: "Co-admin"}} {
 		c.Position = i
 		if err := s.DB.SaveCollaborator(c); err != nil {
 			return err
 		}
+	}
+	if err := s.DB.SetAdmin("dev-student", "co_admin"); err != nil {
+		return err
 	}
 	peer := func(i int) string { return fmt.Sprintf("peer%02d", i) }
 	for i := 1; i <= 24; i++ {

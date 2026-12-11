@@ -65,7 +65,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	login := core.Str(me, "login")
-	if open := s.siteOpen(); !s.isAdmin(login) && (open.IsZero() || now.Before(open)) {
+	if open := s.siteOpen(); s.role(login) == "" && (open.IsZero() || now.Before(open)) {
 		http.Redirect(w, r, "/?error=soon", http.StatusSeeOther) // nothing stored before the site opens
 		return
 	}

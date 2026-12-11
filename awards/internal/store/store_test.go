@@ -243,31 +243,81 @@ func TestReleaseOnlyClosed(t *testing.T) {
 
 func TestCollaborators(t *testing.T) {
 	s, c := fixture(t)
-	a := &Collaborator{Login: "ana", Name: "Ana", RoleEN: "Design", RoleES: "Diseño", URL: "https://example.invalid/ana", Position: 2, CoAdmin: true}
+	a := &Collaborator{Login: "ana", Name: "Ana", RoleEN: "Design", RoleES: "Diseño", Links: "https://example.invalid/ana", Position: 2}
 	must(t, s.SaveCollaborator(a))
+	must(t, s.SetImage(CollabPhoto(a.ID), "image/jpeg", []byte("jpg"), now))
 	must(t, s.SaveCollaborator(&Collaborator{Name: "Friend", RoleEN: "Ideas", Position: 1}))
 	list, err := s.Collaborators()
 	must(t, err)
-	if len(list) != 2 || list[0].Name != "Friend" || list[1].ID != a.ID || !list[1].CoAdmin {
+	if len(list) != 2 || list[0].Name != "Friend" || list[1].ID != a.ID || list[1].PhotoAt != now.Unix() || list[0].PhotoAt != 0 {
 		t.Fatalf("by position: %+v", list)
 	}
-	if !s.CoAdmin("ana") || s.CoAdmin("bob") || s.CoAdmin("") {
-		t.Fatal("co-admin by login")
-	}
-	a.CoAdmin = false
-	must(t, s.SaveCollaborator(a))
-	if s.CoAdmin("ana") {
-		t.Fatal("flag removed")
-	}
+	must(t, s.SetAdmin("ana", "co_admin"))
 	if got := s.LastVoteTo(); !got.Equal(c.To) {
 		t.Fatalf("last vote_to %v, want %v", got, c.To)
 	}
-	must(t, s.DeleteUser("ana", now)) // delete my data takes the credit too
-	if list, _ := s.Collaborators(); len(list) != 1 {
+	must(t, s.DeleteUser("ana", now)) // delete my data takes the credit and the role too
+	if list, _ := s.Collaborators(); len(list) != 1 || s.AdminRole("ana") != "" || s.ImageAt(CollabPhoto(a.ID)) != 0 {
 		t.Fatalf("after delete: %+v", list)
 	}
 	must(t, s.DeleteCollaborator(list[0].ID))
 	if list, _ := s.Collaborators(); len(list) != 0 {
+		t.Fatal("deleted")
+	}
+}
+
+func TestAdminsAndCoAdminMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.db")
+	s, err := Open(path)
+	must(t, err)
+	// a co-admin from before the admins table: a collaborator with the flag
+	_, err = s.db.Exec(`INSERT INTO collaborators (login, name, co_admin) VALUES ('ana', 'Ana', 1), ('', 'Credit only', 1)`)
+	must(t, err)
+	s.Close()
+	if s, err = Open(path); err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if r := s.AdminRole("ana"); r != "co_admin" {
+		t.Fatal("migrated co-admin", r)
+	}
+	must(t, s.SetAdmin("bob", "admin"))
+	must(t, s.SetAdmin("ana", "admin"))
+	if err := s.SetAdmin("cai", "root"); err == nil {
+		t.Fatal("unknown role accepted")
+	}
+	list, err := s.Admins()
+	must(t, err)
+	if len(list) != 2 || list[0] != (Admin{"ana", "admin"}) || list[1] != (Admin{"bob", "admin"}) {
+		t.Fatal("admins", list)
+	}
+	must(t, s.RemoveAdmin("ana"))
+	if s.AdminRole("ana") != "" || s.AdminRole("") != "" {
+		t.Fatal("removed")
+	}
+	s.Close()
+	if s, err = Open(path); err != nil { // the migration doesn't bring a removed co-admin back
+		t.Fatal(err)
+	}
+	if s.AdminRole("ana") != "" {
+		t.Fatal("migrated twice")
+	}
+}
+
+func TestImages(t *testing.T) {
+	s, _ := fixture(t)
+	if im, err := s.Image("logo"); err != nil || im != nil {
+		t.Fatal("none yet", im, err)
+	}
+	must(t, s.SetImage("logo", "image/png", []byte{1, 2}, now))
+	must(t, s.SetImage("logo", "image/webp", []byte{3}, now.Add(time.Minute)))
+	im, err := s.Image("logo")
+	must(t, err)
+	if im.Type != "image/webp" || string(im.Data) != "\x03" || im.At != now.Add(time.Minute).Unix() || s.ImageAt("logo") != im.At {
+		t.Fatalf("replaced: %+v", im)
+	}
+	must(t, s.DeleteImage("logo"))
+	if s.ImageAt("logo") != 0 {
 		t.Fatal("deleted")
 	}
 }
