@@ -3,7 +3,7 @@
 Statistics for **42 Madrid Fundación Telefónica** students, built on the 42 API. Sign in with your 42 account and see your own history in
 one place: the hours you logged and where you sat, every project and retry, your exams, every evaluation you gave and
 received, the people you crossed paths with, your promo and your coalition. English and Spanish, light and dark, in
-the 42 blue or your coalition's colour.
+the 42 blue or your coalition's color.
 
 Live at **https://ravazque.info**. An independent project: not made, run or endorsed by 42 or 42 Madrid Fundación Telefónica.
 
@@ -22,12 +22,13 @@ address, so any view can be bookmarked or shared.
   the card (photo, name, title, coalition, milestone, C or Python track, grade, groups), its four figures (your level
   and place among Madrid's students, your rank in your kickoff, wallet, correction points), three summary modules,
   your path on a timeline and your widgets: a new profile starts with a few (pace, community, rhythm, logtime bonus,
-  the evaluation log, cancelled evaluations, feedback, where evaluations happen); add more from the picker at the
+  the evaluation log, canceled evaluations, feedback, where evaluations happen); add more from the picker at the
   bottom, remove, resize, drag and fold them; kept in your browser.
 - **Projects**: your pace (time in the Cursus, XP per month, your promo by level), skills, every project and attempt
   in one register with its milestone (0 = Libft … 6, for the C and the Python Common Core; a project done in both
   tracks says which) and filters by status and milestone, projects of other cursus (Discovery, Reload…) apart, CSV
-  export, exams, technical domains (each skill by its level on the skills radar's scale, or the intra's RNCP tags with a
+  export, time on projects (each attempt of a project you failed once and of every exam, its mark and its days, as a
+  list or a chart), technical domains (each skill by its level on the skills radar's scale, or the intra's RNCP tags with a
   square per validated project and the XP they add up to, with a portfolio to preview or download) and your retries and
   validated projects over time.
 - **Holy graph**: your holy graph over the whole window, from Profile's button: each project in its state (passed, in
@@ -42,8 +43,8 @@ address, so any view can be bookmarked or shared.
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
   ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
-  piscines are set apart; 42's automatic feedback is named as such and left out of the averages), correction points, cancelled evaluations (the ones of your projects you cancelled, with the
-  project they were when it can be told; the ones your corrector cancelled; the ones you were to give and cancelled; the times your
+  piscines are set apart; 42's automatic feedback is named as such and left out of the averages), correction points, canceled evaluations (the ones of your projects you canceled, with the
+  project they were when it can be told; the ones your corrector canceled; the ones you were to give and canceled; the times your
   corrector didn't come), the projects you corrected and the full evaluation log: search and filters by flag (absences
   too), the project's milestone, project and seat (not logged, logged in late, by cluster), who marked whom absent, how
   late the evaluated side logged in (an estimate: 3 minutes or less don't count), and a team's leader with the rest one
@@ -69,16 +70,16 @@ Things worth trying:
 - **Refresh** your data once an hour; the extraction runs in the background with the progress in the band. The copy
   the server keeps draws the page at once when you come back, and one over a day old is refreshed by itself.
 - The **enlarge** button by a chart that shares its row opens it large.
-- **Settings** (the gear): accent (the default 42 blue or your coalition's colour, adjusted for contrast in both
+- **Settings** (the gear): accent (the default 42 blue or your coalition's color, adjusted for contrast in both
   themes), theme (system, light or dark), period and language.
 - **Delete my data**: removes everything the server holds about you, at once, and what this browser keeps.
 
 Some figures are inferences, and the app says so where they appear: the logtime bonus rule (inferred from the
 awards: the intra does not publish it, checked against 11 students over 12 days; sessions on two computers at once
 count twice there, while logged time merges them as the intra does), the alumni date, XP per domain, the
-seats and lateness worked out from login sessions, and which cancelled evaluations you cancelled yourself (with the
+seats and lateness worked out from login sessions, and which canceled evaluations you canceled yourself (with the
 project they were when it can be told: one handed in and waiting for its evaluations then, else the one you booked again
-within two hours; "–" otherwise). 42 deletes a cancelled evaluation, so those are read from your correction points; when the
+within two hours; "–" otherwise). 42 deletes a canceled evaluation, so those are read from your correction points; when the
 student you were to evaluate cancels, nothing is written on your side and it can't be counted.
 
 <details>
@@ -339,10 +340,10 @@ Fixtures are anonymised or synthetic.
 
 ## Customising
 
-- `server/core/data/colors.json`: the site's colours, light and dark. First the ones changed one at a time by a plain
+- `server/core/data/colors.json`: the site's colors, light and dark. First the ones changed one at a time by a plain
   name (piscine, common-core, outer-core, alumni, frozen, black-hole, ok, outstanding, fail), each saying who or what it
-  marks, then the rest; VS Code shows a colour picker beside each value (`colors.schema.json`).
-- `server/core/data/ui.json`: the neutral colours, type, spacing, breakpoints and panel layout; with `colors.json`,
+  marks, then the rest; VS Code shows a color picker beside each value (`colors.schema.json`).
+- `server/core/data/ui.json`: the neutral colors, type, spacing, breakpoints and panel layout; with `colors.json`,
   served as `/ui.css`.
 - `web/src/styles/spacing.css`: every distance and line of each page, section by section, to tune by hand (negative
   values bring things closer).

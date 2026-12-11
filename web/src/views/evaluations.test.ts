@@ -387,7 +387,7 @@ test("in the lists that open (Discovery piscines, 42's automatic feedback) a rat
   expect(autos).not.toContain("by ?");
 });
 
-test("a rating under the maximum is marked; only the lower half (2 of 5 or less) is drawn red, a 4 of 5 is not a failure", async () => {
+test("a rating under the maximum is drawn red, a 4 of 5 too (owner, 2026-12-11)", async () => {
   const { readFileSync } = await import("node:fs");
   const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), P = doc.periods;
   const disco = (id: number, rating: number, comment: string) => ({ ...P.student.given[0], id, project: "Discovery Piscine - Web 00", slug: "discovery-piscine-web-00",
@@ -396,7 +396,7 @@ test("a rating under the maximum is marked; only the lower half (2 of 5 or less)
   const html = evaluations(new Page(new Fmt("en"), { period: "student", report: { ...P.student, given }, layout: doc.layout, all_projects: P.all.projects, all_cursus: P.all.extras.cursus } as any,
     "evaluations", {})).find((s) => s.id === "feedback")!.html;
   const item = (c: string) => html.match(new RegExp(`<li class="fb-item">(?:(?!</li>).)*${c}`, "s"))![0];
-  expect(item("Four\\.")).toContain('class="low"');
+  expect(item("Four\\.")).toContain('class="low bad"');
   expect(item("Two\\.")).toContain('class="low bad"');
 });
 

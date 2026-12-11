@@ -130,7 +130,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
 test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 50, outstanding_3: 10, failed: 20, lost_blackhole: 5, in_progress: 15, frozen: 0, closed: 5, closed_unmarked: 5 }]);
   const ring = donutOf(html, "libasm");
-  expect([...ring.matchAll(/<path class="dn-(?!sep)([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "open", "none"]);
+  expect([...ring.matchAll(/<path class="dn-(?!sep)([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "lost", "open", "none"]); // out of days apart (owner, 2026-12-11)
   expect(ring).toContain(">50%</text>"); // gomoku's case: the ring no longer looks whole green at 50 %
 });
 
@@ -342,12 +342,12 @@ test("By milestone's count line and the Outer Core's lead are tips by their titl
   const by = secs.find((s) => s.id === "by-milestone")!.html, outer = secs.find((s) => s.id === "outer-core")!.html;
   expect(by).toMatch(/<h2>By (?:\[\[)?milestone(?:\]\])? <span class="info"[^>]*data-tip="Count of [^"]*requests to 42[^"]*&lt; 5\."/);
   expect(by).not.toMatch(/<p class="note">Count of/);
-  expect(outer).toMatch(/<h2>Outer Core <span class="info"[^>]*data-tip="Every Outer Core project of the holy graph, \d+ of them/);
+  expect(outer).toMatch(/<h2>Outer Core <span class="info"[^>]*data-tip="Every Outer Core project of the Holy graph, \d+ of them/);
   expect(outer).not.toMatch(/<p class="note">Every Outer Core/);
 });
 
 // owner, 2026-12-10: the ring is who handed in an attempt; who only signed up stands apart, under the donut and in the tip,
-// split into still with it open and gone without handing it in, each "< 5" from 1 to 4 unless the project is small
+// split into still with it open and gone without handing it in, a line each, every figure exact (owner, 2026-12-11)
 test("a donut counts who handed in; who only signed up stands apart, under it and in its tip", () => {
   const html = outerOf([{ slug: "42cursus-famine", name: "famine", milestone: "outer-core", registered: 10, passed: 6, failed: 2, lost_blackhole: 0, in_progress: 2, in_progress_alumni: 0, frozen: 0, closed: 0,
     signed_up_open: 5, signed_up_gone: 2, attempts: 20, failed_attempts: 4 },
@@ -358,9 +358,65 @@ test("a donut counts who handed in; who only signed up stands apart, under it an
   const under = (n: string) => html.match(new RegExp(`<b>${n}</b><span>([^<]*)</span>`))![1];
   expect(under("famine")).toBe("+7 signed up");
   expect(tip).toContain("10 handed in an attempt, 20 attempts");
-  expect(tip).toContain("Signed up, nothing handed in yet: 7 · with it open 5 · left without handing it in &lt; 5");
-  expect(donutOf(html, "pestilence").match(/data-tip="([^"]*)"/)![1]).toContain("Signed up, nothing handed in yet: 1 · with it open 1 · left without handing it in 0");
+  expect(tip).toContain("Signed up, nothing handed in yet: 7\nWith it open: 5\nLeft without handing it in: 2");
+  expect(donutOf(html, "pestilence").match(/data-tip="([^"]*)"/)![1]).toContain("Signed up, nothing handed in yet: 1\nWith it open: 1\nLeft without handing it in: 0");
+  expect(outerOf([{ slug: "42cursus-famine", name: "famine", milestone: "outer-core", registered: 10, passed: 6, median_days: 4, signed_up_open: 9, signed_up_gone: 0 }]))
+    .toMatch(/<span>[^<]*\n\+9 signed up<\/span>/); // under a figure of its own: a line each
   const none = donutOf(html, "war");
   expect(under("war")).toBe("+3 signed up");
   expect(none).toContain("Signed up, nothing handed in yet: 3");
+});
+
+// owner, 2026-12-11: a pass after a retry shows apart from one on the first try (a small project of three who all passed,
+// one at the second go, is no longer a ring all one green), and who ran out of days takes the black hole's colour
+test("a donut tells a pass on the first try from one after a retry, and who ran out of days", () => {
+  const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 3, passed: 3, first_try: 2, failed: 0, in_progress: 0, attempts: 4 },
+    { slug: "42cursus-famine", name: "famine", milestone: "outer-core", registered: 10, passed: 4, first_try: 4, failed: 2, lost_blackhole: 3, in_progress: 1, attempts: 12 }]);
+  const ssl = donutOf(html, "libasm");
+  expect(ssl).toContain('class="dn-pass"');
+  expect(ssl).toContain('class="dn-retry"');
+  const famine = donutOf(html, "famine");
+  expect(famine).toContain('class="dn-lost"');
+  expect(famine).not.toContain('class="dn-retry"');
+  expect(html).toContain("Passed after a retry");
+});
+
+// owner, 2026-12-11: a box of modules (Rushes) is its modules; its own row is an umbrella nobody hands in, whose only
+// "outcome" is who signed up and ran out of days
+test("a box of modules counts its modules, not its umbrella row", () => {
+  const html = outerOf([{ slug: "42cursus-rushes", name: "Rushes", milestone: "outer-core", registered: 8, passed: 0, failed: 0, lost_blackhole: 2, closed_unmarked: 6, attempts: 8 }]);
+  const rushes = donutOf(html, "Rushes");
+  expect(rushes).not.toContain("dn-lost");
+  expect(rushes).toContain("no one at 42 Madrid has tried it yet");
+  const done = donutOf(outerOf([{ slug: "rushes-hotrace", name: "hotrace", milestone: "outer-core", registered: 6, passed: 6, first_try: 6, failed: 0, attempts: 6 }]), "Rushes");
+  expect(done).toContain("100%");
+});
+
+// owner, 2026-12-11: Why attempts fail can be narrowed: a multiple choice of the reasons (each with its count, a side at
+// once), shortcuts to the negative flags alone or the rest alone; filtered, the lead is the chosen reasons' share of all
+test("why attempts fail filters its groups of reasons", () => {
+  const rows = [{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 10, passed: 5, failed: 5, failed_attempts: 10, reasons: { norme: 4, eval_marks: 6 } }];
+  const why = (q: Record<string, string> = {}) => campusProjectsPage(pageOf([], { quests: quests(0) }, q), statsWith(rows), BARE).find((s) => s.id === "why")!.html;
+  const all = why();
+  expect(all).toMatch(/<a class="why-pick" href="[^"]*whyo=1#why" data-keep role="button" aria-expanded="false"><span>Reasons<\/span><b>All<\/b><\/a>/);
+  expect(all).not.toContain('class="why-panel"'); // closed: its list is not drawn
+  expect(why({ whyo: "1" })).toMatch(/<a class="why-opt" href="[^"]*whyx=norme[^"]*#why" data-keep role="checkbox" aria-checked="true">[\s\S]*?<span>Norm<\/span><b>4<\/b><\/a>/);
+  expect(all).toContain('class="sb-norme"');
+  expect(all).not.toContain('<p class="note">Each failed attempt'); // the rule is the title's tip
+  expect(all).toMatch(/<h2>Why attempts (?:\[\[)?fail(?:\]\])? <span class="info"[^>]*data-tip="Each failed attempt counts once/);
+  const noNorm = why({ whyx: "norme", whyo: "1" });
+  expect(noNorm).toMatch(/<\/div><div class="why-panel">/); // open: a row of its own after the switches, moving what follows
+  expect(noNorm).toMatch(/aria-pressed="true">All<\/a>|<a href="[^"]*" data-keep role="button" aria-pressed="false">All<\/a>/);
+  expect(noNorm.match(/<div class="seg"[^>]*>([\s\S]*?)<\/div>/)![1]).not.toContain("whyo=1"); // the shortcuts close the list
+  expect(noNorm).toMatch(/<b>7 of 8<\/b>/);
+  expect(noNorm).not.toContain('<i class="sb-norme" style');
+  expect(noNorm).toMatch(/aria-checked="false">[\s\S]*?<span>Norm<\/span>/);
+  expect(noNorm).toMatch(/<span class="spl-lead">Of all<\/span>[\s\S]*?<span class="spl-lead">60%<\/span>/); // 6 of the 10 failed attempts
+  // a group of several flags tells what it holds, flag by flag, in each part's tip (owner, 2026-12-11)
+  const mixed = campusProjectsPage(pageOf([], { quests: quests(0) }), statsWith([{ ...rows[0], reasons: { crash: 3, leaks: 5, norme: 2 } }]), BARE).find((s) => s.id === "why")!.html;
+  expect(mixed).not.toContain("<small>"); // only in the tips: no line under the choice nor the key
+  expect(mixed).toMatch(/data-tip="[^"]*incomplete: 8 \(80%\)\nLeaks 5\nCrash 3"/);
+  const flags = why({ whyx: "marks,exam,auto,none" });
+  expect(flags).not.toContain('<i class="sb-marks" style'); // the negative flags alone
+  expect(flags).toMatch(/<span class="spl-lead">40%<\/span>/);
 });

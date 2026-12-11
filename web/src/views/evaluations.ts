@@ -214,8 +214,8 @@ export function evaluations(pg: Page): Section[] {
   const meter = (label: string, n: number | null | undefined, top: number, tip = "") => {
     const pips = Array.from({ length: top }, (_, i) => `<i class="${n !== null && n !== undefined && i < n ? "on" : ""}"></i>`).join("");
     const shown = n === null || n === undefined ? "–" : n;
-    // under the maximum it stands out; only the lower half is red (a 4 of 5 is no failure)
-    const has = n !== null && n !== undefined, cls = !has || n >= top ? "" : n * 2 <= top ? "low bad" : "low";
+    // anything under the maximum in red: a 4 of 5 too (owner, 2026-12-11)
+    const has = n !== null && n !== undefined, cls = !has || n >= top ? "" : "low bad";
     return `<div class="${cls}"><dt title="${esc(tip || label)}">${esc(label)}</dt>`
       + `<dd><span class="pips" role="img" aria-label="${esc(f.t("feedback.pips", { label, n: shown, max: top }))}">${pips}</span><b>${shown}<small>/${top}</small></b></dd></div>`;
   };
@@ -393,7 +393,8 @@ export function pointsSection(pg: Page): Section {
   return { id: "points", nav: f.t("nav.points"), html: section("points", f.t("points.title"), cols(chart,
     block("table-reasons", `<div class="table-wrap fit">${table(f, [{ k: "reason", t: f.t("col.reason") }, { k: "count", t: f.t("col.times"), num: true }, { k: "sum", t: f.t("col.net"), num: true }],
       Object.entries(CP.reasons || {}).map(([reason, v]: [string, any]) => ({ reason, ...v })), { label: f.t("points.reasons_title"), sort: ["count", -1] })}${fillTable()}</div>`, f.t("points.reasons_title"))),
-  { lede: esc(CP.series.length ? f.t("points.lede", { earned: CP.earned, spent: CP.spent, max: CP.max }) : f.t("empty.points")) }) };
+  // the peak balance a tip by the title, not a line (owner, 2026-12-11)
+  CP.series.length ? { head: `<h2>${esc(f.t("points.title"))} ${info(f.t("points.lede", { earned: CP.earned, spent: CP.spent, max: CP.max }))}</h2>` } : { lede: esc(f.t("empty.points")) }) };
 }
 
 /** Cancelled evaluations, read from your correction points (42 deletes the evaluation; core's correction_points

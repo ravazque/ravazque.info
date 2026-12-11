@@ -57,7 +57,7 @@ export function donut(slices: Slice[], middle: string, name: string, under: stri
   const coloured = slices.some((s) => s.value > 0 && s.cls !== "none");
   const ring = parts ? `${parts}${coloured ? "" : edge}` : edge;
   return `<li class="donut${parts ? "" : " empty"}" data-cell${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(spoken(tip))}">${ring}`
-    + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name).replace(/([_-])/g, "$1<wbr>")}</b><span>${esc(under)}</span></li>`;
+    + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name).replace(/([_-])/g, "$1<wbr>").replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</b><span>${esc(under)}</span></li>`;
 }
 
 /** A tip read aloud: its rules ("---") and heading marks ("# ") are for the eye only. */
@@ -83,12 +83,13 @@ export function splitBars(sum: Bar, rows: Bar[], left: Side, right: Side, heads:
   }).join("");
   const li = (r: (typeof all)[number], cls: string) => `<li${cls}><span class="sb-label">${esc(r.b.label)}</span><span class="spl-lead">${r.b.lead ?? `${Math.round(100 * r.l)}%`}</span>`
     + `<span class="spl-bar"><span class="spl-l">${cell(r, left, maxL)}</span><span class="spl-r">${cell(r, right, maxR)}</span></span><span class="sb-count">${esc(r.b.count)}</span></li>`;
-  const head = `<li class="spl-head"><span></span><span class="spl-lead">${esc(heads.lead)}</span><span class="spl-bar"><span class="spl-l">${esc(left.label)}</span>`
-    + `<span class="spl-r">${esc(right.label)}</span></span><span class="sb-count">${esc(heads.count)}</span></li>`;
+  // a side with nothing to show (filtered out) keeps no name over the axis and no key
+  const head = `<li class="spl-head"><span></span><span class="spl-lead">${esc(heads.lead)}</span><span class="spl-bar"><span class="spl-l">${left.keys.length ? esc(left.label) : ""}</span>`
+    + `<span class="spl-r">${right.keys.length ? esc(right.label) : ""}</span></span><span class="sb-count">${esc(heads.count)}</span></li>`;
   const sumT = total(sum, left.keys) + total(sum, right.keys);
   const key = (s: Side) => `<div><p class="spl-side">${esc(s.label)}</p><ul>${s.keys.map((k) => `<li><i class="sb-${k.key}"></i><span>${esc(k.label)}</span>`
     + `<b>${esc(num(value(sum, k.key)))}</b><em>${sumT ? Math.round((100 * value(sum, k.key)) / sumT) : 0}%</em></li>`).join("")}</ul></div>`;
   const body = all.map((r) => li(r, r.b === sum ? ' class="spl-sum"' : "")).join("");
   return `<div class="split-bars" role="group" aria-label="${esc(label)}"><ol data-roving style="--l:${f1((100 * maxL) / (maxL + maxR || 1))}%">${head}${body}</ol>`
-    + `<div class="spl-key">${key(left)}${key(right)}</div></div>`;
+    + `<div class="spl-key">${left.keys.length ? key(left) : ""}${right.keys.length ? key(right) : ""}</div></div>`;
 }

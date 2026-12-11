@@ -331,7 +331,12 @@
 :where(body:not(.site)) .radar-pair { display: flex; gap: 28px; align-items: center; justify-content: center; margin-top: 10px; } /* radar and bars as one centred group */
 :where(body:not(.site)) .radar-fig { flex: 0 0 auto; width: min(100%, 480px); }
 :where(body:not(.site)) .radar-fig .radar { display: block; width: 100%; height: auto; max-height: 480px; }
-:where(body:not(.site)) .radar-bars { flex: 0 1 600px; min-width: 0; max-height: 480px; overflow-y: auto; border-left: var(--divider-line) solid var(--rule); padding-left: 28px; }
+:where(body:not(.site)) .radar-bars { flex: 0 1 600px; min-width: 0; border-left: var(--divider-line) solid var(--rule); padding-left: 28px; } /* every skill shown, no scroll (owner, 2026-12-11) */
+:where(body:not(.site)) .radar-bars .seatbars li { padding: 4px 0; } /* tighter rows: the list about the radar's height */
+@container seatbars (min-width: 380px) and (max-width: 699.98px) { /* two columns, read down: every skill beside the radar without a scroll */
+  :where(body:not(.site)) .radar-bars .seatbars ul { columns: 2; column-gap: 28px; }
+  :where(body:not(.site)) .radar-bars .seatbars li { break-inside: avoid; }
+}
 @container (min-width: 480px) { :where(body:not(.site)) .radar-bars .hb-track { padding-right: 0; } } /* wide bars (.hchart is the container): the longest level's room (×1.3) holds its label, no empty strip on the right */
 @container (max-width: 899.98px) {  /* under the radar (480) + room for the bars' names and levels */
   :where(body:not(.site)) .radar-pair { flex-direction: column; }

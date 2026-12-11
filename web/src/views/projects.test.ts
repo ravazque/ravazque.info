@@ -244,10 +244,11 @@ test("the grade tag takes its state's colour, as in Connections: Transcender ora
   expect(card("Cadet", [{ name: "Common Core Rank 02", validated: "2026-01-01" }])).toContain('class="badge tag k-grade g-cc">Cadet<');
 });
 
-test("a passed exam's badge is the passed green, not the Outstanding one", async () => {
-  const { projects } = await import("./projects");
+test("Exams' table only beside 42 Madrid's figures (owner, 2026-12-11); there a passed exam's badge is the passed green, not the Outstanding one", async () => {
+  const { projects } = await import("./projects"), { MADRID } = await import("./page");
   const html = projects(new Page(new Fmt("en"), { period: "student", all_projects: [], report: { profile: { login: "me" }, extras: { cursus: [], quests: [] }, projects: [],
     summary: {}, logtime: {}, insights: { exams: [{ name: "Exam Rank 02", passed: true, attempts: 1, best: 100, tries: [100] }] } } } as any, "projects", {})).map((s) => s.html).join("");
+  if (!MADRID) return expect(html).not.toContain('<section id="exams">'); // every exam is in Time on projects instead
   expect(html).toContain('<span class="badge ok">');
   expect(html).not.toMatch(/<span class="badge out">[^<]*Passed/);
 });
@@ -264,9 +265,14 @@ test("time on projects with a fail: each attempt's days and mark, the total, new
   ];
   const out = failedTime(projects, now);
   expect(out.map((p) => p.name)).toEqual(["Inception", "ft_irc"]);
-  expect(out[1]).toEqual({ name: "ft_irc", days: 34, exam: false, track: "", attempts: [{ mark: 42, days: 12, state: "fail" }, { mark: 0, days: 4, state: "fail" }, { mark: 101, days: 18, state: "pass" }] });
-  expect(out[0].attempts[1]).toEqual({ mark: null, days: 6, state: "open" });
+  expect(out[1]).toEqual({ name: "ft_irc", days: 34, exam: false, track: "", attempts: [{ mark: 42, days: 12, state: "fail", from: null, to: null }, { mark: 0, days: 4, state: "fail", from: null, to: null }, { mark: 101, days: 18, state: "pass", from: null, to: null }] });
+  expect(out[0].attempts[1]).toMatchObject({ mark: null, days: 6, state: "open" });
   expect(out[0].days).toBe(11);
+  // the report's open attempt (music-room, 2026-12-11): days 0 and end_ms the team's lock a minute after its start, still
+  // open: up to now, with its dates for the tip
+  const open = failedTime([{ name: "music-room", attempts: [at(1, "2026-05-28T21:11:00Z", 126, 0, false),
+    { n: 2, start: "2026-10-08 12:49", start_ms: Date.parse("2026-10-08T10:49:00Z"), locked: "2026-10-08 12:52", closed: null, end_ms: Date.parse("2026-10-08T10:52:00Z"), days: 0, mark: null, validated: null, status: "in_progress" }] }], now);
+  expect(open[0].attempts[1]).toEqual({ mark: null, days: 54, state: "open", from: "2026-10-08 12:49", to: null });
 });
 
 test("the Common Core projects whose skills no transcript has given yet, per track, for the Technical domains tip (owner, 2026-12-02)", () => {
@@ -290,7 +296,7 @@ test("the skills' bars are rows of squares on the radar's scale, as Technical do
 test("the holy graph opens from a small globe at the end of the card's tags, not a button on a line of its own (owner, 2026-12-10)", () => {
   const html = profile(cardPage())[0].html;
   const tags = html.match(/<div class="pf-sub pf-tags">([\s\S]*?)<\/div><\/div><\/div>/)?.[1] || "";
-  expect(tags).toMatch(/<a class="pf-holy" href="\/app\/holygraph[^"]*" aria-label="My holy graph" title="My holy graph"><svg/);
+  expect(tags).toMatch(/<a class="pf-holy" href="\/app\/holygraph[^"]*" aria-label="My Holy graph" title="My Holy graph"><svg/);
   expect(html).not.toContain("pf-actions");
 });
 
@@ -312,6 +318,7 @@ const ftOf = (q: Record<string, string> = {}) => ftPage(q).find((s) => s.id === 
 const ftNames = (h: string) => [...h.matchAll(/<li class="ft-row[^"]*"[^>]*><p class="ft-head"><b>([^<]+)<\/b>/g)].map((m) => m[1]);
 
 test("time on projects with a fail: the exams in a group of their own, a first-try pass too; a Common Core | Outer Core | All switch", () => {
+  expect(ftOf()).not.toContain("check-link"); // the exams always, no box (owner, 2026-12-11)
   const h = ftOf();
   expect(ftNames(h)).toEqual(["minishell", "ft_irc", "Exam Rank 05", "Exam Rank 04"]);
   expect(h).toMatch(/<li class="ft-group"><h3>Exams<\/h3><\/li><li class="ft-row[^"]*"[^>]*><p class="ft-head"><b>Exam Rank 05/);
@@ -323,17 +330,19 @@ test("time on projects with a fail: the exams in a group of their own, a first-t
 
 test("time on projects with a fail keeps each row to one line: a hidden +N before the chips, for the browser to fill (Dashboard fitChips)", () => {
   const h = ftOf();
-  expect(h).toMatch(/<p class="ft-chips"><span class="ft-more" hidden><\/span><span class="ft-chip fail">/);
+  expect(h).toMatch(/<p class="ft-chips"><span class="ft-more" hidden><\/span><span class="ft-chip fail" data-tip="minishell · attempt 1 of 2\nMark 40 · failed\n30 days\n1 Jan 2026 → now"/);
 });
 
 test("time on projects with a fail as a chart: a bar per project, a block per attempt as long as its days, the bars on one scale", () => {
   const h = ftOf({ ftv: "chart" });
   expect(h).not.toContain("ft-chips");
   expect(ftNames(h)).toEqual(["minishell", "ft_irc", "Exam Rank 05", "Exam Rank 04"]);
-  const bar = (name: string) => h.match(new RegExp(`<b>${name}</b>[\\s\\S]*?<span class="ft-bar" style="width:([\\d.]+)%">([\\s\\S]*?)</span></li>`))!;
+  const bar = (name: string) => h.match(new RegExp(`<b>${name}</b>[\\s\\S]*?<span class="ft-bar" style="width:([\\d.]+)%">([\\s\\S]*?)</span>(?:<span class="ft-out">|</span></li>)`))!;
   expect(+bar("minishell")[1]).toBe(100); // the longest: 39 days
   expect(+bar("ft_irc")[1]).toBeCloseTo(15 / 39 * 100, 1);
-  expect(bar("ft_irc")[2]).toMatch(/^<i class="ft-b fail" style="flex-grow:12"[^>]*>0<\/i><i class="ft-b pass" style="flex-grow:3"[^>]*>125<\/i>$/);
+  expect(bar("ft_irc")[2]).toMatch(/^<i class="ft-b fail" style="flex-grow:12"[^>]*><\/i><i class="ft-b pass" style="flex-grow:3"[^>]*><\/i>$/);
+  expect(h).toMatch(/<b>ft_irc<\/b>[\s\S]*?<span class="ft-out">0<span class="arr">➜<\/span>125<\/span>/); // the marks always beside the bar (owner, 2026-12-11)
+  expect(h).toMatch(/<b>Exam Rank 04<\/b>[\s\S]*?<span class="ft-out">100<\/span>/);
 });
 
 test("Projects and retries' attempt timeline is gone, in make dev too: the two cumulative charts stay", () => {

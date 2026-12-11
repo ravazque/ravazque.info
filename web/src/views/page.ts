@@ -166,6 +166,7 @@ export const headBlock = (panel: string, title: string, key: string, body: strin
 
 export const cols = (...blocks: string[]) => `<div class="cols" data-grid>${blocks.join("")}</div>`;
 
+/** A checkbox made of a link (every control is the site's own): the page swaps in place, the box ticked or not. */
 export const info = (text: string) =>
   `<span class="info" tabindex="0" role="note" data-tip="${esc(text)}" title="${esc(text)}" aria-label="${esc(text)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7"/><path d="M8 7.2v4.3M8 4.6v.1"/></svg></span>`;
 

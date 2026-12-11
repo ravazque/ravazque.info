@@ -29,7 +29,8 @@ dirección, así que cualquier vista se puede guardar o compartir.
 - **Proyectos**: tu avance (tiempo en el Cursus, XP por mes, tu promo por nivel), skills, cada proyecto e intento
   en un solo registro con su milestone (0 = Libft … 6, para el Common Core de C y el de Python; un proyecto hecho en los
   dos cursos dice cuál es cuál) y filtros por estado y milestone, los proyectos de otros cursus (Discovery, Reload…)
-  aparte, exportación a CSV, exámenes, dominios técnicos (cada skill por su nivel en la escala del radar de skills, o
+  aparte, exportación a CSV, tiempo en proyectos (cada intento de un proyecto que suspendiste alguna vez y de cada
+  examen, su nota y sus días, en lista o gráfico), dominios técnicos (cada skill por su nivel en la escala del radar de skills, o
   las etiquetas RNCP de la intra con un cuadrado por proyecto validado y la XP que suman, con un portafolio para
   previsualizar o descargar) y tus reintentos y proyectos validados a lo largo del tiempo.
 - **Holy graph**: tu holy graph en toda la ventana, desde el botón de Perfil: cada proyecto en su estado (aprobado, en
