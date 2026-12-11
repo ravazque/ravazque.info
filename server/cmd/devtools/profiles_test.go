@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ravazque.info/server/core"
 )
@@ -116,5 +117,32 @@ func TestProfilesCoverEveryKindAndTrack(t *testing.T) {
 	r, _ = core.ParseOrdered(b)
 	if l := r.Obj("layout"); l.Obj("c1").I("rows") != 17 || l.Obj("c2").I("rows") != 19 || l.Obj("c3").I("rows") != 14 || l.Obj("c3").I("seats") != 6 {
 		t.Fatalf("full: layout %v", l)
+	}
+}
+
+// full's copies of older evaluations land on teams of their own: on a real team's they made its attempt end at the last
+// copy, months after it closed (owner, 2026-12-11: cub3d "502 days in 3 attempts")
+func TestFullCopiesKeepAttemptsTheirOwnLength(t *testing.T) {
+	dir := t.TempDir()
+	if err := makeProfiles(dir); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "test-full.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, _ := core.ParseOrdered(b)
+	for _, p := range r.Obj("periods").Obj("all").Os("projects") {
+		for _, a := range p.Os("attempts") {
+			start, err1 := time.Parse("2006-01-02 15:04", a.S("start"))
+			closed, err2 := time.Parse("2006-01-02 15:04", a.S("closed"))
+			days := a.F("days")
+			if err1 != nil || err2 != nil {
+				continue
+			}
+			if span := closed.Sub(start).Hours() / 24; days > span+30 {
+				t.Fatalf("%s attempt %v: %.1f days for %s → %s", p.S("name"), a.V("n"), days, a.S("start"), a.S("closed"))
+			}
+		}
 	}
 }

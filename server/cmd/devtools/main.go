@@ -186,6 +186,10 @@ func fillFull(data map[string]any) {
 			t0, _ := time.Parse(time.RFC3339Nano, e["begin_at"].(string))
 			c := shift(e, at.Sub(t0)).(map[string]any)
 			c["id"] = id
+			if team, ok := c["team"].(map[string]any); ok && key == "evals_received" { // a team of its own: not one of your attempts
+				team = maps.Clone(team)
+				team["id"], c["team"] = id+0.75, team
+			}
 			for _, fb := range asList(data["feedbacks_api"]) { // yours on the ones you received
 				if fb := fb.(map[string]any); fb["feedbackable_id"] == e["id"] {
 					dup := shift(fb, at.Sub(t0)).(map[string]any)
