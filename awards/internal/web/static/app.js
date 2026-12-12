@@ -36,7 +36,7 @@ if (cd) {
     const set = (k, v) => {
       u[k].textContent = v;
       const l = u[k].nextElementSibling; // the unit's name, singular for 1
-      l.textContent = v === 1 ? l.dataset.one : l.dataset.other;
+      l.textContent = v === 1 ? l.dataset.sg : l.dataset.pl;
     };
     set("d", Math.floor(n / 86400));
     set("h", Math.floor((n % 86400) / 3600));

@@ -39,7 +39,7 @@ func TestFavicon(t *testing.T) {
 		r.Body.Close()
 		return r.Request.URL.RawQuery
 	}
-	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `rel="icon" href="/static/favicon.png"`) || !contains(body, "/static/apple-touch-icon.png") {
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `rel="icon" href="/static/favicon.png?v=`) || !contains(body, "/static/apple-touch-icon.png?v=") {
 		t.Fatal("the built-in icon", body)
 	}
 	for _, bad := range [][]byte{pngOf(64, 32), pngOf(16, 16), pngOf(2000, 2000), []byte("GIF89a....")} {
@@ -104,5 +104,13 @@ func TestPhotoShape(t *testing.T) {
 	postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "photo_shape": {"square"}})
 	if _, body = get(t, boss, e.ts.URL+"/admin"); !contains(body, `value="square" checked`) {
 		t.Fatal("square kept")
+	}
+}
+
+func TestCountdownUnits(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", "2099-01-01T00:00:00Z")
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `data-sg="day" data-pl="days"`) {
+		t.Fatal("each unit's singular and plural, plain", body)
 	}
 }

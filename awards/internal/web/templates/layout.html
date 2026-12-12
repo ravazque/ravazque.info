@@ -9,7 +9,7 @@
 <link rel="preload" href="/static/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/site.css?v={{.V}}">{{block "head" .}}{{end}}
 <link rel="icon" href="{{.Favicon}}" type="image/png">
-<link rel="apple-touch-icon" href="{{if eq .Favicon "/static/favicon.png"}}/static/apple-touch-icon.png{{else}}{{.Favicon}}{{end}}">
+<link rel="apple-touch-icon" href="{{if hasPrefix .Favicon "/static/"}}/static/apple-touch-icon.png?v={{.V}}{{else}}{{.Favicon}}{{end}}">
 </head>
 <body>
 <a class="skip" href="#main">{{.T "nav.skip"}}</a>

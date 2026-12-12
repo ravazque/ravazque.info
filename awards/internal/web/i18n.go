@@ -97,7 +97,7 @@ func (s *Server) page(r *http.Request, wh who, d any) page {
 	if at := s.DB.ImageAt("logo"); at != 0 {
 		p.Logo = "/media/logo?v=" + strconv.FormatInt(at, 10)
 	}
-	p.Favicon = "/static/favicon.png"
+	p.Favicon = "/static/favicon.png?v=" + s.assetV
 	if at := s.DB.ImageAt("favicon"); at != 0 {
 		p.Favicon = "/media/favicon?v=" + strconv.FormatInt(at, 10)
 	}
@@ -224,8 +224,9 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 		"releaseForm": func(p page, action string, r store.Reveal) map[string]any {
 			return map[string]any{"P": p, "Action": action, "R": r}
 		},
-		"withPage": func(p page, d any) map[string]any { return map[string]any{"P": p, "D": d} },
-		"relState": func(p page, c catView) map[string]any { return map[string]any{"P": p, "C": c} },
+		"hasPrefix": strings.HasPrefix,
+		"withPage":  func(p page, d any) map[string]any { return map[string]any{"P": p, "D": d} },
+		"relState":  func(p page, c catView) map[string]any { return map[string]any{"P": p, "C": c} },
 		// window: the voting window the section's categories share; zero when they differ
 		"window": func(cats []catView) store.Category {
 			if len(cats) == 0 {

@@ -89,7 +89,7 @@
     <p class="muted">{{$.T "adm.favicon_help"}}</p>
     <p><button class="btn small">{{$.T "adm.logo_upload"}}</button></p>
   </form>
-  {{if ne $.Favicon "/static/favicon.png"}}<form method="post" action="/admin/favicon"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="remove" value="1"><p><button class="btn small ghost">{{$.T "adm.favicon_reset"}}</button></p></form>{{end}}
+  {{if not (hasPrefix $.Favicon "/static/")}}<form method="post" action="/admin/favicon"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="remove" value="1"><p><button class="btn small ghost">{{$.T "adm.favicon_reset"}}</button></p></form>{{end}}
 </div>
 </div>
 </section>
