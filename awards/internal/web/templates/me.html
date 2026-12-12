@@ -17,9 +17,9 @@
 
 <h2>{{.T "me.votes"}}</h2>
 {{if .D.Total}}{{range .D.Sections}}{{if .Cats}}
-<h3 class="me-sec up">{{$.Pick .TitleEN .TitleES}}</h3>
+<h3 class="me-sec">{{$.Pick .TitleEN .TitleES}}</h3>
 <ul class="me-votes">{{range .Cats}}
-  <li><a href="/vote/{{.ID}}"><span class="c up">{{$.Pick .TitleEN .TitleES}}</span>
+  <li><a href="/vote/{{.ID}}"><span class="c">{{$.Pick .TitleEN .TitleES}}</span>
     {{if .Mine}}<b>{{.Mine}}</b>{{else if eq .Phase "open"}}<em>{{$.T "me.not_yet"}}</em>{{else}}<em class="muted">—</em>{{end}}
     <span class="tag {{if and .Mine (ne .Phase "closed")}}done{{else}}{{.Phase}}{{end}}">{{if and .Mine (ne .Phase "closed")}}{{$.T "phase.voted"}}{{else}}{{$.T (print "phase." .Phase)}}{{end}}</span></a></li>
 {{end}}</ul>{{end}}{{end}}{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}

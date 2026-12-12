@@ -1,6 +1,7 @@
 {
  "nav.skip": "Skip to content",
  "nav.label": "Main",
+ "nav.menu": "Menu",
  "nav.vote": "Vote",
  "nav.results": "Results",
  "nav.admin": "Admin",
@@ -234,6 +235,8 @@
  "adm.no_cats": "No categories in this section yet.",
  "vote.go": "Vote",
  "vote.see": "See",
+ "vote.more": "+ More",
+ "vote.less": "− Less",
  "vote.closes": "Closes",
  "vote.opens": "Opens",
  "vote.opened": "Opened",

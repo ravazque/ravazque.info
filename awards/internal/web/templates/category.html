@@ -3,8 +3,8 @@
 {{$c := .D.C}}
 <p class="back"><a class="backlink" href="/vote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>{{.T "cat.back"}}</span></a></p>
 {{with .D.Banner}}<img class="banner" src="/media/banner/{{$c.ID}}?v={{.}}" alt="" width="1600" height="400">{{end}}
-<h1 class="up">{{.Pick $c.TitleEN $c.TitleES}}</h1>
-{{with .Pick $c.DescEN $c.DescES}}<p class="lead up">{{.}}</p>{{end}}
+<h1>{{.Pick $c.TitleEN $c.TitleES}}</h1>
+{{with .Pick $c.DescEN $c.DescES}}<p class="lead">{{.}}</p>{{end}}
 <p class="muted">{{if eq $c.Phase "soon"}}{{if not $c.From.IsZero}}{{$.T "vote.from"}} {{$.Date $c.From}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq $c.Phase "open"}}{{.T "vote.until"}} {{.Date $c.To}}{{else}}{{.T "vote.closed_on"}} {{.Date $c.To}}{{end}}</p>
 {{if eq $c.Phase "closed"}}<p>{{if $c.Released}}<a href="/results#c{{$c.ID}}">{{.T "cat.see_results"}}</a>{{else}}<span class="muted">{{.T "cat.pending"}}</span>{{end}}</p>{{end}}
 {{if .D.OK}}<p class="note ok" role="status">{{.T "cat.ok"}}</p>{{end}}

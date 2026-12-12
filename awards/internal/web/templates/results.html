@@ -2,9 +2,9 @@
 {{define "content"}}
 <h1>{{.T "res.title"}}</h1>
 {{range .D.Sections}}
-<h2 class="up">{{$.Pick .TitleEN .TitleES}}</h2>
+<h2>{{$.Pick .TitleEN .TitleES}}</h2>
 {{range .Cats}}{{$r := index $.D.Results .ID}}
-<h3 class="up" id="c{{.ID}}">{{$.Pick .TitleEN .TitleES}}</h3>
+<h3 id="c{{.ID}}">{{$.Pick .TitleEN .TitleES}}</h3>
 {{if $r.Rows}}{{$solo := or (eq (len $r.Rows) 1) (ne (index $r.Rows 1).Rank 1)}}
 <ol class="ranking">
   {{range $i, $t := $r.Rows}}

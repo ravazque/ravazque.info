@@ -16,6 +16,25 @@ if (q) {
   });
 }
 
+// The phone's menu closes on Escape or a tap outside it.
+const menu = document.querySelector(".navmenu");
+if (menu) {
+  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
+}
+
+// A card's description cut at two lines: its button shows it whole and back.
+for (const b of document.querySelectorAll(".card > .more")) {
+  const d = b.previousElementSibling;
+  const fit = () => { b.hidden = !d.classList.contains("open") && d.scrollHeight <= d.clientHeight + 1; };
+  b.addEventListener("click", () => {
+    b.setAttribute("aria-expanded", d.classList.toggle("open"));
+    [b.textContent, b.dataset.alt] = [b.dataset.alt, b.textContent];
+  });
+  fit();
+  addEventListener("resize", fit);
+}
+
 // The vote bar names whoever is picked.
 const picked = document.getElementById("picked");
 if (picked) {

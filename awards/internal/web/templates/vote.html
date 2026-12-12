@@ -7,9 +7,9 @@
   {{range $sec := .D.Sections}}{{range .Cats}}
   <li class="card{{if eq .Phase "open"}} live{{end}}">
     {{with index $.D.Banners (print "banner:" .ID)}}<img class="card-banner" src="/media/banner/{{.}}" alt="" width="800" height="200" loading="lazy">{{end}}
-    <p class="card-top"><span class="label up">{{$.Pick $sec.TitleEN $sec.TitleES}}</span>{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
-    <h2 class="card-t up"><a href="/vote/{{.ID}}">{{$.Pick .TitleEN .TitleES}}</a></h2>
-    {{with $.Pick .DescEN .DescES}}<p class="card-desc up">{{.}}</p>{{end}}
+    <p class="card-top"><span class="label">{{$.Pick $sec.TitleEN $sec.TitleES}}</span>{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
+    <h2 class="card-t"><a href="/vote/{{.ID}}">{{$.Pick .TitleEN .TitleES}}</a></h2>
+    {{with $.Pick .DescEN .DescES}}<p class="card-desc">{{.}}</p><button type="button" class="more" hidden aria-expanded="false" data-alt="{{$.T "vote.less"}}">{{$.T "vote.more"}}</button>{{end}}
     <p class="card-meta">
       {{if not .From.IsZero}}<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>{{if eq .Phase "soon"}}{{$.T "vote.opens"}}{{else}}{{$.T "vote.opened"}}{{end}} <span class="nw">{{$.Date .From}}</span></span>{{end}}
       {{if not .To.IsZero}}<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3.25l2 1.25"/></svg>{{if eq .Phase "closed"}}{{$.T "vote.closed"}}{{else}}{{$.T "vote.closes"}}{{end}} <span class="nw">{{$.Date .To}}</span></span>{{end}}
