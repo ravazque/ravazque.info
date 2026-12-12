@@ -601,3 +601,29 @@ func TestDraftCategory(t *testing.T) {
 		t.Fatal("the box shows it", body)
 	}
 }
+
+// The admins see who voted for whom (the policy allows them, nobody else); published results never name a voter.
+func TestAdminSeesVoters(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	ana, _ := e.signIn(t, "ana")
+	for _, l := range []string{"bob", "cai"} {
+		e.signIn(t, l)
+	}
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	c := &store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	e.db.SaveCategory(c)
+	e.db.Vote(c.ID, "cai", "student", "bob", t0)
+	e.db.Vote(c.ID, "ana", "student", "bob", t0)
+	if _, body := get(t, boss, e.ts.URL+"/admin/categories/1"); !contains(body, `<td class="voters">ana, cai</td>`) {
+		t.Fatal("the admin sees bob's voters", body)
+	}
+	if _, err := e.db.Release(c.ID, 0, true, store.Reveal{Top: 1, Votes: true, At: t0.Add(90 * time.Minute)}, t0); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
+	if _, body := get(t, ana, e.ts.URL+"/results"); !contains(body, "<b>bob</b>") || contains(body, "cai") {
+		t.Fatal("results: the winner, never a voter", body)
+	}
+}

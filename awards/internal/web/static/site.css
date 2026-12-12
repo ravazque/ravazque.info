@@ -332,6 +332,7 @@ table { border-collapse: collapse; width: 100%; margin: 0 0 1.5rem; }
 th, td { text-align: left; padding: .5rem .75rem .5rem 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
 th { border-bottom: 2px solid var(--rule); font-weight: 700; font-size: .875rem; }
 td.num, th.num { text-align: right; }
+td.voters { min-width: 12rem; font-size: .875rem; color: var(--ink-2); overflow-wrap: anywhere; } /* who voted for them: the admins' alone */
 .scroll { overflow-x: auto; }
 .facts th[scope=row] { border-bottom: 1px solid var(--hair); width: 1%; white-space: nowrap; padding-right: 1.5rem; }
 .sub { display: block; margin-top: .15rem; font-size: .875rem; color: var(--ink-2); }

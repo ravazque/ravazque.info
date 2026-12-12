@@ -553,6 +553,25 @@ func (s *Store) Result(category int64) ([]Tally, int, error) {
 	return out, total, rows.Err()
 }
 
+// VotesBy: who voted for each nominee of a category (their logins, sorted; "anon-…" once purged). For the admins only:
+// the policy shows voters to nobody else.
+func (s *Store) VotesBy(category int64) (map[string][]string, error) {
+	rows, err := s.db.Query(`SELECT nominee_login, voter_login FROM votes WHERE category_id = ? ORDER BY nominee_login, voter_login`, category)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]string{}
+	for rows.Next() {
+		var n, v string
+		if err := rows.Scan(&n, &v); err != nil {
+			return nil, err
+		}
+		out[n] = append(out[n], v)
+	}
+	return out, rows.Err()
+}
+
 // Voter is someone who voted and is still known by their 42 id (their user row was not deleted).
 type Voter struct {
 	ID    int64

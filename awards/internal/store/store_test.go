@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -407,4 +408,17 @@ func TestDraft(t *testing.T) {
 	d.Draft = false
 	must(t, s.SaveCategory(d))
 	must(t, s.Vote(d.ID, "ana", "student", "bob", now))
+}
+
+// VotesBy: who voted for whom in one category, for the admins only (the policy: nobody else ever sees voters).
+func TestVotesBy(t *testing.T) {
+	s, c := fixture(t)
+	must(t, s.Vote(c.ID, "cai", "student", "bob", now))
+	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
+	must(t, s.Vote(c.ID, "bob", "student", "ana", now))
+	by, err := s.VotesBy(c.ID)
+	must(t, err)
+	if len(by) != 2 || strings.Join(by["bob"], ",") != "ana,cai" || strings.Join(by["ana"], ",") != "bob" {
+		t.Fatal("voters by nominee, sorted", by)
+	}
 }

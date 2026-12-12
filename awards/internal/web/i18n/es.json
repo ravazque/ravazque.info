@@ -359,5 +359,6 @@
  "me.photo_yes": "Guardada, tomada el %s",
  "me.photo_no": "Ninguna guardada",
  "phase.draft": "Borrador",
- "adm.draft": "Borrador: solo la ven los admins (ni lista, ni página, ni votos, ni resultados) hasta que lo desmarques"
+ "adm.draft": "Borrador: solo la ven los admins (ni lista, ni página, ni votos, ni resultados) hasta que lo desmarques",
+ "adm.voted_by": "Votado por"
 }

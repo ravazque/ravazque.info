@@ -84,6 +84,11 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
+	voters, err := s.DB.VotesBy(c.ID) // who voted for whom: the admins' alone (policy)
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
 	states, err := s.DB.VoterStates(c.ID)
 	if err != nil {
 		s.oops(w, r, wh, err)
@@ -91,7 +96,7 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.render(w, r, wh, "admin_category", http.StatusOK, map[string]any{
 		"C": catView{*c, c.Phase(s.now()), "", c.Visible(s.now())}, "Sections": secs, "Nominees": nominees, "Vetoes": vetoes, "PoolSize": len(pool),
-		"Rows": rows, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"), "Banner": s.DB.ImageAt(store.Banner(c.ID)),
+		"Rows": rows, "Voters": voters, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"), "Banner": s.DB.ImageAt(store.Banner(c.ID)),
 	})
 }
 

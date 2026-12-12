@@ -10,8 +10,8 @@
 <section class="admin-sec">
 <h2>{{.T "adm.live"}}</h2>
 {{if .D.Rows}}<div class="scroll"><table>
-  <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col" class="num">{{.T "adm.votes"}}</th><th scope="col" class="num">%</th></tr>
-  {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{$t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{$.Pct $t.Votes $.D.Total}}</td></tr>{{end}}
+  <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col" class="num">{{.T "adm.votes"}}</th><th scope="col" class="num">%</th><th scope="col">{{.T "adm.voted_by"}}</th></tr>
+  {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{$t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{$.Pct $t.Votes $.D.Total}}</td><td class="voters">{{range $j, $v := index $.D.Voters $t.Login}}{{if $j}}, {{end}}{{$v}}{{end}}</td></tr>{{end}}
 </table></div><p class="muted">{{.T "res.total" .D.Total}}</p>{{else}}<p class="muted">{{.T "adm.no_votes"}}</p>{{end}}
 <h3>{{.T "adm.publish"}}</h3>
 {{if ne $c.Phase "closed"}}<p class="muted">{{.T "adm.release_after"}}</p>{{end}}
