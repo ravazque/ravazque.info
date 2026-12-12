@@ -23,10 +23,13 @@ import (
 	"ravazque.info/awards/internal/store"
 )
 
-// PolicyVersion: raise it when the privacy policy changes; sessions of users who accepted an older one end at start.
+// PolicyVersion: raise it when the privacy policy changes. PolicySessions: sessions of users who accepted an older one
+// end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
+// at a sign-in, under the version accepted then: no need to end anyone's session).
 const (
-	PolicyVersion = 3
-	PolicyUpdated = "2026-12-11"
+	PolicyVersion  = 4
+	PolicySessions = 3
+	PolicyUpdated  = "2026-12-12"
 )
 
 const (
@@ -48,6 +51,7 @@ type Config struct {
 	ContactEmail   string
 	RetentionDays  int
 	Dev            bool // localhost only: the dev profiles and synthetic data
+	Live           bool // make awards-dev-live (with Dev): pages reload when the server is rebuilt
 }
 
 type Server struct {
@@ -121,6 +125,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /media/collab/{id}", s.media(""))
 	m.HandleFunc("POST /admin/logo", s.manager(s.adminLogo))
 	m.HandleFunc("GET /media/favicon", s.media("favicon"))
+	m.HandleFunc("GET /media/banner/{cat}", s.banner)
+	m.HandleFunc("GET /media/user/{login}", s.user(s.userPhoto))
+	m.HandleFunc("POST /admin/categories/{id}/banner", s.admin(s.adminBanner))
 	m.HandleFunc("POST /admin/favicon", s.manager(s.adminFavicon))
 	m.HandleFunc("POST /admin/view", s.admin(s.adminView))
 	m.HandleFunc("GET /refused", s.refused)
@@ -135,6 +142,9 @@ func (s *Server) routes() {
 	if s.C.Dev {
 		m.HandleFunc("GET /dev/login", s.devLogin)
 		m.HandleFunc("GET /dev/notice", s.devNotice)
+		if s.C.Live {
+			m.HandleFunc("GET /dev/live", s.devLive)
+		}
 	}
 	m.HandleFunc("GET /me", s.user(s.me))
 	m.HandleFunc("POST /me/delete", s.user(s.deleteMe))
@@ -313,7 +323,7 @@ func (s *Server) Run(ctx context.Context) {
 	t := time.NewTicker(time.Hour)
 	defer t.Stop()
 	for {
-		if err := s.DB.DropSessions(PolicyVersion, s.now()); err != nil {
+		if err := s.DB.DropSessions(PolicySessions, s.now()); err != nil {
 			slog.Error("sessions", "err", err)
 		}
 		if ran, err := s.DB.Purge(s.C.RetentionDays, s.now()); err != nil {

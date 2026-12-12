@@ -74,6 +74,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		s.oops(w, r, who{}, err)
 		return
 	}
+	s.takePhoto(me, login, string(kind), now)
 	sid, err := s.DB.CreateSession(login, sessionTTL, now)
 	if err != nil {
 		s.oops(w, r, who{}, err)

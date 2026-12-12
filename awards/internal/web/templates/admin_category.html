@@ -33,6 +33,18 @@
 </div>
 
 <section class="admin-sec">
+<h2>{{.T "adm.banner"}}</h2>
+{{with .D.Banner}}<img class="banner" src="/media/banner/{{$c.ID}}?v={{.}}" alt="" width="1600" height="400">{{end}}
+<form class="form" method="post" action="/admin/categories/{{$c.ID}}/banner" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="field"><label>{{.T "adm.banner_file"}}<input type="file" name="banner" accept="image/png,image/jpeg,image/webp,image/gif" required></label></div>
+  <p class="muted">{{.T "adm.banner_help"}}</p>
+  <p><button class="btn small">{{.T "adm.logo_upload"}}</button></p>
+</form>
+{{if .D.Banner}}<form method="post" action="/admin/categories/{{$c.ID}}/banner"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="remove" value="1"><p><button class="btn small ghost">{{.T "adm.banner_remove"}}</button></p></form>{{end}}
+</section>
+
+<section class="admin-sec">
 <h2>{{.T "adm.edit_category"}}</h2>
 <div class="form-wrap">{{template "catform" (catForm $ $c .D.Sections 0)}}</div>
 <form method="post" action="/admin/categories/{{$c.ID}}/delete"><input type="hidden" name="csrf" value="{{.CSRF}}"><label class="check"><input type="checkbox" required> <span>{{.T "adm.delete_category_confirm"}}</span></label><p><button class="btn small danger">{{.T "adm.delete"}}</button></p></form>

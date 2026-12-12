@@ -2,10 +2,13 @@ package web
 
 import (
 	"bytes"
+	"time"
+
 	"image"
 	"image/png"
 	"mime/multipart"
 	"net/url"
+	"ravazque.info/awards/internal/store"
 	"strings"
 	"testing"
 )
@@ -112,5 +115,77 @@ func TestCountdownUnits(t *testing.T) {
 	e.db.SetSetting("open_at", "2099-01-01T00:00:00Z")
 	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `data-sg="day" data-pl="days"`) {
 		t.Fatal("each unit's singular and plural, plain", body)
+	}
+}
+
+func TestCategoryLook(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	cat := &store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(24 * time.Hour)}
+	e.db.SaveCategory(cat)
+	e.db.Veto(cat.ID, "boss")
+	e.db.SetImage(store.UserPhoto("bob"), "image/png", pngOf(8, 8), t0)
+
+	// by default: initials, the vetoed left out, no banner
+	_, body = get(t, ana, e.ts.URL+"/vote/1")
+	if contains(body, "/media/user/") || contains(body, "<s>boss</s>") || contains(body, `class="banner"`) {
+		t.Fatal("the plain picker", body)
+	}
+	cat.ShowPhotos, cat.StrikeVetoed = true, true
+	e.db.SaveCategory(cat)
+	var b strings.Builder
+	w := multipart.NewWriter(&b)
+	w.WriteField("csrf", csrf)
+	f, _ := w.CreateFormFile("banner", "b.png")
+	f.Write(pngOf(40, 10))
+	w.Close()
+	r, err := boss.Post(e.ts.URL+"/admin/categories/1/banner", w.FormDataContentType(), strings.NewReader(b.String()))
+	if err != nil || r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("banner upload", err)
+	}
+	_, body = get(t, ana, e.ts.URL+"/vote/1")
+	if !contains(body, `src="/media/user/bob?v=`) || !contains(body, "<s>boss</s>") || !contains(body, `src="/media/banner/1?v=`) {
+		t.Fatal("photos, the vetoed struck through, the banner", body)
+	}
+	if _, body = get(t, ana, e.ts.URL+"/vote"); !contains(body, `class="card-banner" src="/media/banner/1?v=`) {
+		t.Fatal("the banner on its card")
+	}
+	if code, _ := get(t, ana, e.ts.URL+"/media/user/bob"); code != 200 {
+		t.Fatal("a photo for the signed in", code)
+	}
+	if code, b := get(t, e.client(), e.ts.URL+"/media/user/bob"); code == 200 && contains(b, "PNG") {
+		t.Fatal("never for anyone else")
+	}
+	if r := postForm(t, ana, e.ts.URL+"/vote/1", url.Values{"csrf": {csrfField.FindStringSubmatch(body)[1]}, "nominee": {"boss"}}); r.Request.URL.RawQuery != "err=nominee" {
+		t.Fatal("a struck nominee can't be voted for", r.Request.URL)
+	}
+	e.db.DeleteCategory(cat.ID)
+	if code, _ := get(t, ana, e.ts.URL+"/media/banner/1"); code != 404 {
+		t.Fatal("the banner goes with its category")
+	}
+}
+
+func TestHeroPreview(t *testing.T) {
+	e := setup(t)
+	for q, want := range map[string]string{"": "hero-split", "?hero=2": "hero-ribbon", "?hero=3": "hero-center", "?hero=9": "hero-split"} {
+		if _, body := get(t, e.client(), e.ts.URL+"/"+q); !contains(body, `class="hero `+want+`"`) {
+			t.Fatal(q, want)
+		}
+	}
+}
+
+func TestLiveOnlyInLiveMode(t *testing.T) {
+	e := setupDev(t)
+	if code, _ := get(t, e.client(), e.ts.URL+"/dev/live"); code != 404 {
+		t.Fatal("make awards-dev-live only", code)
+	}
+	if _, body := get(t, e.client(), e.ts.URL+"/"); contains(body, "live.js") {
+		t.Fatal("no reload script outside it")
 	}
 }

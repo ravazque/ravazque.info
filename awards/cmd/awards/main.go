@@ -90,6 +90,7 @@ func run() error {
 			return errors.New("AWARDS_DEV=1 needs a localhost AWARDS_BASE_URL")
 		}
 		c.Dev = true
+		c.Live = env("AWARDS_LIVE") == "1"
 		slog.Warn("dev mode: /dev/login signs in synthetic profiles without 42")
 	}
 	if len(c.Admins) == 0 {

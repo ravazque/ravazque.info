@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"ravazque.info/awards/internal/store"
@@ -153,4 +154,32 @@ func (s *Server) devNotice(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, s.whoIs(r), "devnotice", http.StatusOK, map[string]any{"Label": label, "Left": left,
 		"Shown": e.Notice && (e.Close.IsZero() || now.Before(e.Close))})
+}
+
+// boot names this run of the server: make awards-dev-live restarts it on every change, and pages reload when it differs.
+var boot = strconv.FormatInt(time.Now().UnixNano(), 36)
+
+// devLive (make awards-dev-live only): an event stream that says which run of the server it is, then stays open; a page
+// whose stream comes back from another run reloads (static/live.js).
+func (s *Server) devLive(w http.ResponseWriter, r *http.Request) {
+	f, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "no streaming", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	fmt.Fprintf(w, "data: %s\n\n", boot)
+	f.Flush()
+	t := time.NewTicker(15 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-t.C:
+			fmt.Fprint(w, ": keep\n\n")
+			f.Flush()
+		}
+	}
 }

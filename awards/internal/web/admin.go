@@ -91,7 +91,7 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.render(w, r, wh, "admin_category", http.StatusOK, map[string]any{
 		"C": catView{*c, c.Phase(s.now()), "", c.Visible(s.now())}, "Sections": secs, "Nominees": nominees, "Vetoes": vetoes, "PoolSize": len(pool),
-		"Rows": rows, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"),
+		"Rows": rows, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"), "Banner": s.DB.ImageAt(store.Banner(c.ID)),
 	})
 }
 
@@ -157,6 +157,9 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	if _, ok := r.PostForm["theme"]; ok {
 		kv = append(kv, [2]string{"theme", theme(r.PostFormValue("theme"))})
+	}
+	if _, ok := r.PostForm["hero"]; ok {
+		kv = append(kv, [2]string{"hero", pick(heroes, r.PostFormValue("hero"))})
 	}
 	if v, ok := r.PostForm["photo_shape"]; ok {
 		kv = append(kv, [2]string{"photo_shape", map[bool]string{true: "round", false: ""}[len(v) > 0 && v[0] == "round"]})
@@ -506,7 +509,7 @@ func (s *Server) adminSaveCategory(w http.ResponseWriter, r *http.Request, wh wh
 	to, ok2 := madridTime(f("vote_to"))
 	c := &store.Category{ID: pathID(r), SectionID: sec, TitleEN: clip(f("title_en"), 120), TitleES: clip(f("title_es"), 120),
 		DescEN: clip(f("desc_en"), 600), DescES: clip(f("desc_es"), 600), Position: pos, Mode: f("mode"),
-		From: from, To: to, AllowChange: f("allow_change") == "1"}
+		From: from, To: to, AllowChange: f("allow_change") == "1", ShowPhotos: f("show_photos") == "1", StrikeVetoed: f("vetoed") == "strike"}
 	to0 := "/admin"
 	if c.ID > 0 {
 		to0 = "/admin/categories/" + r.PathValue("id")
@@ -733,4 +736,88 @@ func csvSafe(v string) string {
 		return "'" + v
 	}
 	return v
+}
+
+// takePhoto keeps a nominee's small 42 photo, for the categories that show them: once a week at most, in the
+// background (one CDN request), never for staff (they are no nominees) nor in dev (synthetic logins).
+func (s *Server) takePhoto(me map[string]any, login, kind string, now time.Time) {
+	img := core.Obj(me, "image")
+	src := core.Str(core.Obj(img, "versions"), "small")
+	if src == "" || kind == "staff" || s.C.Dev || now.Unix()-s.DB.ImageAt(store.UserPhoto(login)) < 7*86400 {
+		return
+	}
+	db, api, key := s.DB, s.API, store.UserPhoto(login)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		b, _, err := api.Avatar(ctx, src)
+		if err != nil || imageType(b) == "" {
+			return
+		}
+		if _, err := db.User(login); err != nil { // deleted their data meanwhile
+			return
+		}
+		db.SetImage(key, imageType(b), b, now)
+	}()
+}
+
+// userPhoto serves a nominee's photo to whoever is signed in; an hour of private cache (it must go soon after Delete
+// my data).
+func (s *Server) userPhoto(w http.ResponseWriter, r *http.Request, wh who) {
+	im, err := s.DB.Image(store.UserPhoto(r.PathValue("login")))
+	if err != nil || im == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", im.Type)
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	w.Write(im.Data)
+}
+
+// banner serves a category's banner (nothing personal: public, cached for good under its ?v=).
+func (s *Server) banner(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("cat"), 10, 64)
+	im, _ := s.DB.Image(store.Banner(id))
+	if err != nil || im == nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", im.Type)
+	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	w.Write(im.Data)
+}
+
+// adminBanner sets a category's banner (an image up to 2 MB), or (remove=1) takes it away.
+func (s *Server) adminBanner(w http.ResponseWriter, r *http.Request, wh who) {
+	id := pathID(r)
+	to := "/admin/categories/" + strconv.FormatInt(id, 10)
+	if c, err := s.DB.Category(id); err != nil || c == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if r.PostFormValue("remove") == "1" {
+		if err := s.DB.DeleteImage(store.Banner(id)); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		back(w, r, to, "saved")
+		return
+	}
+	f, _, err := r.FormFile("banner")
+	if err != nil {
+		back(w, r, to, "bad_image")
+		return
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, maxLogo+1))
+	t := imageType(b)
+	if err != nil || len(b) > maxLogo || t == "" {
+		back(w, r, to, "bad_image")
+		return
+	}
+	if err := s.DB.SetImage(store.Banner(id), t, b, s.now()); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, to, "saved")
 }

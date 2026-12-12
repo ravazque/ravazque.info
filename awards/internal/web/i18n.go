@@ -78,6 +78,7 @@ type page struct {
 	Policy     int
 	PolicyDate string
 	Dev        bool
+	Live       bool // make awards-dev-live: static/live.js reloads the page after a rebuild
 	D          any
 	texts      map[string]string
 }
@@ -86,12 +87,15 @@ func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
 	ev := s.event()
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
-		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme}
+		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, Live: s.C.Live, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme}
 	if n := p.Pick(ev.NameEN, ev.NameES); n != "" {
 		p.Name = n
 	}
 	if !ev.HideTicker {
 		p.Ticker = lines(p.Pick(ev.TickerEN, ev.TickerES))
+	}
+	if n, err := strconv.Atoi(r.URL.Query().Get("hero")); err == nil && n >= 1 && n <= len(heroes) && r.URL.Path == "/" {
+		ev.Hero = heroes[n-1] // ?hero=1|2|3: try a layout of the landing's head without saving it
 	}
 	p.Event = ev
 	if at := s.DB.ImageAt("logo"); at != 0 {
@@ -154,6 +158,9 @@ func (p page) Pct(n, total int) string {
 // Under tells whether the page is at path or below it, for the band's aria-current.
 // Themes lists the palettes for the admin's choice.
 func (p page) Themes() []string { return themes }
+
+// Heroes lists the landing head's layouts for the admin's choice.
+func (p page) Heroes() []string { return heroes }
 
 func (p page) Under(path string) bool {
 	return p.Path == path || strings.HasPrefix(p.Path, path+"/")
@@ -225,6 +232,7 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 			return map[string]any{"P": p, "Action": action, "R": r}
 		},
 		"hasPrefix": strings.HasPrefix,
+		"unix":      func(n int64) time.Time { return time.Unix(n, 0) },
 		"withPage":  func(p page, d any) map[string]any { return map[string]any{"P": p, "D": d} },
 		"relState":  func(p page, c catView) map[string]any { return map[string]any{"P": p, "C": c} },
 		// window: the voting window the section's categories share; zero when they differ

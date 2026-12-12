@@ -6,6 +6,7 @@
 <ul class="cards">
   {{range $sec := .D.Sections}}{{range .Cats}}
   <li class="card{{if eq .Phase "open"}} live{{end}}">
+    {{with index $.D.Banners (print "banner:" .ID)}}<img class="card-banner" src="/media/banner/{{.}}" alt="" width="800" height="200" loading="lazy">{{end}}
     <p class="card-top"><span class="label">{{$.Pick $sec.TitleEN $sec.TitleES}}</span>{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
     <h2 class="card-t"><a href="/vote/{{.ID}}">{{$.Pick .TitleEN .TitleES}}</a></h2>
     {{with $.Pick .DescEN .DescES}}<p class="card-desc">{{.}}</p>{{end}}

@@ -92,3 +92,20 @@ addEventListener("pageshow", (e) => {
   for (const f of document.querySelectorAll("form[data-sent]")) delete f.dataset.sent;
   for (const b of document.querySelectorAll("button[aria-busy]")) { b.disabled = false; b.removeAttribute("aria-busy"); }
 });
+
+// The landing fits one desktop screen (the footer apart): what the CSS can't tighten is scaled down, never under 70 %.
+const hero = document.querySelector(".hero");
+if (hero) {
+  const main = hero.closest("main");
+  const root = document.documentElement;
+  const fit = () => {
+    root.style.zoom = "";
+    if (innerWidth < 1024) return;
+    const end = () => Math.max(...[...main.children].map((e) => e.getBoundingClientRect().bottom)) + scrollY + 12;
+    const z = Math.max(0.7, Math.min(1, innerHeight / end()));
+    if (z < 1) root.style.zoom = z.toFixed(3);
+  };
+  fit();
+  addEventListener("resize", fit);
+  document.fonts?.ready.then(fit);
+}

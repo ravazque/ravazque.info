@@ -44,7 +44,8 @@ func Open(path string) (*Store, error) {
 	}
 	// columns added after the first release: SQLite has no ADD COLUMN IF NOT EXISTS
 	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
-		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"}} {
+		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"},
+		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			db.Close()
@@ -174,6 +175,8 @@ type Category struct {
 	Mode             string // open | list
 	From, To         time.Time
 	AllowChange      bool
+	ShowPhotos       bool // the nominees' 42 photos in the picker
+	StrikeVetoed     bool // the vetoed shown struck through in the picker, else left out
 	Released         bool // published now (Reveal.At may publish it later)
 	Reveal           Reveal
 }
@@ -215,10 +218,11 @@ func (s *Store) SaveCategory(c *Category) error {
 	if c.Mode != "list" {
 		c.Mode = "open"
 	}
-	args := []any{c.SectionID, c.TitleEN, c.TitleES, c.DescEN, c.DescES, c.Position, c.Mode, unix(c.From), unix(c.To), c.AllowChange}
+	args := []any{c.SectionID, c.TitleEN, c.TitleES, c.DescEN, c.DescES, c.Position, c.Mode, unix(c.From), unix(c.To), c.AllowChange,
+		c.ShowPhotos, c.StrikeVetoed}
 	if c.ID == 0 {
-		r, err := s.db.Exec(`INSERT INTO categories (section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
+		r, err := s.db.Exec(`INSERT INTO categories (section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change,
+			show_photos, strike_vetoed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
 		if err != nil {
 			return err
 		}
@@ -226,23 +230,31 @@ func (s *Store) SaveCategory(c *Category) error {
 		return err
 	}
 	_, err := s.db.Exec(`UPDATE categories SET section_id = ?, title_en = ?, title_es = ?, desc_en = ?, desc_es = ?, position = ?, mode = ?,
-		vote_from = ?, vote_to = ?, allow_change = ? WHERE id = ?`, append(args, c.ID)...)
+		vote_from = ?, vote_to = ?, allow_change = ?, show_photos = ?, strike_vetoed = ? WHERE id = ?`, append(args, c.ID)...)
 	return err
 }
 
 func (s *Store) DeleteCategory(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM categories WHERE id = ?`, id)
-	return err
+	if _, err := s.db.Exec(`DELETE FROM categories WHERE id = ?`, id); err != nil {
+		return err
+	}
+	return s.DeleteImage(Banner(id))
 }
 
+// Banner is the images key of a category's banner.
+func Banner(id int64) string { return "banner:" + strconv.FormatInt(id, 10) }
+
+// UserPhoto is the images key of a signed-in student's 42 photo (taken at sign-in, gone with their data).
+func UserPhoto(login string) string { return "user:" + login }
+
 const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct,
-	reveal_top, show_votes, show_names, release_at`
+	reveal_top, show_votes, show_names, release_at, show_photos, strike_vetoed`
 
 func scanCategory(sc interface{ Scan(...any) error }) (Category, error) {
 	var c Category
 	var from, to, at int64
 	err := sc.Scan(&c.ID, &c.SectionID, &c.TitleEN, &c.TitleES, &c.DescEN, &c.DescES, &c.Position, &c.Mode, &from, &to,
-		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at)
+		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at, &c.ShowPhotos, &c.StrikeVetoed)
 	c.From, c.To, c.Reveal.At = fromUnix(from), fromUnix(to), fromUnix(at)
 	return c, err
 }
@@ -407,12 +419,21 @@ type querier interface {
 // candidates: 'open' = everyone who signed in (staff excepted) + the admin's nominees; 'list' = the admin's only;
 // never the vetoed nor `except` (the voter).
 func candidates(q querier, c Category, except string) ([]Person, error) {
+	return people(q, c, except, "NOT IN")
+}
+
+// Vetoed: who would be candidates (as candidates says) but for a veto, here or in every category.
+func (s *Store) Vetoed(c Category, except string) ([]Person, error) {
+	return people(s.db, c, except, "IN")
+}
+
+func people(q querier, c Category, except, vetoed string) ([]Person, error) {
 	pool := `SELECT login, display_name FROM nominees WHERE category_id = ?1`
 	if c.Mode == "open" {
 		pool += ` UNION SELECT login, display_name FROM users WHERE kind != 'staff' AND login NOT IN (SELECT login FROM nominees WHERE category_id = ?1)`
 	}
 	rows, err := q.Query(`SELECT login, display_name FROM (`+pool+`)
-		WHERE login != ?2 AND login NOT IN (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)
+		WHERE login != ?2 AND login `+vetoed+` (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)
 	if err != nil {
 		return nil, err
 	}
@@ -607,7 +628,7 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 		`DELETE FROM sessions WHERE login = ?1`,
 		`DELETE FROM voter_checks WHERE login = ?1`,
 		`DELETE FROM users WHERE login = ?1`,
-		`DELETE FROM images WHERE key IN (SELECT 'collab:' || id FROM collaborators WHERE login = ?1)`,
+		`DELETE FROM images WHERE key IN (SELECT 'collab:' || id FROM collaborators WHERE login = ?1) OR key = 'user:' || ?1`,
 		`DELETE FROM collaborators WHERE login = ?1`,
 		`DELETE FROM admins WHERE login = ?1`,
 	} {
@@ -639,7 +660,7 @@ func (s *Store) Purge(days int, now time.Time) (bool, error) {
 	defer tx.Rollback()
 	for _, q := range []string{
 		`UPDATE votes SET voter_login = 'anon-' || rowid, voter_kind = '' WHERE voter_login NOT LIKE 'anon-%'`,
-		`DELETE FROM voter_checks`, `DELETE FROM sessions`, `DELETE FROM users`,
+		`DELETE FROM voter_checks`, `DELETE FROM sessions`, `DELETE FROM users`, `DELETE FROM images WHERE key LIKE 'user:%'`,
 	} {
 		if _, err := tx.Exec(q); err != nil {
 			return false, fmt.Errorf("purge: %w", err)
@@ -745,6 +766,24 @@ func (s *Store) ImageAt(key string) int64 {
 	var n int64
 	s.db.QueryRow(`SELECT at FROM images WHERE key = ?`, key).Scan(&n)
 	return n
+}
+
+// ImagesAt: every image whose key starts with prefix, with when it was stored.
+func (s *Store) ImagesAt(prefix string) map[string]int64 {
+	out := map[string]int64{}
+	rows, err := s.db.Query(`SELECT key, at FROM images WHERE substr(key, 1, length(?1)) = ?1`, prefix)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var k string
+		var at int64
+		if rows.Scan(&k, &at) == nil {
+			out[k] = at
+		}
+	}
+	return out
 }
 
 func (s *Store) DeleteImage(key string) error {

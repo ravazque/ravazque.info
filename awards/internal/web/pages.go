@@ -58,17 +58,24 @@ type event struct {
 	Notice                 bool
 	// the landing's blocks the owner hid
 	HideCountdown, HideWho, HideCredits, HideTicker bool
-	PhotoRound                                      bool // the collaborators' photos round, else square
+	PhotoRound                                      bool   // the collaborators' photos round, else square
+	Hero                                            string // the landing's head: split | ribbon | center (heroes)
 }
 
 // themes: the palettes in site.css (html[data-theme]); the first is the default.
 var themes = []string{"gala", "noche", "grafito"}
 
-func theme(v string) string {
-	if slices.Contains(themes, v) {
+func theme(v string) string { return pick(themes, v) }
+
+// heroes: the landing head's layouts (site.css .hero-*); the first is the default.
+var heroes = []string{"split", "ribbon", "center"}
+
+// pick: v when it is one of opts, else the first.
+func pick(opts []string, v string) string {
+	if slices.Contains(opts, v) {
 		return v
 	}
-	return themes[0]
+	return opts[0]
 }
 
 // lines: v's non-blank lines, trimmed.
@@ -89,7 +96,7 @@ func (s *Server) event() event {
 		LeadEN: g("lead_en"), LeadES: g("lead_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
 		TickerEN: g("ticker_en"), TickerES: g("ticker_es"), Theme: theme(g("theme")), Open: t("open_at"), Close: t("close_at"),
 		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker"),
-		PhotoRound: g("photo_shape") == "round"}
+		PhotoRound: g("photo_shape") == "round", Hero: pick(heroes, g("hero"))}
 	if e.Close.IsZero() {
 		e.Close = s.DB.LastVoteTo()
 	}
@@ -176,7 +183,8 @@ func (s *Server) voteIndex(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	s.render(w, r, wh, "vote", http.StatusOK, map[string]any{"Sections": secs, "Staff": wh.user.Kind == "staff"})
+	s.render(w, r, wh, "vote", http.StatusOK, map[string]any{"Sections": secs, "Staff": wh.user.Kind == "staff",
+		"Banners": bannerURLs(s.DB.ImagesAt("banner:"))})
 }
 
 func (s *Server) loadCategory(w http.ResponseWriter, r *http.Request, wh who) *store.Category {
@@ -205,15 +213,23 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	v := catView{*c, c.Phase(s.now()), mine[c.ID], c.Visible(s.now())}
 	staff := wh.user.Kind == "staff"
 	canVote := !staff && v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
-	var pool []store.Person
+	var pool, vetoed []store.Person
+	var photos map[string]int64
 	if canVote || staff {
-		if pool, err = s.DB.Candidates(*c, wh.user.Login); err != nil {
+		if pool, err = s.DB.Candidates(*c, wh.user.Login); err == nil && c.StrikeVetoed {
+			vetoed, err = s.DB.Vetoed(*c, wh.user.Login)
+		}
+		if err != nil {
 			s.oops(w, r, wh, err)
 			return
 		}
+		if c.ShowPhotos {
+			photos = s.DB.ImagesAt("user:")
+		}
 	}
 	s.render(w, r, wh, "category", http.StatusOK, map[string]any{
-		"C": v, "Pool": pool, "CanVote": canVote, "Staff": staff, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
+		"C": v, "Pool": pool, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
+		"Staff": staff, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
 	})
 }
 
@@ -291,13 +307,19 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	voted := false
+	cast, total, open := 0, 0, 0
 	for _, sec := range secs {
 		for _, c := range sec.Cats {
-			voted = voted || c.Mine != ""
+			total++
+			if c.Mine != "" {
+				cast++
+			} else if c.Phase == rules.Open {
+				open++
+			}
 		}
 	}
-	s.render(w, r, wh, "me", http.StatusOK, map[string]any{"Sections": secs, "Voted": voted})
+	s.render(w, r, wh, "me", http.StatusOK, map[string]any{"Sections": secs, "Voted": cast > 0, "Cast": cast, "Total": total,
+		"ToVote": open, "Photo": s.DB.ImageAt(store.UserPhoto(wh.user.Login))})
 }
 
 func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, wh who) {
@@ -307,4 +329,13 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.setCookie(w, sessionCookie, "", -1)
 	http.Redirect(w, r, "/?deleted=1", http.StatusSeeOther)
+}
+
+// bannerURLs: each category's banner as its /media/banner/ path tail ("<id>?v=<at>"), by images key.
+func bannerURLs(at map[string]int64) map[string]string {
+	out := make(map[string]string, len(at))
+	for k, v := range at {
+		out[k] = strings.TrimPrefix(k, "banner:") + "?v=" + strconv.FormatInt(v, 10)
+	}
+	return out
 }

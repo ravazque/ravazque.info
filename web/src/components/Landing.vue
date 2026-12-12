@@ -70,11 +70,11 @@ const acceptParts = computed(() => f.value.t("site.accept").split("{privacy}"));
   <main class="landing">
     <section ref="plan" class="landing-plan" aria-hidden="true"><Mark /></section>
     <section ref="text" class="landing-text">
-      <AwardsNotice />
       <h1>{{ f.t("site.name") }}</h1>
       <p class="tagline">{{ f.t("site.tagline") }}</p>
       <p class="pitch">{{ f.t("site.pitch") }}</p>
       <p v-if="error" class="error" role="alert">{{ f.t(error === "consent" ? "site.error_consent" : "site.error_signin") }}</p>
+      <AwardsNotice inline />
       <form class="signin" @submit.prevent="signIn">
         <label class="consent"><input v-model="accept" type="checkbox" required
           @invalid="($event.target as HTMLInputElement).setCustomValidity(f.t('landing.accept_first'))" @change="($event.target as HTMLInputElement).setCustomValidity('')" />

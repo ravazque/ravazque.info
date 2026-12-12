@@ -115,6 +115,9 @@ awards-dev: .env ## The awards at http://localhost:8090 in dev mode: enter as de
 	@nohup $(CHROME) http://localhost:8090 >/dev/null 2>&1 &
 	@echo "Awards at http://localhost:8090 — the landing's dev profiles enter without 42 (synthetic data)"
 
+awards-dev-live: .env ## The awards in dev mode on http://localhost:8091, rebuilt on every saved change; pages reload by themselves (Ctrl+C stops it)
+	@bash tools/awards-live.sh
+
 awards-dev-reset: ## Drop the awards' dev database and start again with fresh synthetic data
 	@$(COMPOSE_AWARDS_DEV) down -v
 	@$(MAKE) --no-print-directory awards-dev

@@ -1,24 +1,47 @@
 {{define "title"}}{{.User.Login}} · {{.Name}}{{end}}
 {{define "content"}}
-<h1>{{.T "me.title"}}</h1>
-<p class="lead">{{.T "me.lead"}}</p>
-<div class="scroll"><table class="facts">
-  <tr><th scope="row">{{.T "me.login"}}</th><td>{{.User.Login}}</td></tr>
-  <tr><th scope="row">{{.T "me.name"}}</th><td>{{.User.Name}}</td></tr>
-  <tr><th scope="row">{{.T "me.kind"}}</th><td>{{.T (print "kind." .User.Kind)}}</td></tr>
-  <tr><th scope="row">{{.T "me.consent"}}</th><td>{{.T "me.consent_v" .User.ConsentVersion}} · {{.Date .User.ConsentAt}}</td></tr>
-  <tr><th scope="row">{{.T "me.nominee"}}</th><td>{{if eq .User.Kind "staff"}}{{.T "me.nominee_no"}}{{else}}{{.T "me.nominee_yes"}}{{end}}</td></tr>
-</table></div>
+<section class="me-head">
+  {{with .D.Photo}}<img class="face me-face" src="/media/user/{{$.User.Login}}?v={{.}}" alt="" width="112" height="112">{{else}}<span class="face mono me-face" aria-hidden="true">{{initials .User.Name .User.Login}}</span>{{end}}
+  <div>
+    <p class="eyebrow">{{.T "me.title"}}</p>
+    <h1>{{.User.Login}}</h1>
+    <p class="me-sub">{{with .User.Name}}<span>{{.}}</span>{{end}}<span class="tag">{{.T (print "kind." .User.Kind)}}</span></p>
+  </div>
+</section>
+
+<dl class="me-stats">
+  <div><dt>{{.T "me.cast"}}</dt><dd><b>{{.D.Cast}}</b><span>/ {{.D.Total}}</span></dd></div>
+  <div><dt>{{.T "me.to_vote"}}</dt><dd><b>{{.D.ToVote}}</b>{{if .D.ToVote}}<a class="btn small" href="/vote">{{.T "landing.go_vote"}}</a>{{end}}</dd></div>
+  <div><dt>{{.T "me.since"}}</dt><dd><b class="me-date">{{.Date .User.FirstSeen}}</b></dd></div>
+</dl>
+
 <h2>{{.T "me.votes"}}</h2>
-{{if .D.Voted}}<div class="scroll"><table>
-  <tr><th scope="col">{{.T "me.category"}}</th><th scope="col">{{.T "vote.your_vote"}}</th></tr>
-  {{range .D.Sections}}{{range .Cats}}{{if .Mine}}<tr><td>{{$.Pick .TitleEN .TitleES}}</td><td>{{.Mine}}</td></tr>{{end}}{{end}}{{end}}
-</table></div>{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}
-<h2>{{.T "me.delete"}}</h2>
-<p>{{.T "me.delete_body"}}</p>
-<form method="post" action="/me/delete">
-  <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <label class="check"><input type="checkbox" required> <span>{{.T "me.delete_confirm"}}</span></label>
-  <p><button class="btn danger">{{.T "me.delete_btn"}}</button></p>
-</form>
+{{if .D.Total}}{{range .D.Sections}}{{if .Cats}}
+<h3 class="me-sec">{{$.Pick .TitleEN .TitleES}}</h3>
+<ul class="me-votes">{{range .Cats}}
+  <li><a href="/vote/{{.ID}}"><span class="c">{{$.Pick .TitleEN .TitleES}}</span>
+    {{if .Mine}}<b>{{.Mine}}</b>{{else if eq .Phase "open"}}<em>{{$.T "me.not_yet"}}</em>{{else}}<em class="muted">—</em>{{end}}
+    <span class="tag {{if and .Mine (ne .Phase "closed")}}done{{else}}{{.Phase}}{{end}}">{{if and .Mine (ne .Phase "closed")}}{{$.T "phase.voted"}}{{else}}{{$.T (print "phase." .Phase)}}{{end}}</span></a></li>
+{{end}}</ul>{{end}}{{end}}{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}
+
+<h2>{{.T "me.kept"}}</h2>
+<p class="muted">{{.T "me.lead"}}</p>
+<dl class="me-facts">
+  <div><dt>{{.T "me.login"}}</dt><dd>{{.User.Login}}</dd></div>
+  <div><dt>{{.T "me.name"}}</dt><dd>{{or .User.Name "—"}}</dd></div>
+  <div><dt>{{.T "me.kind"}}</dt><dd>{{.T (print "kind." .User.Kind)}}</dd></div>
+  <div><dt>{{.T "me.photo"}}</dt><dd>{{if .D.Photo}}{{.T "me.photo_yes" (.Date (unix .D.Photo))}}{{else}}{{.T "me.photo_no"}}{{end}}</dd></div>
+  <div><dt>{{.T "me.consent"}}</dt><dd>{{.T "me.consent_v" .User.ConsentVersion}} · {{.Date .User.ConsentAt}}</dd></div>
+  <div><dt>{{.T "me.nominee"}}</dt><dd>{{if eq .User.Kind "staff"}}{{.T "me.nominee_no"}}{{else}}{{.T "me.nominee_yes"}}{{end}}</dd></div>
+</dl>
+
+<section class="danger-zone">
+  <h2>{{.T "me.delete"}}</h2>
+  <p>{{.T "me.delete_body"}}</p>
+  <form method="post" action="/me/delete">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label class="check"><input type="checkbox" required> <span>{{.T "me.delete_confirm"}}</span></label>
+    <p><button class="btn danger">{{.T "me.delete_btn"}}</button></p>
+  </form>
+</section>
 {{end}}

@@ -2,6 +2,7 @@
 {{define "content"}}
 {{$c := .D.C}}
 <p><a class="backlink" href="/vote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>{{.T "cat.back"}}</span></a></p>
+{{with .D.Banner}}<img class="banner" src="/media/banner/{{$c.ID}}?v={{.}}" alt="" width="1600" height="400">{{end}}
 <h1>{{.Pick $c.TitleEN $c.TitleES}}</h1>
 {{with .Pick $c.DescEN $c.DescES}}<p class="lead">{{.}}</p>{{end}}
 <p class="muted">{{if eq $c.Phase "soon"}}{{if not $c.From.IsZero}}{{$.T "vote.from"}} {{$.Date $c.From}}{{else}}{{$.T "vote.no_dates"}}{{end}}{{else if eq $c.Phase "open"}}{{.T "vote.until"}} {{.Date $c.To}}{{else}}{{.T "vote.closed_on"}} {{.Date $c.To}}{{end}}</p>
@@ -20,8 +21,9 @@
   <div class="field pick-search"><label for="q">{{.T "cat.search"}}</label>
   <input id="q" type="search" autocomplete="off" placeholder="{{.T "cat.search_ph"}}"></div>
   <fieldset class="picker" aria-label="{{.T "cat.nominees"}}" {{if .D.Staff}}disabled{{end}}>
-    {{range .D.Pool}}<label data-k="{{.Login}} {{.Name}}"><input type="radio" name="nominee" value="{{.Login}}" required{{if eq .Login $c.Mine}} checked{{end}}><span class="mono" aria-hidden="true">{{initials .Name .Login}}</span><span class="l">{{.Login}}</span><span class="n">{{.Name}}</span></label>
+    {{range $n := .D.Pool}}<label data-k="{{.Login}} {{.Name}}"><input type="radio" name="nominee" value="{{.Login}}" required{{if eq .Login $c.Mine}} checked{{end}}>{{with and $.D.Photos (index $.D.Photos (print "user:" .Login))}}<img class="mono" src="/media/user/{{$n.Login}}?v={{.}}" alt="" width="48" height="48" loading="lazy">{{else}}<span class="mono" aria-hidden="true">{{initials .Name .Login}}</span>{{end}}<span class="l">{{.Login}}</span><span class="n">{{.Name}}</span></label>
     {{else}}<p class="empty">{{.T "cat.empty"}}</p>{{end}}
+    {{range .D.Vetoed}}<label class="vetoed" data-k="{{.Login}} {{.Name}}"><input type="radio" disabled><span class="mono" aria-hidden="true">{{initials .Name .Login}}</span><span class="l"><s>{{.Login}}</s></span><span class="n">{{$.T "cat.vetoed"}}</span></label>{{end}}
     <p class="empty" id="none" hidden>{{.T "cat.no_match"}}</p>
   </fieldset>
   {{if .D.CanVote}}

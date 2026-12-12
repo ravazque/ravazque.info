@@ -65,6 +65,9 @@
     <label class="check"><input type="checkbox" name="show_credits" value="1"{{if not .HideCredits}} checked{{end}}> <span>{{$.T "adm.show_credits"}}</span></label>
     <label class="check"><input type="checkbox" name="show_ticker" value="1"{{if not .HideTicker}} checked{{end}}> <span>{{$.T "adm.show_ticker"}}</span></label>
   </fieldset>
+  <fieldset class="checks"><legend>{{$.T "adm.hero"}}</legend>
+    {{range $.Heroes}}<label class="check"><input type="radio" name="hero" value="{{.}}"{{if eq . $.Event.Hero}} checked{{end}}> <span>{{$.T (print "adm.hero_" .)}}</span></label>{{end}}
+  </fieldset>
   <fieldset class="checks"><legend>{{$.T "adm.photo_shape"}}</legend>
     <label class="check"><input type="radio" name="photo_shape" value="square"{{if not .PhotoRound}} checked{{end}}> <span>{{$.T "adm.photo_square"}}</span></label>
     <label class="check"><input type="radio" name="photo_shape" value="round"{{if .PhotoRound}} checked{{end}}> <span>{{$.T "adm.photo_round"}}</span></label>

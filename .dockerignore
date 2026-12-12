@@ -4,6 +4,7 @@
 !server
 !awards
 web/node_modules
+awards/.live
 web/certs
 web/preview
 web/dist-offline
