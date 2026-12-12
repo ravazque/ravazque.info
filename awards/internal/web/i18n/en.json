@@ -131,7 +131,7 @@
  "adm.site": "Site",
  "adm.open_at": "Opens to everyone (Madrid time)",
  "adm.save": "Save",
- "adm.open_help": "Before the opening only admins can sign in. Each category takes votes only inside its own window; empty end = the last category's.",
+ "adm.open_help": "Without an opening date only admins can sign in; once it is set, students can sign in (and become nominees) before it comes. These two dates are only shown (the countdown and ravazque.info's notice): each category takes votes only inside its own window. Empty end = the last published category's.",
  "adm.global_vetoes": "Left out of every category",
  "adm.lift": "Lift",
  "adm.none": "None",

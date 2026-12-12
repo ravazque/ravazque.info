@@ -68,7 +68,16 @@ func clip(v string, n int) string {
 	return v
 }
 
-// FollowAwards reads the announcement every 15 minutes until Close; nothing without AWARDS_URL.
+// awardsWait: the next read in 15 minutes, or in 30 seconds while no read has worked yet (after a reboot the awards'
+// tunnel connects after this one, and its first read gets a 530).
+func (s *Server) awardsWait() time.Duration {
+	if s.awards.Load() == nil {
+		return 30 * time.Second
+	}
+	return 15 * time.Minute
+}
+
+// FollowAwards reads the announcement every 15 minutes (sooner until the first good read); nothing without AWARDS_URL.
 func (s *Server) FollowAwards() {
 	if s.S.AwardsURL == "" {
 		return
@@ -78,7 +87,7 @@ func (s *Server) FollowAwards() {
 		select {
 		case <-s.stop:
 			return
-		case <-time.After(15 * time.Minute):
+		case <-time.After(s.awardsWait()):
 		}
 	}
 }

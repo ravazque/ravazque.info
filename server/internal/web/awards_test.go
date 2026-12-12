@@ -35,15 +35,24 @@ func TestAwardsNotice(t *testing.T) {
 	if notice() != nil {
 		t.Fatal("nothing before the first read")
 	}
+	up = false // awards not up yet (a reboot: its tunnel connects after us): try again soon, not in 15 minutes
 	e.s.refreshAwards(context.Background())
+	if w := e.s.awardsWait(); w != 30*time.Second {
+		t.Fatal("no good copy yet: soon again", w)
+	}
+	up = true
+	e.s.refreshAwards(context.Background())
+	if w := e.s.awardsWait(); w != 15*time.Minute {
+		t.Fatal("a good copy: every 15 minutes", w)
+	}
 	a := notice()
 	if a == nil || a["name_es"] != "La Gala" || a["open_at"] != "2026-12-20T19:00:00Z" || a["url"] != aw.URL {
 		t.Fatalf("notice %v (the link is always AWARDS_URL)", a)
 	}
 	up = false // a failed read keeps the last good copy
 	e.s.refreshAwards(context.Background())
-	if notice() == nil {
-		t.Fatal("kept after a failed read")
+	if notice() == nil || e.s.awardsWait() != 15*time.Minute {
+		t.Fatal("kept after a failed read, the pace too")
 	}
 	clock = time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
 	if notice() != nil {

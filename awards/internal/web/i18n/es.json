@@ -131,7 +131,7 @@
  "adm.site": "Sitio",
  "adm.open_at": "Abre para todos (hora de Madrid)",
  "adm.save": "Guardar",
- "adm.open_help": "Antes de la apertura solo entran los admins. Cada categoría acepta votos solo dentro de su ventana; sin fin = el de la última categoría.",
+ "adm.open_help": "Sin fecha de apertura solo entran los admins; con ella, los estudiantes ya pueden entrar (y ser nominados) antes de que llegue. Estas dos fechas solo se muestran (la cuenta atrás y el aviso de ravazque.info): cada categoría acepta votos solo dentro de su ventana. Sin fin = el de la última categoría publicada.",
  "adm.global_vetoes": "Fuera de todas las categorías",
  "adm.lift": "Quitar",
  "adm.none": "Ninguno",
