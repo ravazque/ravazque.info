@@ -303,7 +303,7 @@ func TestLandingCustom(t *testing.T) {
 	if !contains(body, "data-countdown") || !contains(body, "Credit Person") || !contains(body, `class="ticker"`) || !contains(body, "Madrid students") {
 		t.Fatal("every block shows by default")
 	}
-	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"}, "lead_in_en": {"Lead for the signed in"},
+	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"}, "lead_in_en": {"Lead for the signed in"}, "announce_en": {"The announcement"},
 		"has": {"show_countdown", "show_credits", "show_ticker", "show_who"}, "show_who": {"1"}})
 	if r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("landing settings", r.Request.URL)
@@ -313,11 +313,17 @@ func TestLandingCustom(t *testing.T) {
 		!contains(body, "Our own lead") || !contains(body, "Everyone") {
 		t.Fatal("hidden blocks and own texts", body)
 	}
-	if contains(body, "Lead for the signed in") {
-		t.Fatal("the signed-in lead shows to visitors")
+	if contains(body, "Lead for the signed in") || !contains(body, "The announcement") {
+		t.Fatal("visitors: the announcement, not the signed-in lead")
 	}
-	if _, body = get(t, boss, e.ts.URL+"/"); !contains(body, `class="lead in">Lead for the signed in`) || contains(body, "Our own lead") {
-		t.Fatal("signed in: their own lead, not the visitors'")
+	// signed in: the announcement and their own lead, two texts (owner, 2026-12-12)
+	if _, body = get(t, boss, e.ts.URL+"/"); !contains(body, `class="lead in">Lead for the signed in`) || !contains(body, "The announcement") || contains(body, "Our own lead") {
+		t.Fatal("signed in: the announcement and their own lead", body)
+	}
+	// never the same text twice
+	e.db.SetSetting("lead_in_en", "The announcement")
+	if _, body = get(t, boss, e.ts.URL+"/"); strings.Count(body, "The announcement") != 1 {
+		t.Fatal("a lead equal to the announcement shows once", body)
 	}
 	if e.db.Setting("open_at") == "" || e.db.Setting("ticker_en") != "Phrase" {
 		t.Fatal("a part saves alone: the others stay")
@@ -497,5 +503,29 @@ func TestSelfAndBack(t *testing.T) {
 	}
 	if _, body = get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, `class="backlink" href="/"`) {
 		t.Fatal("privacy's back link", body)
+	}
+}
+
+// A section without a title is named after the event: renaming the event renames it everywhere. The admin's link
+// stands apart from voting's.
+func TestSectionNamedAfterEvent(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	if r := postForm(t, boss, e.ts.URL+"/admin/sections", url.Values{"csrf": {csrf}, "title_en": {""}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("a section without a title", r.Request.URL)
+	}
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	if _, body = get(t, boss, e.ts.URL+"/vote"); !contains(body, `<span class="label">Los X</span>`) {
+		t.Fatal("named after the event", body)
+	}
+	e.db.SetSetting("name_en", "Awards")
+	if _, body = get(t, boss, e.ts.URL+"/vote"); !contains(body, `<span class="label">Awards</span>`) || !contains(body, `class="brand" href="/">Awards</a>`) {
+		t.Fatal("the event's new name everywhere", body)
+	}
+	if !contains(body, `class="nb adm"`) {
+		t.Fatal("the admin's link marked apart", body)
 	}
 }

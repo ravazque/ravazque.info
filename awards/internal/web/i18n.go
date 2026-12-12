@@ -128,6 +128,14 @@ func (p page) T(key string, args ...any) string {
 	return v
 }
 
+// SecTitle is a section's title; one without a title is named after the event, so renaming the event renames it.
+func (p page) SecTitle(en, es string) string {
+	if t := p.Pick(en, es); t != "" {
+		return t
+	}
+	return p.Name
+}
+
 // Pick returns the English or the Spanish text, falling back to the other one when empty.
 func (p page) Pick(en, es string) string {
 	if p.L == "es" && es != "" || en == "" {

@@ -105,7 +105,7 @@
 {{range $sec := .D.Sections}}
 <div class="adm-group">
   <div class="adm-group-head">
-    <h3>{{.TitleEN}} / {{.TitleES}}</h3>
+    <h3>{{if or .TitleEN .TitleES}}{{.TitleEN}} / {{.TitleES}}{{else}}{{$.Name}}{{end}}</h3>
   </div>
   {{if .Cats}}<details class="release"><summary>{{$.T "adm.publish"}}</summary>
   {{template "releaseform" (releaseForm $ (print "/admin/sections/" .ID "/release") (index .Cats 0).Reveal)}}
@@ -123,7 +123,7 @@
   </details>
   <details><summary>{{$.T "adm.edit_section"}}</summary>
   <form class="form" method="post" action="/admin/sections/{{.ID}}"><input type="hidden" name="csrf" value="{{$.CSRF}}">
-    <div class="row"><div class="field"><label>{{$.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120" value="{{.TitleEN}}"></label></div><div class="field"><label>{{$.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120" value="{{.TitleES}}"></label></div><div class="field"><label>{{$.T "adm.position"}}<input type="number" name="position" value="{{.Position}}"></label></div></div>
+    <div class="row"><div class="field"><label>{{$.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120" placeholder="{{$.Name}}" value="{{.TitleEN}}"></label></div><div class="field"><label>{{$.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120" placeholder="{{$.Name}}" value="{{.TitleES}}"></label></div><div class="field"><label>{{$.T "adm.position"}}<input type="number" name="position" value="{{.Position}}"></label></div></div>
     {{$w := window .Cats}}<div class="row"><div class="field"><label>{{$.T "adm.vote_from"}}<input type="datetime-local" name="vote_from" value="{{$.Input $w.From}}"></label></div><div class="field"><label>{{$.T "adm.vote_to"}}<input type="datetime-local" name="vote_to" value="{{$.Input $w.To}}"></label></div></div>
     <p class="muted">{{$.T "adm.section_window_help"}}</p>
     <p><button class="btn">{{$.T "adm.save"}}</button></p>
@@ -134,7 +134,7 @@
 {{else}}<p class="muted">{{.T "adm.no_sections"}}</p>{{end}}
 <details class="add"{{if not .D.Sections}} open{{end}}><summary>{{.T "adm.new_section"}}</summary>
 <form class="form" method="post" action="/admin/sections"><input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="row"><div class="field"><label>{{.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120"></label></div><div class="field"><label>{{.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120"></label></div><div class="field"><label>{{.T "adm.position"}}<input type="number" name="position" value="0"></label></div></div>
+  <div class="row"><div class="field"><label>{{.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120" placeholder="{{$.Name}}"></label></div><div class="field"><label>{{.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120" placeholder="{{$.Name}}"></label></div><div class="field"><label>{{.T "adm.position"}}<input type="number" name="position" value="0"></label></div></div>
   <p><button class="btn small">{{.T "adm.create"}}</button></p>
 </form></details>
 </section>

@@ -1214,12 +1214,12 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
    filling it while it runs */
 :where(body:not(.site)) .topbar .refresh { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 :where(body:not(.site)) .topbar .refresh svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-:where(body:not(.site)) .topbar .refresh.ready { background: var(--on-accent); color: var(--accent); }
-:where(body:not(.site)) .topbar .refresh.ready:hover { background: transparent; color: var(--on-accent); }
 :where(body:not(.site)) .topbar .refresh:is(.wait, .busy, .off):disabled { opacity: 1; cursor: default; }
 :where(body:not(.site)) .topbar .refresh.wait { border-style: dashed; color: color-mix(in oklab, var(--on-accent) 85%, transparent); }
 :where(body:not(.site)) .topbar .refresh.off { opacity: .6; }
 :where(body:not(.site)) .topbar .refresh .fill { position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--p, 0%); background: color-mix(in oklab, var(--on-accent) 28%, transparent); transition: width .4s ease-out; }
 @media (prefers-reduced-motion: no-preference) { :where(body:not(.site)) .topbar .refresh svg.spin { animation: refresh-spin 1.2s linear infinite; } }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
-@media (max-width: 760px) { :where(body:not(.site)) .topbar .refresh .rw { display: none; } }
+/* ready: the band's own button, its arrows turning once a minute the other way round (owner, 2026-12-12) */
+@media (prefers-reduced-motion: no-preference) { :where(body:not(.site)) .topbar .refresh.ready svg { animation: refresh-ready 60s cubic-bezier(.4, 0, .2, 1) 3s infinite; } }
+@keyframes refresh-ready { 0%, 98% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }

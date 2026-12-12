@@ -109,7 +109,7 @@
       {{if .User}}
       <a class="nb" href="/vote"{{if .Under "/vote"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18v8H3zM7 12V3h10v9M9.5 7.5l1.75 1.75L14.5 6"/></svg><span>{{.T "nav.vote"}}</span></a>
       <a class="nb" href="/results"{{if .Under "/results"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><span>{{.T "nav.results"}}</span></a>
-      {{if .Admin}}<a class="nb" href="/admin"{{if .Under "/admin"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg><span>{{.T "nav.admin"}}</span></a>{{end}}
+      {{if .Admin}}<span class="nav-sep" aria-hidden="true"></span><a class="nb adm" href="/admin"{{if .Under "/admin"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4"/></svg><span>{{.T "nav.admin"}}</span></a>{{end}}
       <span class="nav-sep" aria-hidden="true"></span>
       <a class="nb who" href="/me"{{if eq .Path "/me"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><span>{{.User.Login}}</span></a>
       <form method="post" action="/auth/logout"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="nb" title="{{.T "nav.logout"}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg><span>{{.T "nav.logout"}}</span></button></form>

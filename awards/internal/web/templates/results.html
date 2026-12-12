@@ -4,7 +4,7 @@
 {{$any := false}}{{range .D.Sections}}{{range .Cats}}{{if .Shown}}{{$any = true}}{{end}}{{end}}{{end}}
 {{if not $any}}<p class="lead">{{.T "res.none"}}</p>{{end}}
 {{range .D.Sections}}
-<h2>{{$.Pick .TitleEN .TitleES}}</h2>
+<h2>{{$.SecTitle .TitleEN .TitleES}}</h2>
 {{range .Cats}}{{$r := index $.D.Results .ID}}
 {{if not .Shown}}<div class="pend" id="c{{.ID}}"><h3>{{$.Pick .TitleEN .TitleES}}</h3><p><span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span><span class="muted">{{if eq .Phase "soon"}}{{if .From.IsZero}}{{$.T "vote.no_dates"}}{{else}}{{$.T "vote.opens"}} {{$.Date .From}}{{end}}{{else if eq .Phase "open"}}{{$.T "vote.closes"}} {{$.Date .To}}{{else}}{{$.T "res.pending"}}{{end}}</span></p></div>
 {{else}}

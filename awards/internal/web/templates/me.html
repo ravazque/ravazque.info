@@ -18,7 +18,7 @@
 <details class="fold" id="my-votes" open>
 <summary><h2>{{.T "me.votes"}}<svg class="fold-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h2></summary>
 {{if .D.Total}}{{range .D.Sections}}{{if .Cats}}
-<h3 class="me-sec">{{$.Pick .TitleEN .TitleES}}</h3>
+<h3 class="me-sec">{{$.SecTitle .TitleEN .TitleES}}</h3>
 <ul class="me-votes">{{range .Cats}}
   <li><a href="/vote/{{.ID}}"><span class="c">{{$.Pick .TitleEN .TitleES}}</span>
     {{if .Mine}}<b>{{.Mine}}</b>{{else if eq .Phase "open"}}<em>{{$.T "me.not_yet"}}</em>{{else}}<em class="muted">—</em>{{end}}

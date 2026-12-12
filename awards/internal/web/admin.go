@@ -468,10 +468,6 @@ func (s *Server) adminSaveSection(w http.ResponseWriter, r *http.Request, wh who
 	pos, _ := strconv.Atoi(r.PostFormValue("position"))
 	x := &store.Section{ID: pathID(r), TitleEN: clip(r.PostFormValue("title_en"), 120),
 		TitleES: clip(r.PostFormValue("title_es"), 120), Position: pos}
-	if x.TitleEN == "" && x.TitleES == "" {
-		back(w, r, "/admin", "no_title")
-		return
-	}
 	// a window given (either end) goes to every category of the section; none leaves theirs
 	from, ok1 := madridTime(r.PostFormValue("vote_from"))
 	to, ok2 := madridTime(r.PostFormValue("vote_to"))
