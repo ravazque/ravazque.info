@@ -1,6 +1,7 @@
 {{define "title"}}{{.T "nav.admin"}} · {{.Name}}{{end}}
 {{define "content"}}
-<h1>{{.T "adm.title"}}</h1>
+<div class="admin-head"><h1>{{.T "adm.title"}}</h1>
+<form method="post" action="/admin/view"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="as" value="user"><button class="btn small ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>{{.T "adm.view_user"}}</button></form></div>
 {{with .D.Msg}}<p class="note{{if or (eq . "saved") (eq . "deleted") (eq . "checked")}} ok{{else}} bad{{end}}" role="status">{{$.T (print "adm.msg." .)}}</p>{{end}}
 <nav class="tabs" aria-label="{{.T "adm.title"}}">
   <a href="#event">{{.T "adm.tab_event"}}</a>{{if .Manager}}<a href="#landing">{{.T "adm.tab_landing"}}</a>{{end}}<a href="#categories">{{.T "adm.tab_categories"}}</a><a href="#people">{{.T "adm.tab_people"}}</a><a href="#voters">{{.T "adm.tab_voters"}}</a>
@@ -21,7 +22,7 @@
     <div class="field"><label>{{$.T "adm.theme"}}<select name="theme">{{range $.Themes}}<option value="{{.}}"{{if eq . $.Theme}} selected{{end}}>{{$.T (print "adm.theme_" .)}}</option>{{end}}</select></label></div>
   </div>
   <p class="muted">{{$.T "adm.open_help"}}</p>
-  <label class="check"><input type="checkbox" name="notice" value="1"{{if .Notice}} checked{{end}}> <span>{{$.T "adm.notice"}}</span></label>
+  <label class="check"><input type="checkbox" name="notice" value="1"{{if .Notice}} checked{{end}}> <span>{{$.T "adm.notice"}}</span></label>{{if $.Dev}} <a href="/dev/notice">{{$.T "dev.n_link"}}</a>{{end}}
   <p><button class="btn">{{$.T "adm.save"}}</button></p>
 </form>
 {{end}}{{else}}
@@ -64,6 +65,10 @@
     <label class="check"><input type="checkbox" name="show_credits" value="1"{{if not .HideCredits}} checked{{end}}> <span>{{$.T "adm.show_credits"}}</span></label>
     <label class="check"><input type="checkbox" name="show_ticker" value="1"{{if not .HideTicker}} checked{{end}}> <span>{{$.T "adm.show_ticker"}}</span></label>
   </fieldset>
+  <fieldset class="checks"><legend>{{$.T "adm.photo_shape"}}</legend>
+    <label class="check"><input type="radio" name="photo_shape" value="square"{{if not .PhotoRound}} checked{{end}}> <span>{{$.T "adm.photo_square"}}</span></label>
+    <label class="check"><input type="radio" name="photo_shape" value="round"{{if .PhotoRound}} checked{{end}}> <span>{{$.T "adm.photo_round"}}</span></label>
+  </fieldset>
   <p><button class="btn">{{$.T "adm.save"}}</button></p>
 </form>
 <div>
@@ -76,6 +81,15 @@
     <p><button class="btn small">{{$.T "adm.logo_upload"}}</button></p>
   </form>
   {{if $.Logo}}<form method="post" action="/admin/logo"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="remove" value="1"><p><button class="btn small ghost">{{$.T "adm.logo_reset"}}</button></p></form>{{end}}
+  <h3>{{$.T "adm.favicon"}}</h3>
+  <img class="favicon-now" src="{{$.Favicon}}" width="64" height="64" alt="">
+  <form class="form" method="post" action="/admin/favicon" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{$.CSRF}}">
+    <div class="field"><label>{{$.T "adm.favicon_file"}}<input type="file" name="favicon" accept="image/png" required></label></div>
+    <p class="muted">{{$.T "adm.favicon_help"}}</p>
+    <p><button class="btn small">{{$.T "adm.logo_upload"}}</button></p>
+  </form>
+  {{if ne $.Favicon "/static/favicon.png"}}<form method="post" action="/admin/favicon"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="remove" value="1"><p><button class="btn small ghost">{{$.T "adm.favicon_reset"}}</button></p></form>{{end}}
 </div>
 </div>
 </section>
@@ -87,18 +101,16 @@
 <div class="adm-group">
   <div class="adm-group-head">
     <h3>{{.TitleEN}} / {{.TitleES}}</h3>
-    <div class="actions">
-      <form method="post" action="/admin/sections/{{.ID}}/release"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="released" value="1"><button class="btn small">{{$.T "adm.release_rank"}}</button></form>
-      <form method="post" action="/admin/sections/{{.ID}}/release"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="released" value="1"><input type="hidden" name="show_pct" value="1"><button class="btn small">{{$.T "adm.release_pct"}}</button></form>
-      <form method="post" action="/admin/sections/{{.ID}}/release"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn small ghost">{{$.T "adm.hide"}}</button></form>
-    </div>
   </div>
+  {{if .Cats}}<details class="release"><summary>{{$.T "adm.publish"}}</summary>
+  {{template "releaseform" (releaseForm $ (print "/admin/sections/" .ID "/release") (index .Cats 0).Reveal)}}
+  </details>{{end}}
   {{if .Cats}}<ul class="cards">
     {{range .Cats}}<li class="card{{if eq .Phase "open"}} live{{end}}">
       <p class="card-top"><span class="label">{{if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span><span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span></p>
       <h4 class="card-t"><a href="/admin/categories/{{.ID}}">{{.TitleEN}} / {{.TitleES}}</a></h4>
       <p class="card-meta"><span>{{if not .From.IsZero}}<span class="nw">{{$.Date .From}}</span> – {{end}}{{if .To.IsZero}}{{$.T "vote.no_dates"}}{{else}}<span class="nw">{{$.Date .To}}</span>{{end}}</span></p>
-      <div class="card-foot"><span class="muted">{{if .Released}}{{if eq .Phase "closed"}}{{$.T "adm.released"}}{{else}}{{$.T "adm.released_waiting"}}{{end}}{{if .ShowPct}} (%){{end}}{{end}}</span><span class="go" aria-hidden="true">{{$.T "adm.open"}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
+      <div class="card-foot"><span class="muted">{{template "relstate" (relState $ .)}}</span><span class="go" aria-hidden="true">{{$.T "adm.open"}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
     </li>{{end}}
   </ul>{{else}}<p class="muted">{{$.T "adm.no_cats"}}</p>{{end}}
   <details class="add"><summary>{{$.T "adm.add_category"}}</summary>
@@ -107,7 +119,9 @@
   <details><summary>{{$.T "adm.edit_section"}}</summary>
   <form class="form" method="post" action="/admin/sections/{{.ID}}"><input type="hidden" name="csrf" value="{{$.CSRF}}">
     <div class="row"><div class="field"><label>{{$.T "adm.title_en"}}<input type="text" name="title_en" maxlength="120" value="{{.TitleEN}}"></label></div><div class="field"><label>{{$.T "adm.title_es"}}<input type="text" name="title_es" maxlength="120" value="{{.TitleES}}"></label></div><div class="field"><label>{{$.T "adm.position"}}<input type="number" name="position" value="{{.Position}}"></label></div></div>
-    <p><button class="btn small">{{$.T "adm.save"}}</button></p>
+    {{$w := window .Cats}}<div class="row"><div class="field"><label>{{$.T "adm.vote_from"}}<input type="datetime-local" name="vote_from" value="{{$.Input $w.From}}"></label></div><div class="field"><label>{{$.T "adm.vote_to"}}<input type="datetime-local" name="vote_to" value="{{$.Input $w.To}}"></label></div></div>
+    <p class="muted">{{$.T "adm.section_window_help"}}</p>
+    <p><button class="btn">{{$.T "adm.save"}}</button></p>
   </form>
   <form method="post" action="/admin/sections/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><label class="check"><input type="checkbox" required> <span>{{$.T "adm.delete_section_confirm"}}</span></label><p><button class="btn small danger">{{$.T "adm.delete"}}</button></p></form>
   </details>

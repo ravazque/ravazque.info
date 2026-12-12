@@ -281,7 +281,7 @@ func TestVoteFlow(t *testing.T) {
 		t.Fatal("released while open")
 	}
 	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
-	if r := post(boss, "/admin/categories/1/release", url.Values{"csrf": {bc}, "released": {"1"}}); r.Request.URL.RawQuery != "msg=saved" {
+	if r := post(boss, "/admin/categories/1/release", url.Values{"csrf": {bc}, "released": {"1"}, "names": {"1"}}); r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("release once closed", r.Request.URL)
 	}
 	if _, body := get(t, ana, e.ts.URL+"/results"); !strings.Contains(body, "bob Name") || strings.Contains(body, "%") && strings.Contains(body, "<progress") {
@@ -334,7 +334,7 @@ func TestTemplateKeys(t *testing.T) {
 			t.Errorf("missing text %q", k)
 		}
 	}
-	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed", "no_name", "bad_url", "bad_role", "bad_image"} {
+	for _, k := range []string{"saved", "deleted", "checked", "bad_date", "no_title", "bad_section", "bad_login", "not_signed_in", "not_eligible", "check_failed", "no_name", "bad_url", "bad_role", "bad_image", "scheduled", "scheduled_held"} {
 		if _, ok := texts["en"]["adm.msg."+k]; !ok {
 			t.Errorf("missing text adm.msg.%s", k)
 		}

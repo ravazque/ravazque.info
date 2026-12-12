@@ -120,6 +120,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /media/logo", s.media("logo"))
 	m.HandleFunc("GET /media/collab/{id}", s.media(""))
 	m.HandleFunc("POST /admin/logo", s.manager(s.adminLogo))
+	m.HandleFunc("GET /media/favicon", s.media("favicon"))
+	m.HandleFunc("POST /admin/favicon", s.manager(s.adminFavicon))
+	m.HandleFunc("POST /admin/view", s.admin(s.adminView))
 	m.HandleFunc("GET /refused", s.refused)
 	m.HandleFunc("GET /lang/{l}", s.setLang)
 	m.HandleFunc("GET /auth/login", s.login)
@@ -131,6 +134,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /results", s.results)
 	if s.C.Dev {
 		m.HandleFunc("GET /dev/login", s.devLogin)
+		m.HandleFunc("GET /dev/notice", s.devNotice)
 	}
 	m.HandleFunc("GET /me", s.user(s.me))
 	m.HandleFunc("POST /me/delete", s.user(s.deleteMe))

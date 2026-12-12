@@ -33,10 +33,15 @@ if (cd) {
   if (slow) cd.querySelector(".cd-s").hidden = true;
   const tick = () => {
     const n = Math.max(0, Math.floor((end - Date.now()) / 1000));
-    u.d.textContent = Math.floor(n / 86400);
-    u.h.textContent = Math.floor((n % 86400) / 3600);
-    u.m.textContent = Math.floor((n % 3600) / 60);
-    u.s.textContent = n % 60;
+    const set = (k, v) => {
+      u[k].textContent = v;
+      const l = u[k].nextElementSibling; // the unit's name, singular for 1
+      l.textContent = v === 1 ? l.dataset.one : l.dataset.other;
+    };
+    set("d", Math.floor(n / 86400));
+    set("h", Math.floor((n % 86400) / 3600));
+    set("m", Math.floor((n % 3600) / 60));
+    set("s", n % 60);
     if (n === 0) {
       clearInterval(timer);
       if (!sessionStorage.getItem("cd-reloaded")) {

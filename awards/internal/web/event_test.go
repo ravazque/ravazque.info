@@ -366,3 +366,69 @@ func TestLogo(t *testing.T) {
 		t.Fatal("no logo, 404", code)
 	}
 }
+
+// Publishing: how many places, with which figures and names, now or at a time; a section's window for all its categories.
+func TestRevealOptions(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	cat := &store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-24 * time.Hour), To: t0.Add(-time.Hour)}
+	e.db.SaveCategory(cat)
+	for i, v := range [][2]string{{"v1", "bob"}, {"v2", "bob"}, {"v3", "ana"}, {"v4", "boss"}} {
+		if err := e.db.Vote(cat.ID, v[0], "student", v[1], t0.Add(-time.Duration(2+i)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := postForm(t, boss, e.ts.URL+"/admin/sections/1/release", url.Values{"csrf": {csrf}, "released": {"1"}, "top": {"1"}, "votes": {"1"}})
+	if r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("publish", r.Request.URL)
+	}
+	_, body = get(t, ana, e.ts.URL+"/results")
+	if !contains(body, "<b>bob</b>") || contains(body, "<b>ana</b>") || !contains(body, "2 votes") || !contains(body, "4 votes in total") || contains(body, "bob Name") || contains(body, "%</span>") {
+		t.Fatal("the winner alone, with votes, no names nor shares", body)
+	}
+	// at a time: hidden until then
+	r = postForm(t, boss, e.ts.URL+"/admin/categories/1/release", url.Values{"csrf": {csrf}, "released": {"1"}, "names": {"1"}, "at": {"2026-12-08T15:00"}})
+	if r.Request.URL.RawQuery != "msg=scheduled" {
+		t.Fatal("schedule", r.Request.URL)
+	}
+	if _, body = get(t, ana, e.ts.URL+"/results"); contains(body, "<b>bob</b>") {
+		t.Fatal("shown before its time")
+	}
+	e.clock.Store(t0.Add(2 * time.Hour).UnixNano()) // 14:00 Madrid
+	if _, body = get(t, ana, e.ts.URL+"/results"); !contains(body, "<b>bob</b>") || !contains(body, "<b>boss</b>") {
+		t.Fatal("the whole ranking at its time", body)
+	}
+	// hide
+	postForm(t, boss, e.ts.URL+"/admin/categories/1/release", url.Values{"csrf": {csrf}, "released": {"0"}})
+	if _, body = get(t, ana, e.ts.URL+"/results"); contains(body, "<b>bob</b>") {
+		t.Fatal("hidden")
+	}
+	// the section's window goes to its categories
+	r = postForm(t, boss, e.ts.URL+"/admin/sections/1", url.Values{"csrf": {csrf}, "title_en": {"S"}, "vote_from": {"2026-12-20T10:00"}, "vote_to": {"2026-12-21T10:00"}})
+	if got, _ := e.db.Category(cat.ID); r.Request.URL.RawQuery != "msg=saved" || got.From.Format(time.RFC3339) != "2026-12-20T09:00:00Z" {
+		t.Fatal("section window", r.Request.URL, got.From)
+	}
+	if r := postForm(t, boss, e.ts.URL+"/admin/sections/1", url.Values{"csrf": {csrf}, "title_en": {"S"}, "vote_from": {"2026-12-20T10:00"}}); r.Request.URL.RawQuery != "msg=bad_date" {
+		t.Fatal("one end alone", r.Request.URL)
+	}
+}
+
+func TestDevNoticeOnlyInDev(t *testing.T) {
+	if code, _ := get(t, setup(t).client(), setup(t).ts.URL+"/dev/notice"); code != 404 {
+		t.Fatal("the notice preview is dev only", code)
+	}
+	e := setupDev(t)
+	code, body := get(t, e.client(), e.ts.URL+"/dev/notice")
+	if code != 200 || !contains(body, "rq-card") || !contains(body, "rq-pill") {
+		t.Fatal("the notice preview, landing and inside", code, body)
+	}
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, `href="/dev/notice"`) {
+		t.Fatal("the landing links the preview in dev")
+	}
+}

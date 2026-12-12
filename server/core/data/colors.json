@@ -65,6 +65,8 @@
  },
  "_what": {
   "accent": "The band, buttons and what is live (the 42 blue; a coalition colour replaces it when chosen).",
+  "awards": "The awards' notice (its rule, mark and button): the awards site's gold.",
+  "on-awards": "Text on awards.",
   "accent-data": "Series that only count (heatmaps, data bars): the accent a step darker in light mode.",
   "accent-ink": "Text and focus rings in the accent's colour, readable on the ground.",
   "on-accent": "Text on the accent (the band).",
@@ -83,6 +85,8 @@
  },
  "light": {
   "accent": "#00babc",
+  "awards": "#d9a826",
+  "on-awards": "#111417",
   "accent-data": "#009c9e",
   "accent-ink": "#007778",
   "on-accent": "#111417",
@@ -101,6 +105,8 @@
  },
  "dark": {
   "accent": "#00babc",
+  "awards": "#e8c25a",
+  "on-awards": "#111417",
   "accent-data": "#00babc",
   "accent-ink": "#00babc",
   "on-accent": "#111417",

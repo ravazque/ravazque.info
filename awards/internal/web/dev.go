@@ -118,7 +118,7 @@ func (s *Server) seedDev() error {
 			}
 		}
 	}
-	_, err = s.DB.Release(closed.ID, 0, true, true, now)
+	_, err = s.DB.Release(closed.ID, 0, true, store.Reveal{Pct: true, Names: true}, now)
 	return err
 }
 
@@ -128,4 +128,29 @@ func (s *Server) devVote(cat int64, voter, kind, nominee string, at time.Time) e
 		return nil
 	}
 	return s.DB.Vote(cat, voter, kind, nominee, at)
+}
+
+// devNotice (dev only): how the event's notice looks on ravazque.info, on its landing and inside it, light and dark, from
+// what /announce.json says now. A copy of that site's look (web/src/components/AwardsNotice.vue and v2.css's
+// .awards-*): change both together.
+func (s *Server) devNotice(w http.ResponseWriter, r *http.Request) {
+	e, now := s.event(), s.now()
+	short := func(d time.Duration) string {
+		n := int(max(d, 0) / time.Minute)
+		if n >= 1440 {
+			return fmt.Sprintf("%dd %dh", n/1440, n%1440/60)
+		}
+		return fmt.Sprintf("%dh %dm", n/60, n%60)
+	}
+	label, left := "dev.n_open", ""
+	switch {
+	case e.Open.IsZero():
+		label = "dev.n_tbd"
+	case now.Before(e.Open):
+		label, left = "dev.n_opens", short(e.Open.Sub(now))
+	case !e.Close.IsZero():
+		label, left = "dev.n_closes", short(e.Close.Sub(now))
+	}
+	s.render(w, r, s.whoIs(r), "devnotice", http.StatusOK, map[string]any{"Label": label, "Left": left,
+		"Shown": e.Notice && (e.Close.IsZero() || now.Before(e.Close))})
 }

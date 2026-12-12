@@ -42,6 +42,21 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	// columns added after the first release: SQLite has no ADD COLUMN IF NOT EXISTS
+	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
+		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"}} {
+		var n int
+		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
+			db.Close()
+			return nil, err
+		}
+		if n == 0 {
+			if _, err := db.Exec(`ALTER TABLE ` + c[0] + ` ADD COLUMN ` + c[1] + ` ` + c[2]); err != nil {
+				db.Close()
+				return nil, err
+			}
+		}
+	}
 	return &Store{db}, nil
 }
 
@@ -159,11 +174,24 @@ type Category struct {
 	Mode             string // open | list
 	From, To         time.Time
 	AllowChange      bool
-	Released         bool
-	ShowPct          bool
+	Released         bool // published now (Reveal.At may publish it later)
+	Reveal           Reveal
+}
+
+// Reveal is what a category's published results show, and when a scheduled release comes.
+type Reveal struct {
+	Top        int  // places shown: 0 = all, 1 = the winner, 3 = the podium (ties at the edge come too)
+	Pct, Votes bool // each one's share, each one's count and the total
+	Names      bool // display names beside the logins
+	At         time.Time
 }
 
 func (c Category) Phase(now time.Time) rules.Phase { return rules.PhaseOf(now, c.From, c.To) }
+
+// Visible: its results are out: voting has closed, and it was published or its scheduled time has come.
+func (c Category) Visible(now time.Time) bool {
+	return c.Phase(now) == rules.Closed && (c.Released || !c.Reveal.At.IsZero() && !now.Before(c.Reveal.At))
+}
 
 func (s *Store) SaveSection(x *Section) error {
 	if x.ID == 0 {
@@ -207,14 +235,15 @@ func (s *Store) DeleteCategory(id int64) error {
 	return err
 }
 
-const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct`
+const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct,
+	reveal_top, show_votes, show_names, release_at`
 
 func scanCategory(sc interface{ Scan(...any) error }) (Category, error) {
 	var c Category
-	var from, to int64
+	var from, to, at int64
 	err := sc.Scan(&c.ID, &c.SectionID, &c.TitleEN, &c.TitleES, &c.DescEN, &c.DescES, &c.Position, &c.Mode, &from, &to,
-		&c.AllowChange, &c.Released, &c.ShowPct)
-	c.From, c.To = fromUnix(from), fromUnix(to)
+		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at)
+	c.From, c.To, c.Reveal.At = fromUnix(from), fromUnix(to), fromUnix(at)
 	return c, err
 }
 
@@ -261,37 +290,50 @@ func (s *Store) Sections() ([]Section, error) {
 	return out, rows.Err()
 }
 
-// Release shows (or hides) a category's results, with or without percentages; section > 0 does all its categories.
-// Release shows or hides a category's results, or every one of a section's. It shows closed categories only (results
-// never go out while people can still vote, nor before they could) and returns how many it held back.
-func (s *Store) Release(category, section int64, released, showPct bool, now time.Time) (int, error) {
+// Release publishes a category's results (or every one of a section's) with what rv shows: now when rv.At is zero,
+// else at rv.At; on=false hides them and drops a schedule. Results never go out while people can still vote, nor before
+// they could: a release now skips categories not closed, a scheduled one keeps them hidden until they close. It returns
+// how many will not show (now, or at rv.At).
+func (s *Store) Release(category, section int64, on bool, rv Reveal, now time.Time) (int, error) {
 	col, id := "id", category
 	if section > 0 {
 		col, id = "section_id", section
 	}
-	closed := "1"
+	closedBy := "vote_from > 0 AND vote_to > 0 AND vote_from <= ?1 AND vote_to <= ?1"
+	where, released, t := " AND "+closedBy, true, now
+	switch {
+	case !on:
+		where, released, rv = "", false, Reveal{}
+	case !rv.At.IsZero():
+		where, released, t = "", false, rv.At
+	}
+	r, err := s.db.Exec(`UPDATE categories SET released = ?2, show_pct = ?3, reveal_top = ?4, show_votes = ?5, show_names = ?6,
+		release_at = ?7 WHERE `+col+` = ?8`+where, t.Unix(), released, rv.Pct, rv.Top, rv.Votes, rv.Names, unix(rv.At), id)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := r.RowsAffected(); err != nil {
+		return 0, err
+	}
+	if !on {
+		return 0, nil
+	}
+	var held int
+	if err := s.db.QueryRow(`SELECT count(*) FROM categories WHERE `+col+` = ?2 AND NOT (`+closedBy+`)`, t.Unix(), id).Scan(&held); err != nil {
+		return 0, err
+	}
 	if released {
-		closed = "vote_from > 0 AND vote_to > 0 AND vote_from <= ?3 AND vote_to <= ?3"
-	}
-	r, err := s.db.Exec(`UPDATE categories SET released = ?1, show_pct = ?2 WHERE `+col+` = ?4 AND (`+closed+`)`,
-		released, showPct, now.Unix(), id)
-	if err != nil {
-		return 0, err
-	}
-	done, err := r.RowsAffected()
-	if err != nil {
-		return 0, err
-	}
-	var all int64
-	if err := s.db.QueryRow(`SELECT COUNT(*) FROM categories WHERE `+col+` = ?`, id).Scan(&all); err != nil {
-		return 0, err
-	}
-	if released && done > 0 {
 		if err := s.SetSetting("last_release", strconv.FormatInt(now.Unix(), 10)); err != nil {
 			return 0, err
 		}
 	}
-	return int(all - done), nil
+	return held, nil
+}
+
+// SetSectionWindow gives every category of a section the same voting window.
+func (s *Store) SetSectionWindow(section int64, from, to time.Time) error {
+	_, err := s.db.Exec(`UPDATE categories SET vote_from = ?, vote_to = ? WHERE section_id = ?`, unix(from), unix(to), section)
+	return err
 }
 
 // ---- nominees and vetoes
@@ -581,9 +623,12 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 func (s *Store) Purge(days int, now time.Time) (bool, error) {
 	last, _ := strconv.ParseInt(s.Setting("last_release"), 10, 64)
 	var pending, total int
-	if err := s.db.QueryRow(`SELECT count(*) FILTER (WHERE released = 0), count(*) FROM categories`).Scan(&pending, &total); err != nil {
+	var came int64 // the latest scheduled release that has come
+	if err := s.db.QueryRow(`SELECT count(*) FILTER (WHERE released = 0 AND NOT (release_at > 0 AND release_at <= ?1)), count(*),
+		coalesce(max(release_at) FILTER (WHERE release_at <= ?1), 0) FROM categories`, now.Unix()).Scan(&pending, &total, &came); err != nil {
 		return false, err
 	}
+	last = max(last, came)
 	if days <= 0 || last == 0 || total == 0 || pending > 0 || now.Before(time.Unix(last, 0).AddDate(0, 0, days)) {
 		return false, nil
 	}

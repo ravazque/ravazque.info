@@ -1,0 +1,23 @@
+{{define "title"}}{{.T "dev.n_title"}} · {{.Name}}{{end}}
+{{define "head"}}<link rel="stylesheet" href="/static/rqnotice.css?v={{.V}}">{{end}}
+{{define "rqcard"}}{{$e := .P.Event}}<div class="rq-card"><div class="rq-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><b>{{or (.P.Pick $e.NameEN $e.NameES) .P.Name}}</b><span class="rq-x" aria-hidden="true">–</span></div>
+{{with .P.Pick $e.AnnounceEN $e.AnnounceES}}<p class="rq-text">{{.}}</p>{{end}}
+<p class="rq-when"><span>{{.P.T .D.Label}}</span>{{with .D.Left}}<b>{{.}}</b>{{end}}</p>
+<span class="rq-go">{{.P.T "dev.n_go"}} →</span></div>{{end}}
+{{define "rqframes"}}
+<div class="rq-frame"><p class="rq-cap">{{.P.T "dev.n_landing"}}</p>
+  <div class="rq-landing"><div class="rq-plan"></div><div class="rq-ltext">{{template "rqcard" .}}<h3>ravazque.info</h3><p class="rq-tag">{{.P.T "dev.n_tagline"}}</p><span class="rq-btn">{{.P.T "dev.n_signin"}}</span></div></div></div>
+<div class="rq-frame"><p class="rq-cap">{{.P.T "dev.n_inside"}}</p>
+  <div class="rq-app"><div class="rq-band"><b>ravazque.info</b><span>Profile · Projects · Evaluations · 42 Madrid</span></div>
+  <div class="rq-body"><div class="rq-float">{{template "rqcard" .}}</div><h3>Profile</h3><div class="rq-lines"><i></i><i></i><i></i></div>
+  <p class="rq-cap">{{.P.T "dev.n_min"}}</p><span class="rq-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg><b>{{or (.P.Pick .P.Event.NameEN .P.Event.NameES) .P.Name}}</b>{{with .D.Left}}<span>{{.}}</span>{{end}}</span></div></div></div>
+{{end}}
+{{define "content"}}
+<h1>{{.T "dev.n_title"}}</h1>
+<p class="muted">{{.T "dev.n_help"}}</p>
+{{if not .D.Shown}}<p class="note bad">{{.T "dev.n_off"}}</p>{{end}}
+<div class="rq-grid">
+  <section class="rq rq-light"><h2>{{.T "dev.n_light"}}</h2>{{template "rqframes" (withPage . .D)}}</section>
+  <section class="rq rq-dark"><h2>{{.T "dev.n_dark"}}</h2>{{template "rqframes" (withPage . .D)}}</section>
+</div>
+{{end}}

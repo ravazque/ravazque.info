@@ -68,6 +68,8 @@ type page struct {
 	Ticker     []string
 	Theme      string
 	Logo       string // the emblem's URL: the owner's upload, else the built-in one
+	Favicon    string // the tab's icon: the owner's upload, else the built-in one
+	Viewing    bool   // an admin seeing the site as a student (adminView)
 	Event      event
 	V          string // the static files' version, so a deploy is never hidden by the hour of cache
 	CSRF       string
@@ -95,9 +97,16 @@ func (s *Server) page(r *http.Request, wh who, d any) page {
 	if at := s.DB.ImageAt("logo"); at != 0 {
 		p.Logo = "/media/logo?v=" + strconv.FormatInt(at, 10)
 	}
+	p.Favicon = "/static/favicon.png"
+	if at := s.DB.ImageAt("favicon"); at != 0 {
+		p.Favicon = "/media/favicon?v=" + strconv.FormatInt(at, 10)
+	}
 	if wh.user != nil {
 		role := s.role(wh.user.Login)
 		p.Admin, p.Manager, p.Owner, p.CSRF = role != "", role == "owner" || role == "admin", role == "owner", wh.sess.CSRF
+		if c, err := r.Cookie(viewCookie); err == nil && c.Value == "user" && p.Admin {
+			p.Admin, p.Manager, p.Owner, p.Viewing = false, false, false, true
+		}
 	}
 	return p
 }
@@ -210,8 +219,26 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 			}
 			return map[string]any{"P": p, "C": c}
 		},
-		"credits":  func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
-		"lines":    lines,
+		"credits": func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
+		"lines":   lines,
+		"releaseForm": func(p page, action string, r store.Reveal) map[string]any {
+			return map[string]any{"P": p, "Action": action, "R": r}
+		},
+		"withPage": func(p page, d any) map[string]any { return map[string]any{"P": p, "D": d} },
+		"relState": func(p page, c catView) map[string]any { return map[string]any{"P": p, "C": c} },
+		// window: the voting window the section's categories share; zero when they differ
+		"window": func(cats []catView) store.Category {
+			if len(cats) == 0 {
+				return store.Category{}
+			}
+			w := cats[0].Category
+			for _, c := range cats[1:] {
+				if !c.From.Equal(w.From) || !c.To.Equal(w.To) {
+					return store.Category{}
+				}
+			}
+			return w
+		},
 		"linkKind": linkKind,
 	}
 	names, err := fs.Glob(files, "templates/*.html")

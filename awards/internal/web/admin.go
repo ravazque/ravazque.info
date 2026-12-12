@@ -1,8 +1,10 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"encoding/csv"
+	"image/png"
 	"io"
 	"log/slog"
 	"maps"
@@ -88,7 +90,7 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 		return
 	}
 	s.render(w, r, wh, "admin_category", http.StatusOK, map[string]any{
-		"C": catView{*c, c.Phase(s.now()), ""}, "Sections": secs, "Nominees": nominees, "Vetoes": vetoes, "PoolSize": len(pool),
+		"C": catView{*c, c.Phase(s.now()), "", c.Visible(s.now())}, "Sections": secs, "Nominees": nominees, "Vetoes": vetoes, "PoolSize": len(pool),
 		"Rows": rows, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"),
 	})
 }
@@ -155,6 +157,9 @@ func (s *Server) adminSettings(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	if _, ok := r.PostForm["theme"]; ok {
 		kv = append(kv, [2]string{"theme", theme(r.PostFormValue("theme"))})
+	}
+	if v, ok := r.PostForm["photo_shape"]; ok {
+		kv = append(kv, [2]string{"photo_shape", map[bool]string{true: "round", false: ""}[len(v) > 0 && v[0] == "round"]})
 	}
 	for k, n := range settingText {
 		if _, ok := r.PostForm[k]; ok {
@@ -225,6 +230,54 @@ func (s *Server) adminLogo(w http.ResponseWriter, r *http.Request, wh who) {
 	back(w, r, "/admin#landing", "saved")
 }
 
+// adminFavicon replaces the browser tab's icon (and the phone's home-screen one), or (remove=1) brings back the built-in
+// one: a square PNG from 32 to 1024 px.
+func (s *Server) adminFavicon(w http.ResponseWriter, r *http.Request, wh who) {
+	if r.PostFormValue("remove") == "1" {
+		if err := s.DB.DeleteImage("favicon"); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		back(w, r, "/admin#landing", "saved")
+		return
+	}
+	f, _, err := r.FormFile("favicon")
+	if err != nil {
+		back(w, r, "/admin#landing", "bad_favicon")
+		return
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, maxLogo+1))
+	if err != nil || len(b) > maxLogo || imageType(b) != "image/png" {
+		back(w, r, "/admin#landing", "bad_favicon")
+		return
+	}
+	c, err := png.DecodeConfig(bytes.NewReader(b))
+	if err != nil || c.Width != c.Height || c.Width < 32 || c.Width > 1024 {
+		back(w, r, "/admin#landing", "bad_favicon")
+		return
+	}
+	if err := s.DB.SetImage("favicon", "image/png", b, s.now()); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#landing", "saved")
+}
+
+// adminView: any admin sees the site as a student does (no panel link, no admin bits) until they turn it off. Only how
+// pages look: the gates still check the role, so the panel stays theirs.
+func (s *Server) adminView(w http.ResponseWriter, r *http.Request, wh who) {
+	if r.PostFormValue("as") == "user" {
+		s.setCookie(w, viewCookie, "user", 0)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	s.setCookie(w, viewCookie, "", -1)
+	http.Redirect(w, r, "/admin", http.StatusSeeOther)
+}
+
+const viewCookie = "awards_view"
+
 // media serves a stored image: the logo, or a collaborator's photo while the landing shows the credits. A ?v= names
 // one version: the logo is cached for good, a photo for an hour (it must go soon after Delete my data).
 func (s *Server) media(key string) http.HandlerFunc {
@@ -248,7 +301,7 @@ func (s *Server) media(key string) http.HandlerFunc {
 			return
 		}
 		w.Header().Set("Content-Type", im.Type)
-		if key != "logo" {
+		if key != "logo" && key != "favicon" {
 			w.Header().Set("Cache-Control", "public, max-age=3600")
 		} else if r.URL.Query().Has("v") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -416,9 +469,23 @@ func (s *Server) adminSaveSection(w http.ResponseWriter, r *http.Request, wh who
 		back(w, r, "/admin", "no_title")
 		return
 	}
+	// a window given (either end) goes to every category of the section; none leaves theirs
+	from, ok1 := madridTime(r.PostFormValue("vote_from"))
+	to, ok2 := madridTime(r.PostFormValue("vote_to"))
+	window := !from.IsZero() || !to.IsZero()
+	if !ok1 || !ok2 || window && (from.IsZero() || to.IsZero() || !to.After(from)) {
+		back(w, r, "/admin#categories", "bad_date")
+		return
+	}
 	if err := s.DB.SaveSection(x); err != nil {
 		s.oops(w, r, wh, err)
 		return
+	}
+	if window {
+		if err := s.DB.SetSectionWindow(x.ID, from, to); err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
 	}
 	back(w, r, "/admin", "saved")
 }
@@ -444,7 +511,7 @@ func (s *Server) adminSaveCategory(w http.ResponseWriter, r *http.Request, wh wh
 	if c.ID > 0 {
 		to0 = "/admin/categories/" + r.PathValue("id")
 		if old, err := s.DB.Category(c.ID); err == nil {
-			c.Released, c.ShowPct = old.Released, old.ShowPct
+			c.Released, c.Reveal = old.Released, old.Reveal
 		}
 	}
 	switch {
@@ -481,16 +548,32 @@ func (s *Server) adminRelease(w http.ResponseWriter, r *http.Request, wh who) {
 		cat = pathID(r)
 		to = "/admin/categories/" + r.PathValue("id")
 	}
-	held, err := s.DB.Release(cat, sec, r.PostFormValue("released") == "1", r.PostFormValue("show_pct") == "1", s.now())
+	f := r.PostFormValue
+	at, ok := madridTime(f("at"))
+	if !ok {
+		back(w, r, to, "bad_date")
+		return
+	}
+	top, _ := strconv.Atoi(f("top"))
+	if top != 1 && top != 3 {
+		top = 0
+	}
+	rv := store.Reveal{Top: top, Pct: f("pct") == "1", Votes: f("votes") == "1", Names: f("names") == "1", At: at}
+	held, err := s.DB.Release(cat, sec, f("released") == "1", rv, s.now())
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}
-	if held > 0 {
+	switch {
+	case !at.IsZero() && held > 0:
+		back(w, r, to, "scheduled_held")
+	case !at.IsZero():
+		back(w, r, to, "scheduled")
+	case held > 0:
 		back(w, r, to, "not_closed")
-		return
+	default:
+		back(w, r, to, "saved")
 	}
-	back(w, r, to, "saved")
 }
 
 // adminNominee adds or removes a nominee; only someone who signed in (and so accepted the policy) can be added.

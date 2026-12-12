@@ -183,7 +183,7 @@ func TestPurge(t *testing.T) {
 	if ran, _ := s.Purge(30, now); ran {
 		t.Fatal("nothing released yet")
 	}
-	_, err := s.Release(c.ID, 0, true, false, now.Add(2*time.Hour))
+	_, err := s.Release(c.ID, 0, true, Reveal{}, now.Add(2*time.Hour))
 	must(t, err)
 	if ran, _ := s.Purge(30, now.AddDate(0, 0, 29)); ran {
 		t.Fatal("too early")
@@ -209,10 +209,10 @@ func TestReleaseSection(t *testing.T) {
 	s, c := fixture(t)
 	open := &Category{SectionID: c.SectionID, TitleEN: "Open", From: now, To: now.Add(5 * time.Hour)}
 	must(t, s.SaveCategory(open))
-	held, err := s.Release(0, c.SectionID, true, true, now.Add(2*time.Hour))
+	held, err := s.Release(0, c.SectionID, true, Reveal{Pct: true}, now.Add(2*time.Hour))
 	must(t, err)
 	got, _ := s.Category(c.ID)
-	if !got.Released || !got.ShowPct {
+	if !got.Released || !got.Reveal.Pct {
 		t.Fatal("section release", got)
 	}
 	if o, _ := s.Category(open.ID); held != 1 || o.Released {
@@ -223,12 +223,12 @@ func TestReleaseSection(t *testing.T) {
 // Results never go out while people can still vote (or before they could).
 func TestReleaseOnlyClosed(t *testing.T) {
 	s, c := fixture(t)
-	if held, err := s.Release(c.ID, 0, true, false, now); err != nil || held != 1 {
+	if held, err := s.Release(c.ID, 0, true, Reveal{}, now); err != nil || held != 1 {
 		t.Fatal("open category released", held, err)
 	}
 	soon := &Category{SectionID: c.SectionID, TitleEN: "Soon"}
 	must(t, s.SaveCategory(soon))
-	if held, _ := s.Release(soon.ID, 0, true, false, now); held != 1 {
+	if held, _ := s.Release(soon.ID, 0, true, Reveal{}, now); held != 1 {
 		t.Fatal("upcoming category released", held)
 	}
 	for _, id := range []int64{c.ID, soon.ID} {
@@ -236,7 +236,7 @@ func TestReleaseOnlyClosed(t *testing.T) {
 			t.Fatal("released", id)
 		}
 	}
-	if held, err := s.Release(c.ID, 0, false, false, now); err != nil || held != 0 {
+	if held, err := s.Release(c.ID, 0, false, Reveal{}, now); err != nil || held != 0 {
 		t.Fatal("hiding is always allowed", held, err)
 	}
 }
@@ -319,5 +319,71 @@ func TestImages(t *testing.T) {
 	must(t, s.DeleteImage("logo"))
 	if s.ImageAt("logo") != 0 {
 		t.Fatal("deleted")
+	}
+}
+
+// A release can wait for a time: the results show once it has come and voting has closed; what shows is kept.
+func TestScheduledRelease(t *testing.T) {
+	s, c := fixture(t)
+	gala := now.Add(3 * time.Hour)
+	held, err := s.Release(0, c.SectionID, true, Reveal{Top: 3, Votes: true, Names: true, At: gala}, now)
+	must(t, err)
+	got, _ := s.Category(c.ID)
+	if held != 0 || got.Released || !got.Reveal.At.Equal(gala) || got.Reveal.Top != 3 || !got.Reveal.Votes || !got.Reveal.Names || got.Reveal.Pct {
+		t.Fatalf("scheduled: %d %+v", held, got)
+	}
+	if got.Visible(now.Add(2*time.Hour)) || !got.Visible(gala) {
+		t.Fatal("visible from the gala on, not before")
+	}
+	if ran, _ := s.Purge(30, now.AddDate(0, 0, 31)); !ran {
+		t.Fatal("a release that came counts for the purge")
+	}
+	// hiding clears the schedule
+	s.Release(c.ID, 0, false, Reveal{}, now)
+	if got, _ := s.Category(c.ID); got.Visible(gala) || !got.Reveal.At.IsZero() {
+		t.Fatal("hidden", got)
+	}
+	// the gala before the end of voting: nothing shows until it closes
+	late := &Category{SectionID: c.SectionID, TitleEN: "Late", From: now, To: now.Add(5 * time.Hour)}
+	must(t, s.SaveCategory(late))
+	if held, _ := s.Release(late.ID, 0, true, Reveal{At: gala}, now); held != 1 {
+		t.Fatal("held: still open at the gala", held)
+	}
+	if got, _ := s.Category(late.ID); got.Visible(gala) || !got.Visible(now.Add(5*time.Hour)) {
+		t.Fatal("shows once closed")
+	}
+}
+
+func TestSectionWindow(t *testing.T) {
+	s, c := fixture(t)
+	other := &Category{SectionID: c.SectionID, TitleEN: "Other"}
+	must(t, s.SaveCategory(other))
+	from, to := now.Add(24*time.Hour), now.Add(48*time.Hour)
+	must(t, s.SetSectionWindow(c.SectionID, from, to))
+	for _, id := range []int64{c.ID, other.ID} {
+		if got, _ := s.Category(id); !got.From.Equal(from) || !got.To.Equal(to) {
+			t.Fatal("window", got)
+		}
+	}
+}
+
+// A database from before the release options gets their columns on open.
+func TestNewColumns(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.db")
+	s, err := Open(path)
+	must(t, err)
+	for _, c := range []string{"reveal_top", "show_votes", "show_names", "release_at"} {
+		_, err := s.db.Exec(`ALTER TABLE categories DROP COLUMN ` + c)
+		must(t, err)
+	}
+	s.Close()
+	s, err = Open(path)
+	must(t, err)
+	defer s.Close()
+	must(t, s.SaveSection(&Section{TitleEN: "S"}))
+	c := &Category{SectionID: 1, TitleEN: "C"}
+	must(t, s.SaveCategory(c))
+	if got, err := s.Category(c.ID); err != nil || !got.Reveal.Names {
+		t.Fatal("names shown by default", got, err)
 	}
 }

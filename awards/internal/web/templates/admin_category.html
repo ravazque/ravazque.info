@@ -1,10 +1,10 @@
 {{define "title"}}{{.D.C.TitleEN}} · {{.T "nav.admin"}}{{end}}
 {{define "content"}}
 {{$c := .D.C}}
-<p><a href="/admin#categories">← {{.T "adm.title"}}</a></p>
+<p><a class="backlink" href="/admin#categories"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>{{.T "adm.title"}}</span></a></p>
 <h1>{{$c.TitleEN}} / {{$c.TitleES}}</h1>
 {{with .D.Msg}}<p class="note{{if eq . "saved"}} ok{{else}} bad{{end}}" role="status">{{$.T (print "adm.msg." .)}}</p>{{end}}
-<p class="meta"><span class="tag {{$c.Phase}}">{{.T (print "phase." $c.Phase)}}</span> <span class="nw">{{.Date $c.From}}</span> – <span class="nw">{{.Date $c.To}}</span> · {{.T "adm.pool" .D.PoolSize}}{{if $c.Released}} · {{if eq $c.Phase "closed"}}{{.T "adm.released"}}{{else}}{{.T "adm.released_waiting"}}{{end}}{{if $c.ShowPct}} (%){{end}}{{end}}</p>
+<p class="meta"><span class="tag {{$c.Phase}}">{{.T (print "phase." $c.Phase)}}</span> <span class="nw">{{.Date $c.From}}</span> – <span class="nw">{{.Date $c.To}}</span> · {{.T "adm.pool" .D.PoolSize}} · {{template "relstate" (relState $ $c)}}</p>
 
 <div class="adm-cols">
 <section class="admin-sec">
@@ -13,12 +13,9 @@
   <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col" class="num">{{.T "adm.votes"}}</th><th scope="col" class="num">%</th></tr>
   {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{$t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{$.Pct $t.Votes $.D.Total}}</td></tr>{{end}}
 </table></div><p class="muted">{{.T "res.total" .D.Total}}</p>{{else}}<p class="muted">{{.T "adm.no_votes"}}</p>{{end}}
-<div class="actions">
-  {{if eq $c.Phase "closed"}}<form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="released" value="1"><button class="btn small">{{.T "adm.release_rank"}}</button></form>
-  <form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="released" value="1"><input type="hidden" name="show_pct" value="1"><button class="btn small">{{.T "adm.release_pct"}}</button></form>
-  {{else}}<p class="muted">{{.T "adm.release_after"}}</p>{{end}}
-  {{if $c.Released}}<form method="post" action="/admin/categories/{{$c.ID}}/release"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn small ghost">{{.T "adm.hide"}}</button></form>{{end}}
-</div>
+<h3>{{.T "adm.publish"}}</h3>
+{{if ne $c.Phase "closed"}}<p class="muted">{{.T "adm.release_after"}}</p>{{end}}
+{{template "releaseform" (releaseForm $ (print "/admin/categories/" $c.ID "/release") $c.Reveal)}}
 <h3>{{.T "adm.voters"}}</h3>
 {{template "states" (states $ .D.States)}}
 </section>

@@ -54,6 +54,10 @@ const syncWait = computed(() => {
   if (s.state === "failed") return f.value.t("status.failed");
   return s.next_refresh_in > 0 ? f.value.t("refresh.next_in", { time: waitText(s.next_refresh_in) }) : "";
 });
+// the refresh button tells its state by itself: filled when it can go, the time left (dashed) while it can't, the
+// reading's progress inside it while it runs
+const pct = computed(() => Math.round(100 * (status.value?.progress || 0)));
+const refreshState = computed(() => (busy.value ? "busy" : status.value?.frozen ? "off" : (status.value?.next_refresh_in || 0) > 0 ? "wait" : "ready"));
 const fresh = computed(() => !!status.value?.last && Date.now() - new Date(status.value.last).getTime() < 3600e3);
 
 async function refresh() {
@@ -93,9 +97,21 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
     </nav>
     <div class="topbar-end">
       <div v-if="status && !offline && (!simple || busy || status.state === 'failed')" class="sync" aria-live="polite">
-        <span v-if="syncWait" :class="busy ? 'visually-hidden' : 'wait'">{{ syncWait }}</span>
-        <div v-if="busy" class="progress"><i :style="{ width: Math.round(100 * (status.progress || 0)) + '%' }"></i></div>
-        <button v-if="!simple" class="btn on-band" type="button" :disabled="busy || status.next_refresh_in > 0 || status.frozen" :title="syncWait || undefined" @click="refresh">{{ f.t("refresh.button") }}</button>
+        <template v-if="simple">
+          <span v-if="syncWait" :class="busy ? 'visually-hidden' : 'wait'">{{ syncWait }}</span>
+          <div v-if="busy" class="progress"><i :style="{ width: pct + '%' }"></i></div>
+        </template>
+        <template v-else>
+          <span v-if="busy || status.state === 'failed'" class="visually-hidden">{{ syncWait }}</span>
+          <button class="btn on-band refresh" :class="refreshState" type="button" :disabled="refreshState !== 'ready'" :title="syncWait || undefined" :style="busy ? { '--p': pct + '%' } : undefined" @click="refresh">
+            <i v-if="busy" class="fill" aria-hidden="true"></i>
+            <svg v-if="refreshState === 'wait'" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2" /></svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true" :class="{ spin: busy }"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" /></svg>
+            <span v-if="refreshState === 'wait'" class="t">{{ waitText(status.next_refresh_in) }}<span class="visually-hidden"> · {{ syncWait }}</span></span>
+            <span v-else-if="busy" class="t"><span class="rw">{{ f.t("refresh.button") }} · </span>{{ pct }}%</span>
+            <span v-else class="t">{{ f.t("refresh.button") }}</span>
+          </button>
+        </template>
       </div>
       <div v-if="page || nav" class="best-anchor">
         <details class="pop best-wrap" @toggle="($event.target as HTMLDetailsElement).open && tourDone()">

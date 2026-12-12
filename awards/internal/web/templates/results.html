@@ -8,11 +8,11 @@
 {{if $r.Rows}}{{$solo := or (eq (len $r.Rows) 1) (ne (index $r.Rows 1).Rank 1)}}
 <ol class="ranking">
   {{range $i, $t := $r.Rows}}
-  <li{{if eq $t.Rank 1}} class="{{if $solo}}top{{else}}first{{end}}"{{end}}><span class="n">{{$t.Rank}}</span><span class="who"><b>{{$t.Login}}</b><span>{{$t.Name}}</span></span>
-  {{if $r.ShowPct}}<span class="p">{{$.Pct $t.Votes $r.Total}} %</span><progress max="{{$r.Total}}" value="{{$t.Votes}}">{{$.Pct $t.Votes $r.Total}} %</progress>{{else}}<span></span>{{end}}</li>
+  {{$rv := $r.Reveal}}<li{{if eq $t.Rank 1}} class="{{if $solo}}top{{else}}first{{end}}"{{end}}><span class="n">{{$t.Rank}}</span><span class="who"><b>{{$t.Login}}</b>{{if $rv.Names}}<span>{{$t.Name}}</span>{{end}}</span>
+  <span class="p">{{if $rv.Votes}}{{$.T "res.votes" $t.Votes}}{{end}}{{if and $rv.Votes $rv.Pct}} · {{end}}{{if $rv.Pct}}{{$.Pct $t.Votes $r.Total}} %{{end}}</span>{{if or $rv.Pct $rv.Votes}}<progress max="{{$r.Total}}" value="{{$t.Votes}}">{{$.Pct $t.Votes $r.Total}} %</progress>{{end}}</li>
   {{end}}
 </ol>
-{{if $r.ShowPct}}<p class="muted">{{$.T "res.total" $r.Total}}</p>{{end}}
+{{if $r.Reveal.Votes}}<p class="muted">{{$.T "res.total" $r.Total}}</p>{{end}}
 {{else}}<p class="muted">{{$.T "res.no_votes"}}</p>{{end}}
 {{end}}
 {{else}}

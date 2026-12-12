@@ -1,0 +1,44 @@
+/* dev only (/dev/notice): ravazque.info's look for its awards notice, a copy of its tokens (ui.json/colors.json) and of
+   v2.css's .awards-* rules. Change them with that site's. */
+.rq { --ground: #f7f8f8; --ink: #111417; --text-2: #3b4246; --rule: #c9ced0; --rule-strong: #111417; --accent: #00babc; --on-accent: #111417; --awards: #d9a826; --on-awards: #111417; --sunken: #eceeef;
+  font-family: "Schibsted Grotesk", system-ui, sans-serif; }
+.rq-dark { --ground: #0f1214; --ink: #eef1f2; --text-2: #c2c9cc; --rule: #2b3236; --rule-strong: #eef1f2; --sunken: #1a1f22; --awards: #e8c25a; }
+.rq-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 2rem; margin-top: 1.5rem; }
+.rq h2 { margin: 0 0 .75rem; }
+.rq-frame { margin-bottom: 1.5rem; }
+.rq-cap { margin: 0 0 .4rem; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2, #55555c); }
+.rq-landing, .rq-app { background: var(--ground); color: var(--ink); border: 1px solid #8888; overflow: hidden; }
+.rq-landing { display: grid; grid-template-columns: 30% 1fr; min-height: 340px; }
+.rq-plan { background: var(--accent); }
+.rq-ltext { padding: 20px; display: flex; flex-direction: column; gap: 10px; justify-content: center; }
+.rq-ltext h3, .rq-body h3 { margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: -.04em; line-height: .95; padding-bottom: 8px; border-bottom: 5px solid var(--rule-strong); }
+.rq-tag { margin: 0; color: var(--text-2); font-size: .9rem; }
+.rq-btn { align-self: flex-start; padding: .5rem 1rem; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.rq-band { display: flex; align-items: center; gap: 1.5rem; height: 44px; padding: 0 14px; background: var(--accent); color: var(--on-accent); font-size: .8rem; }
+.rq-band span { opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rq-body { position: relative; padding: 18px 14px 20px; min-height: 360px; }
+.rq-float { position: absolute; top: 10px; right: 10px; }
+.rq-lines i { display: block; height: 8px; margin-top: 12px; width: 52%; background: var(--sunken); }
+.rq-lines i:nth-child(2) { width: 44%; } .rq-lines i:nth-child(3) { width: 48%; }
+.rq-body > .rq-cap { margin-top: 200px; }
+/* the notice, as on ravazque.info */
+.rq-card { width: min(300px, 100%); background: var(--ground); border: 2px solid var(--rule-strong); border-top: 6px solid var(--awards); padding: 10px 12px 12px; color: var(--ink); }
+/* the landing: short, in the text column's top right corner */
+.rq-landing { position: relative; }
+.rq-ltext .rq-card { position: absolute; top: 10px; right: 10px; width: 250px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 6px 8px 8px 10px; border-top-width: 4px; }
+.rq-ltext .rq-head, .rq-ltext .rq-text { flex: 1 1 100%; }
+.rq-ltext .rq-text { margin: 0; font-size: .75rem; -webkit-line-clamp: 2; line-clamp: 2; }
+.rq-ltext .rq-when { flex: 1; margin: 0; } .rq-ltext .rq-when b { font-size: 1rem; }
+.rq-ltext .rq-go { padding: .3rem .6rem; font-size: .8rem; }
+.rq-ltext { padding-top: 120px; }
+.rq-head { display: flex; align-items: center; gap: 8px; }
+.rq-head svg, .rq-pill svg { flex: none; color: var(--awards); width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.rq-head b { flex: 1; font-weight: 800; }
+.rq-x { color: var(--text-2); }
+.rq-text { margin: 6px 0 0; font-size: .85rem; line-height: 1.4; color: var(--text-2); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rq-when { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 10px; font-size: .8rem; color: var(--text-2); }
+.rq-when b { font-size: 1.3rem; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rq-go { display: block; text-align: center; padding: .5rem; background: var(--awards); color: var(--on-awards); font-weight: 700; font-size: .9rem; }
+.rq-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: .85rem; color: var(--ink); background: var(--ground); border: 2px solid var(--rule-strong); border-left: 6px solid var(--awards); }
+.rq-pill span { color: var(--text-2); }
+@media (max-width: 560px) { .rq-landing { grid-template-columns: 1fr; } .rq-plan { min-height: 60px; } .rq-float, .rq-ltext .rq-card { position: static; margin-bottom: 12px; width: auto; } .rq-ltext { padding-top: 20px; } .rq-body > .rq-cap { margin-top: 1.5rem; } }

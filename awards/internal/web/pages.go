@@ -58,6 +58,7 @@ type event struct {
 	Notice                 bool
 	// the landing's blocks the owner hid
 	HideCountdown, HideWho, HideCredits, HideTicker bool
+	PhotoRound                                      bool // the collaborators' photos round, else square
 }
 
 // themes: the palettes in site.css (html[data-theme]); the first is the default.
@@ -87,7 +88,8 @@ func (s *Server) event() event {
 	e := event{NameEN: g("name_en"), NameES: g("name_es"), AnnounceEN: g("announce_en"), AnnounceES: g("announce_es"),
 		LeadEN: g("lead_en"), LeadES: g("lead_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
 		TickerEN: g("ticker_en"), TickerES: g("ticker_es"), Theme: theme(g("theme")), Open: t("open_at"), Close: t("close_at"),
-		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker")}
+		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker"),
+		PhotoRound: g("photo_shape") == "round"}
 	if e.Close.IsZero() {
 		e.Close = s.DB.LastVoteTo()
 	}
@@ -132,6 +134,7 @@ type catView struct {
 	store.Category
 	Phase rules.Phase
 	Mine  string
+	Shown bool // its results are out
 }
 
 type sectionView struct {
@@ -157,7 +160,7 @@ func (s *Server) sectionViews(login string, keep func(store.Category) bool, empt
 		v := sectionView{Section: sec}
 		for _, c := range sec.Categories {
 			if keep == nil || keep(c) {
-				v.Cats = append(v.Cats, catView{c, c.Phase(now), mine[c.ID]})
+				v.Cats = append(v.Cats, catView{c, c.Phase(now), mine[c.ID], c.Visible(now)})
 			}
 		}
 		if empties || len(v.Cats) > 0 {
@@ -199,7 +202,7 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	v := catView{*c, c.Phase(s.now()), mine[c.ID]}
+	v := catView{*c, c.Phase(s.now()), mine[c.ID], c.Visible(s.now())}
 	staff := wh.user.Kind == "staff"
 	canVote := !staff && v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
 	var pool []store.Person
@@ -246,7 +249,7 @@ type resultView struct {
 
 func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView, error) {
 	now := s.now()
-	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Released && c.Phase(now) == rules.Closed }, false)
+	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Visible(now) }, false)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -257,13 +260,17 @@ func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView
 			if err != nil {
 				return nil, nil, err
 			}
+			if top := c.Reveal.Top; released && top > 0 { // the winner or the podium: ties at the edge come too
+				rows = slices.DeleteFunc(rows, func(t store.Tally) bool { return t.Rank > top })
+			}
 			res[c.ID] = resultView{c, rows, total}
 		}
 	}
 	return secs, res, nil
 }
 
-// results: released categories that have closed (moving a released one's dates to reopen it hides it again), to signed-in people; ranking alone unless the admin released percentages too.
+// results: the categories whose results are out (Visible: moving one's dates to reopen it hides them again), to
+// signed-in people, showing what the admin chose: places, shares, counts, names.
 func (s *Server) results(w http.ResponseWriter, r *http.Request) {
 	wh := s.whoIs(r)
 	if wh.user == nil {
