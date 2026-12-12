@@ -45,7 +45,8 @@ func Open(path string) (*Store, error) {
 	// columns added after the first release: SQLite has no ADD COLUMN IF NOT EXISTS
 	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"},
-		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"}} {
+		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"},
+		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			db.Close()
@@ -177,6 +178,7 @@ type Category struct {
 	AllowChange      bool
 	ShowPhotos       bool // the nominees' 42 photos in the picker
 	StrikeVetoed     bool // the vetoed shown struck through in the picker, else left out
+	Draft            bool // seen by the admins only: no list, page, vote or result shows it until it is published
 	Released         bool // published now (Reveal.At may publish it later)
 	Reveal           Reveal
 }
@@ -219,10 +221,10 @@ func (s *Store) SaveCategory(c *Category) error {
 		c.Mode = "open"
 	}
 	args := []any{c.SectionID, c.TitleEN, c.TitleES, c.DescEN, c.DescES, c.Position, c.Mode, unix(c.From), unix(c.To), c.AllowChange,
-		c.ShowPhotos, c.StrikeVetoed}
+		c.ShowPhotos, c.StrikeVetoed, c.Draft}
 	if c.ID == 0 {
 		r, err := s.db.Exec(`INSERT INTO categories (section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change,
-			show_photos, strike_vetoed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
+			show_photos, strike_vetoed, draft) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
 		if err != nil {
 			return err
 		}
@@ -230,7 +232,7 @@ func (s *Store) SaveCategory(c *Category) error {
 		return err
 	}
 	_, err := s.db.Exec(`UPDATE categories SET section_id = ?, title_en = ?, title_es = ?, desc_en = ?, desc_es = ?, position = ?, mode = ?,
-		vote_from = ?, vote_to = ?, allow_change = ?, show_photos = ?, strike_vetoed = ? WHERE id = ?`, append(args, c.ID)...)
+		vote_from = ?, vote_to = ?, allow_change = ?, show_photos = ?, strike_vetoed = ?, draft = ? WHERE id = ?`, append(args, c.ID)...)
 	return err
 }
 
@@ -248,13 +250,13 @@ func Banner(id int64) string { return "banner:" + strconv.FormatInt(id, 10) }
 func UserPhoto(login string) string { return "user:" + login }
 
 const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct,
-	reveal_top, show_votes, show_names, release_at, show_photos, strike_vetoed`
+	reveal_top, show_votes, show_names, release_at, show_photos, strike_vetoed, draft`
 
 func scanCategory(sc interface{ Scan(...any) error }) (Category, error) {
 	var c Category
 	var from, to, at int64
 	err := sc.Scan(&c.ID, &c.SectionID, &c.TitleEN, &c.TitleES, &c.DescEN, &c.DescES, &c.Position, &c.Mode, &from, &to,
-		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at, &c.ShowPhotos, &c.StrikeVetoed)
+		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at, &c.ShowPhotos, &c.StrikeVetoed, &c.Draft)
 	c.From, c.To, c.Reveal.At = fromUnix(from), fromUnix(to), fromUnix(at)
 	return c, err
 }
@@ -468,7 +470,7 @@ func (s *Store) Vote(category int64, voter, voterKind, nominee string, now time.
 	} else if err != nil {
 		return err
 	}
-	if c.Phase(now) != rules.Open {
+	if c.Draft || c.Phase(now) != rules.Open {
 		return ErrNotOpen
 	}
 	if voter == nominee {
@@ -640,13 +642,13 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 }
 
 // Purge, once every category is released and `days` have passed since the last release: voters become anonymous
-// (results stay), users, sessions and state checks go. It reports whether it ran.
+// (results stay), users, sessions and state checks go; drafts, never published, hold nothing back. It reports whether it ran.
 func (s *Store) Purge(days int, now time.Time) (bool, error) {
 	last, _ := strconv.ParseInt(s.Setting("last_release"), 10, 64)
 	var pending, total int
 	var came int64 // the latest scheduled release that has come
 	if err := s.db.QueryRow(`SELECT count(*) FILTER (WHERE released = 0 AND NOT (release_at > 0 AND release_at <= ?1)), count(*),
-		coalesce(max(release_at) FILTER (WHERE release_at <= ?1), 0) FROM categories`, now.Unix()).Scan(&pending, &total, &came); err != nil {
+		coalesce(max(release_at) FILTER (WHERE release_at <= ?1), 0) FROM categories WHERE draft = 0`, now.Unix()).Scan(&pending, &total, &came); err != nil {
 		return false, err
 	}
 	last = max(last, came)
@@ -833,6 +835,6 @@ func (s *Store) AdminRole(login string) string {
 // LastVoteTo is the latest end of any category's voting; zero when none has one.
 func (s *Store) LastVoteTo() time.Time {
 	var n int64
-	s.db.QueryRow(`SELECT coalesce(max(vote_to), 0) FROM categories`).Scan(&n)
+	s.db.QueryRow(`SELECT coalesce(max(vote_to), 0) FROM categories WHERE draft = 0`).Scan(&n)
 	return fromUnix(n)
 }

@@ -560,3 +560,44 @@ func TestAvatarWithoutPhoto(t *testing.T) {
 		t.Fatal("a steady colour, one of twelve")
 	}
 }
+
+// A draft is the admins' alone: missing from Categories, Results and Your data, its page a 404, marked in the admin;
+// its checkbox publishes it.
+func TestDraftCategory(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	boss, _ := e.signIn(t, "boss")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Shown", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	d := &store.Category{SectionID: 1, TitleEN: "Secret", Mode: "list", From: t0.Add(-time.Hour), To: t0.Add(time.Hour), Draft: true}
+	e.db.SaveCategory(d)
+	for _, p := range []string{"/vote", "/results", "/me"} {
+		if _, body := get(t, ana, e.ts.URL+p); contains(body, "Secret") || !contains(body, "Shown") {
+			t.Fatal("no draft on "+p, body)
+		}
+	}
+	if code, _ := get(t, ana, e.ts.URL+"/vote/2"); code != 404 {
+		t.Fatal("a draft's page is not found", code)
+	}
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	if !contains(body, "Secret") || !contains(body, `class="tag draft"`) {
+		t.Fatal("the admin sees the draft, marked", body)
+	}
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	form := url.Values{"csrf": {csrf}, "section_id": {"1"}, "title_en": {"Secret"}, "mode": {"list"}}
+	if r := postForm(t, boss, e.ts.URL+"/admin/categories/2", form); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("published", r.Request.URL)
+	}
+	if c, _ := e.db.Category(2); c.Draft {
+		t.Fatal("unticked: published")
+	}
+	form.Set("draft", "1")
+	postForm(t, boss, e.ts.URL+"/admin/categories/2", form)
+	if c, _ := e.db.Category(2); !c.Draft {
+		t.Fatal("ticked: a draft again")
+	}
+	if _, body = get(t, boss, e.ts.URL+"/admin/categories/2"); !contains(body, `name="draft" value="1" checked`) {
+		t.Fatal("the box shows it", body)
+	}
+}

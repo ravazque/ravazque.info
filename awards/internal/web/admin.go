@@ -505,7 +505,8 @@ func (s *Server) adminSaveCategory(w http.ResponseWriter, r *http.Request, wh wh
 	to, ok2 := madridTime(f("vote_to"))
 	c := &store.Category{ID: pathID(r), SectionID: sec, TitleEN: clip(f("title_en"), 120), TitleES: clip(f("title_es"), 120),
 		DescEN: clip(f("desc_en"), 600), DescES: clip(f("desc_es"), 600), Position: pos, Mode: f("mode"),
-		From: from, To: to, AllowChange: f("allow_change") == "1", ShowPhotos: f("show_photos") == "1", StrikeVetoed: f("vetoed") == "strike"}
+		From: from, To: to, AllowChange: f("allow_change") == "1", ShowPhotos: f("show_photos") == "1", StrikeVetoed: f("vetoed") == "strike",
+		Draft: f("draft") == "1"}
 	to0 := "/admin"
 	if c.ID > 0 {
 		to0 = "/admin/categories/" + r.PathValue("id")

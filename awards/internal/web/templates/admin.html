@@ -112,7 +112,7 @@
   </details>{{end}}
   {{if .Cats}}<ul class="cards">
     {{range .Cats}}<li class="card{{if eq .Phase "open"}} live{{end}}">
-      <p class="card-top"><span class="label">{{if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span><span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span></p>
+      <p class="card-top"><span class="label">{{if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span>{{if .Draft}}<span class="tag draft">{{$.T "phase.draft"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
       <h4 class="card-t"><a href="/admin/categories/{{.ID}}">{{.TitleEN}} / {{.TitleES}}</a></h4>
       <p class="card-meta"><span>{{if not .From.IsZero}}<span class="nw">{{$.Date .From}}</span> – {{end}}{{if .To.IsZero}}{{$.T "vote.no_dates"}}{{else}}<span class="nw">{{$.Date .To}}</span>{{end}}</span></p>
       <div class="card-foot"><span class="muted">{{template "relstate" (relState $ .)}}</span><span class="go" aria-hidden="true">{{$.T "adm.open"}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>

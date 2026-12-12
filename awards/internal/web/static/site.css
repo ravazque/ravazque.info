@@ -273,6 +273,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .tag.open { background: var(--brass-fill); border-color: var(--brass-fill); color: var(--on-brass); }
 .tag.soon { border-color: var(--hair); color: var(--ink-2); }
 .tag.done { border-color: var(--brass); color: var(--brass); }
+.tag.draft { border-style: dashed; border-color: var(--ink-2); color: var(--ink-2); } /* the admins' alone, not published */
 
 /* the nominee picker: a card a person (monogram, login, name), the search pinned on top and the vote at the bottom */
 .pick-search { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-block: .75rem; display: grid; gap: .35rem; }

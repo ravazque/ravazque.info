@@ -64,6 +64,7 @@
   </select></label></div>
   <label class="check"><input type="checkbox" name="allow_change" value="1"{{with .C}}{{if .AllowChange}} checked{{end}}{{end}}> <span>{{$p.T "adm.allow_change"}}</span></label>
   <label class="check"><input type="checkbox" name="show_photos" value="1"{{with .C}}{{if .ShowPhotos}} checked{{end}}{{end}}> <span>{{$p.T "adm.show_photos"}}</span></label>
+  <label class="check"><input type="checkbox" name="draft" value="1"{{with .C}}{{if .Draft}} checked{{end}}{{end}}> <span>{{$p.T "adm.draft"}}</span></label>
   <fieldset class="checks"><legend>{{$p.T "adm.vetoed"}}</legend>
     <label class="check"><input type="radio" name="vetoed" value="hide"{{if not (and .C .C.StrikeVetoed)}} checked{{end}}> <span>{{$p.T "adm.vetoed_hide"}}</span></label>
     <label class="check"><input type="radio" name="vetoed" value="strike"{{if and .C .C.StrikeVetoed}} checked{{end}}> <span>{{$p.T "adm.vetoed_strike"}}</span></label>

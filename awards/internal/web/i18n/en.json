@@ -357,5 +357,7 @@
  "me.kept": "What is kept about you",
  "me.photo": "Intra photo",
  "me.photo_yes": "Kept, taken on %s",
- "me.photo_no": "None kept"
+ "me.photo_no": "None kept",
+ "phase.draft": "Draft",
+ "adm.draft": "Draft: only the admins see it (no list, page, vote or result) until you untick this"
 }

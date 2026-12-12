@@ -169,8 +169,8 @@ type sectionView struct {
 	Cats []catView
 }
 
-// sectionViews: the sections with their categories kept by keep (nil = all); empty ones only with empties (the admin).
-func (s *Server) sectionViews(login string, keep func(store.Category) bool, empties bool) ([]sectionView, error) {
+// sectionViews: the sections with their categories kept by keep (nil = all); empty sections and drafts only for the admin.
+func (s *Server) sectionViews(login string, keep func(store.Category) bool, admin bool) ([]sectionView, error) {
 	secs, err := s.DB.Sections()
 	if err != nil {
 		return nil, err
@@ -186,11 +186,11 @@ func (s *Server) sectionViews(login string, keep func(store.Category) bool, empt
 	for _, sec := range secs {
 		v := sectionView{Section: sec}
 		for _, c := range sec.Categories {
-			if keep == nil || keep(c) {
+			if (admin || !c.Draft) && (keep == nil || keep(c)) {
 				v.Cats = append(v.Cats, catView{c, c.Phase(now), mine[c.ID], c.Visible(now)})
 			}
 		}
-		if empties || len(v.Cats) > 0 {
+		if admin || len(v.Cats) > 0 {
 			out = append(out, v)
 		}
 	}
@@ -223,6 +223,10 @@ func (s *Server) loadCategory(w http.ResponseWriter, r *http.Request, wh who) *s
 func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	c := s.loadCategory(w, r, wh)
 	if c == nil {
+		return
+	}
+	if c.Draft {
+		s.fail(w, r, wh, http.StatusNotFound, "err.notfound")
 		return
 	}
 	mine, err := s.DB.MyVotes(wh.user.Login)

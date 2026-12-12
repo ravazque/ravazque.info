@@ -185,6 +185,7 @@ func TestPurge(t *testing.T) {
 	}
 	_, err := s.Release(c.ID, 0, true, Reveal{}, now.Add(2*time.Hour))
 	must(t, err)
+	must(t, s.SaveCategory(&Category{SectionID: c.SectionID, TitleEN: "D", Draft: true})) // never published: holds nothing back
 	if ran, _ := s.Purge(30, now.AddDate(0, 0, 29)); ran {
 		t.Fatal("too early")
 	}
@@ -386,4 +387,24 @@ func TestNewColumns(t *testing.T) {
 	if got, err := s.Category(c.ID); err != nil || !got.Reveal.Names {
 		t.Fatal("names shown by default", got, err)
 	}
+}
+
+// A draft: kept and editable, never votable, and its window never sets the event's close.
+func TestDraft(t *testing.T) {
+	s, c := fixture(t)
+	last := s.LastVoteTo()
+	d := &Category{SectionID: c.SectionID, TitleEN: "D", From: now.Add(-time.Hour), To: now.Add(48 * time.Hour), Draft: true}
+	must(t, s.SaveCategory(d))
+	if got, err := s.Category(d.ID); err != nil || !got.Draft {
+		t.Fatal("draft kept", got, err)
+	}
+	if err := s.Vote(d.ID, "ana", "student", "bob", now); !errors.Is(err, ErrNotOpen) {
+		t.Error("a draft takes no vote:", err)
+	}
+	if !s.LastVoteTo().Equal(last) {
+		t.Error("a draft's end is not the event's", s.LastVoteTo(), last)
+	}
+	d.Draft = false
+	must(t, s.SaveCategory(d))
+	must(t, s.Vote(d.ID, "ana", "student", "bob", now))
 }
