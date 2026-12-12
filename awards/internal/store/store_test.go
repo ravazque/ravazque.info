@@ -422,3 +422,24 @@ func TestVotesBy(t *testing.T) {
 		t.Fatal("voters by nominee, sorted", by)
 	}
 }
+
+// A deleted category's vetoes go with it: a new category may reuse its id (INTEGER PRIMARY KEY) and must not inherit them.
+func TestDeleteCategoryDropsVetoes(t *testing.T) {
+	s, c := fixture(t)
+	must(t, s.Veto(c.ID, "bob"))
+	must(t, s.DeleteCategory(c.ID))
+	n := &Category{SectionID: c.SectionID, TitleEN: "N", TitleES: "N", From: now.Add(-time.Hour), To: now.Add(time.Hour)}
+	must(t, s.SaveCategory(n))
+	if v, err := s.Vetoes(n.ID); err != nil || len(v) != 0 {
+		t.Fatal("inherited vetoes", n.ID, c.ID, v, err)
+	}
+	must(t, s.Veto(n.ID, "bob")) // and through its section
+	must(t, s.DeleteSection(n.SectionID))
+	sec := &Section{TitleEN: "T", TitleES: "T"}
+	must(t, s.SaveSection(sec))
+	m := &Category{SectionID: sec.ID, TitleEN: "M", TitleES: "M"}
+	must(t, s.SaveCategory(m))
+	if v, _ := s.Vetoes(m.ID); m.ID != n.ID || len(v) != 0 {
+		t.Fatal("inherited through the section", m.ID, n.ID, v)
+	}
+}

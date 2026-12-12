@@ -211,8 +211,31 @@ func (s *Store) SaveSection(x *Section) error {
 	return err
 }
 
+// DeleteSection deletes its categories one by one first, so their vetoes and banners go too.
 func (s *Store) DeleteSection(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM sections WHERE id = ?`, id)
+	rows, err := s.db.Query(`SELECT id FROM categories WHERE section_id = ?`, id)
+	if err != nil {
+		return err
+	}
+	var ids []int64
+	for rows.Next() {
+		var c int64
+		if err := rows.Scan(&c); err != nil {
+			rows.Close()
+			return err
+		}
+		ids = append(ids, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, c := range ids {
+		if err := s.DeleteCategory(c); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.Exec(`DELETE FROM sections WHERE id = ?`, id)
 	return err
 }
 
@@ -236,8 +259,15 @@ func (s *Store) SaveCategory(c *Category) error {
 	return err
 }
 
+// DeleteCategory also drops its vetoes (no foreign key: 0 means every category), so a new category reusing the id starts clean.
 func (s *Store) DeleteCategory(id int64) error {
+	if id == 0 {
+		return ErrNotFound
+	}
 	if _, err := s.db.Exec(`DELETE FROM categories WHERE id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`DELETE FROM vetoes WHERE category_id = ?`, id); err != nil {
 		return err
 	}
 	return s.DeleteImage(Banner(id))

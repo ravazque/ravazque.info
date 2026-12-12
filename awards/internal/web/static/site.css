@@ -448,7 +448,7 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 .card > .cd-line { padding-bottom: 1rem; }
 .cat-head { display: grid; gap: 1.5rem; margin: 0 0 2rem; }
 .cat-head .lead, .cat-when p { margin: 0; }
-.cat-when { border-top: 6px solid var(--rule); padding-top: .75rem; }
+.cat-head .lead + .cat-when { border-top: 6px solid var(--rule); padding-top: .75rem; } /* without a description the title's rule is enough */
 .cd-line.big { margin-top: .75rem; font-size: 1rem; color: var(--ink); }
 .cd-line.big .cd-l { display: block; margin-bottom: .35rem; }
 .cd-line.big .cd-u b { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 900; line-height: .9; letter-spacing: -.04em; }

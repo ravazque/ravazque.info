@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -85,5 +86,55 @@ func TestDevCheckAsksNothing(t *testing.T) {
 	}
 	if len(rows) == 0 || unchecked > 0 {
 		t.Fatalf("every synthetic voter gets a state: %+v", rows)
+	}
+}
+
+// Scenarios: the whole event rebuilt as production's (16 categories, the winner with name, login, votes and share) at
+// one moment, with many, few, one, tied and no votes.
+func TestDevScenarios(t *testing.T) {
+	if p := setup(t); func() int { c, _ := get(t, p.client(), p.ts.URL+"/dev/scenario?name=mid"); return c }() != 404 {
+		t.Fatal("dev only")
+	}
+	e := setupDev(t)
+	st := e.client()
+	get(t, st, e.ts.URL+"/dev/login?as=dev-student")
+	if code, body := get(t, st, e.ts.URL+"/"); code != 200 || !contains(body, `href="/dev/scenario?name=results"`) {
+		t.Fatal("the dev bar links the scenarios once signed in", code)
+	}
+	count := func(body, s string) int { return strings.Count(body, s) }
+	for name, want := range map[string]string{"soon": `tag soon"`, "mid": `card live"`, "pending": `tag closed"`, "results": `tag closed"`} {
+		if code, _ := get(t, st, e.ts.URL+"/dev/scenario?name="+name); code != 200 {
+			t.Fatal(name, code)
+		}
+		_, body := get(t, st, e.ts.URL+"/vote")
+		if n := count(body, `<li class="card`); n != 16 {
+			t.Fatal(name, "16 categories", n)
+		}
+		if done := count(body, `tag done"`); name == "mid" && done != 6 {
+			t.Fatal("dev-student voted in a third", done)
+		}
+		if goes := count(body, `<span class="go" aria-hidden="true">Vote`); name == "mid" && goes != 10 {
+			t.Fatal("a card already voted (no changes) says See, not Vote", goes)
+		}
+		if count(body, want) != 16 {
+			t.Fatal(name, "every category", want, count(body, want))
+		}
+		_, res := get(t, st, e.ts.URL+"/results?lang=en")
+		if shown := count(res, `<ol class="ranking">`); name == "results" && shown < 10 || name != "results" && shown != 0 {
+			t.Fatal(name, "rankings shown", shown)
+		}
+		if name == "results" {
+			for _, s := range []string{"1 vote · 100.0 %", "Nobody voted in this category.", "1 vote in total.", "class=\"first\""} {
+				if !contains(res, s) {
+					t.Fatal("results lack", s)
+				}
+			}
+			if contains(res, "1 votes") {
+				t.Fatal("plural of one")
+			}
+		}
+	}
+	if code, _ := get(t, st, e.ts.URL+"/dev/scenario?name=nope"); code != 404 {
+		t.Fatal("unknown scenario", code)
 	}
 }

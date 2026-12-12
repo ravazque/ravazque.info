@@ -627,3 +627,37 @@ func TestAdminSeesVoters(t *testing.T) {
 		t.Fatal("results: the winner, never a voter", body)
 	}
 }
+
+// The winner with their name, login, votes and share; one vote is "1 vote", never "1 votes".
+func TestWinnerVotesAndShare(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	for _, l := range []string{"bob", "cai"} {
+		e.signIn(t, l)
+	}
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	c1 := &store.Category{SectionID: 1, TitleEN: "C1", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	c2 := &store.Category{SectionID: 1, TitleEN: "C2", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	e.db.SaveCategory(c1)
+	e.db.SaveCategory(c2)
+	e.db.Vote(c1.ID, "cai", "student", "bob", t0)
+	e.db.Vote(c1.ID, "ana", "student", "bob", t0)
+	e.db.Vote(c1.ID, "bob", "student", "ana", t0)
+	if err := e.db.Vote(c2.ID, "ana", "student", "bob", t0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Release(0, 1, true, store.Reveal{Top: 1, Votes: true, Pct: true, Names: true, At: t0.Add(90 * time.Minute)}, t0); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
+	_, body := get(t, ana, e.ts.URL+"/results?lang=en")
+	for _, want := range []string{"<b>bob</b>", "2 votes · 66.7 %", "3 votes in total.", "1 vote · 100.0 %", "1 vote in total."} {
+		if !contains(body, want) {
+			t.Fatal("missing", want, body)
+		}
+	}
+	if contains(body, "1 votes") || contains(body, "<b>ana</b>") {
+		t.Fatal("plural of one, or a runner-up shown", body)
+	}
+}

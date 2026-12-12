@@ -31,6 +31,7 @@
   </div>
   {{if .Dev}}
   <div class="actions dev"><span class="muted">{{.T "dev.title"}}</span>{{if not .User}}<a class="btn small ghost" href="/dev/login?as=dev-admin">dev-admin</a><a class="btn small ghost" href="/dev/login?as=dev-student">dev-student</a><a class="btn small ghost" href="/dev/login?as=dev-staff">dev-staff</a>{{end}}<a class="btn small ghost" href="/dev/notice">{{.T "dev.n_link"}}</a></div>
+  {{if .User}}<div class="actions dev"><span class="muted">{{.T "dev.sc"}}</span><a class="btn small ghost" href="/dev/scenario?name=soon">{{.T "dev.sc_soon"}}</a><a class="btn small ghost" href="/dev/scenario?name=mid">{{.T "dev.sc_mid"}}</a><a class="btn small ghost" href="/dev/scenario?name=pending">{{.T "dev.sc_pending"}}</a><a class="btn small ghost" href="/dev/scenario?name=results">{{.T "dev.sc_results"}}</a></div>{{end}}
   {{end}}
 </section>
 {{template "credits" (credits $ .D.Collaborators)}}

@@ -142,6 +142,7 @@ func (s *Server) routes() {
 	if s.C.Dev {
 		m.HandleFunc("GET /dev/login", s.devLogin)
 		m.HandleFunc("GET /dev/notice", s.devNotice)
+		m.HandleFunc("GET /dev/scenario", s.devScenario)
 		if s.C.Live {
 			m.HandleFunc("GET /dev/live", s.devLive)
 		}

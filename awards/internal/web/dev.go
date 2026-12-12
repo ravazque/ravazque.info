@@ -183,3 +183,132 @@ func (s *Server) devLive(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 }
+
+// devTitles: sixteen categories, as many as production's event, with titles of every length.
+var devTitles = [16][2]string{{"Best evaluator", "Mejor evaluador"}, {"Kindest peer", "Compañero más amable"},
+	{"Night owl", "Búho nocturno"}, {"Cleanest minishell", "Minishell más limpia"}, {"Most likely to finish the Outer Core first", "Quien más probablemente acabe el Outer Core primero"},
+	{"Best duo", "Mejor dúo"}, {"Coffee machine regular", "Habitual de la cafetera"}, {"Funniest commit message", "Mensaje de commit más gracioso"},
+	{"Exam survivor", "Superviviente de exámenes"}, {"Best teammate", "Mejor compañero de equipo"}, {"Fastest Libft", "Libft más rápida"},
+	{"Most helpful on Slack", "Quien más ayuda en Slack"}, {"Late submitter", "El de la entrega de última hora"}, {"Best ft_transcendence", "Mejor ft_transcendence"},
+	{"Quietest genius", "Genio más silencioso"}, {"Biggest comeback", "Mayor remontada"}}
+
+// devScenario (dev only): drops the event's sections, categories and votes and rebuilds production's shape (one
+// section named after the event, 16 categories, the winner with name, login, votes and share released the next day)
+// at one moment: soon (not open), mid (voting), pending (closed, results tomorrow), results (released). The votes cycle
+// through many, few, one, a tie at the top, none and a landslide; dev-student has voted in a third of them.
+func (s *Server) devScenario(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	d := 24 * time.Hour
+	now := s.now()
+	var from, to time.Time
+	switch name {
+	case "soon":
+		from, to = now.Add(d), now.Add(3*d)
+	case "mid":
+		from, to = now.Add(-d), now.Add(d)
+	case "pending", "results":
+		from, to = now.Add(-3*d), now.Add(-time.Hour)
+	default:
+		http.NotFound(w, r)
+		return
+	}
+	if err := s.buildScenario(name, from, to, now); err != nil {
+		s.oops(w, r, s.whoIs(r), err)
+		return
+	}
+	to2 := "/vote"
+	if name == "results" {
+		to2 = "/results"
+	}
+	http.Redirect(w, r, to2, http.StatusSeeOther)
+}
+
+func (s *Server) buildScenario(name string, from, to, now time.Time) error {
+	secs, err := s.DB.Sections()
+	if err != nil {
+		return err
+	}
+	for _, x := range secs {
+		if err := s.DB.DeleteSection(x.ID); err != nil {
+			return err
+		}
+	}
+	for k, v := range map[string]string{"open_at": from.Format(time.RFC3339), "close_at": to.Format(time.RFC3339)} {
+		if err := s.DB.SetSetting(k, v); err != nil {
+			return err
+		}
+	}
+	peer := func(i int) string { return fmt.Sprintf("peer%02d", i) }
+	users := []store.User{devProfiles["dev-student"]}
+	for i := 1; i <= 24; i++ {
+		users = append(users, store.User{ID: int64(900000 + i), Login: peer(i), Name: fmt.Sprintf("Peer %02d", i), Kind: "student"})
+	}
+	for _, u := range users {
+		u.ConsentVersion, u.ConsentAt, u.FirstSeen = PolicyVersion, now, now
+		if err := s.DB.SaveUser(u); err != nil {
+			return err
+		}
+	}
+	sec := &store.Section{}
+	if err := s.DB.SaveSection(sec); err != nil {
+		return err
+	}
+	at := from.Add(time.Minute) // inside the window, whatever the moment
+	for i, t := range devTitles {
+		c := &store.Category{SectionID: sec.ID, TitleEN: t[0], TitleES: t[1], Position: i, From: from, To: to}
+		if err := s.DB.SaveCategory(c); err != nil {
+			return err
+		}
+		if name == "soon" {
+			continue
+		}
+		// each pattern: voter i votes for nominee n(i); none of them votes for themselves
+		var votes [][2]int
+		switch i % 6 {
+		case 0: // many, spread
+			for v := 1; v <= 24; v++ {
+				n := 1 + (v*7+i)%9
+				if v%4 == 0 {
+					n = 1 + i%9 // a leader
+				}
+				votes = append(votes, [2]int{v, n})
+			}
+		case 1: // few
+			votes = [][2]int{{1, 4}, {2, 4}, {3, 7}}
+		case 2: // one
+			votes = [][2]int{{5, 9}}
+		case 3: // a tie at the top
+			votes = [][2]int{{1, 10}, {2, 10}, {3, 11}, {4, 11}, {5, 12}}
+		case 4: // none
+		case 5: // a landslide
+			for v := 1; v <= 20; v++ {
+				n := 2
+				if v > 17 {
+					n = 3 + v%3
+				}
+				votes = append(votes, [2]int{v, n})
+			}
+		}
+		if i%3 == 0 {
+			votes = append(votes, [2]int{0, 1 + i%24}) // 0 = dev-student
+		}
+		for _, x := range votes {
+			if x[0] == x[1] {
+				continue
+			}
+			voter := peer(x[0])
+			if x[0] == 0 {
+				voter = "dev-student"
+			}
+			if err := s.DB.Vote(c.ID, voter, "student", peer(x[1]), at); err != nil {
+				return err
+			}
+		}
+	}
+	rv := store.Reveal{Top: 1, Votes: true, Pct: true, Names: true}
+	if name != "results" {
+		rv.At = to.Add(19 * time.Hour) // as production: the evening after voting ends
+	}
+	_, err = s.DB.Release(0, sec.ID, true, rv, now)
+	return err
+}

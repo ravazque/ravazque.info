@@ -360,5 +360,12 @@
  "me.photo_no": "None kept",
  "phase.draft": "Draft",
  "adm.draft": "Draft: only the admins see it (no list, page, vote or result) until you untick this",
- "adm.voted_by": "Voted by"
+ "adm.voted_by": "Voted by",
+ "res.vote1": "1 vote",
+ "res.total1": "1 vote in total.",
+ "dev.sc": "Rebuild the event (16 categories, deletes the current one)",
+ "dev.sc_soon": "Before opening",
+ "dev.sc_mid": "Mid-vote",
+ "dev.sc_pending": "Closed, results pending",
+ "dev.sc_results": "Results out"
 }

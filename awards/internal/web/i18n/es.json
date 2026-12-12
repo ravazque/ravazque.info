@@ -360,5 +360,12 @@
  "me.photo_no": "Ninguna guardada",
  "phase.draft": "Borrador",
  "adm.draft": "Borrador: solo la ven los admins (ni lista, ni página, ni votos, ni resultados) hasta que lo desmarques",
- "adm.voted_by": "Votado por"
+ "adm.voted_by": "Votado por",
+ "res.vote1": "1 voto",
+ "res.total1": "1 voto en total.",
+ "dev.sc": "Rehacer el evento (16 categorías, borra el actual)",
+ "dev.sc_soon": "Antes de abrir",
+ "dev.sc_mid": "A mitad de votación",
+ "dev.sc_pending": "Cerrado, resultados pendientes",
+ "dev.sc_results": "Resultados publicados"
 }

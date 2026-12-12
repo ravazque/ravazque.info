@@ -18,7 +18,7 @@
     {{with $.Next .}}{{template "cdline" (cd . false)}}{{end}}
     <div class="card-foot">
       <span class="muted">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span>
-      <span class="go{{if not (eq .Phase "open")}} quiet{{end}}" aria-hidden="true">{{if and (eq .Phase "open") (not $.D.Staff)}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      {{$can := and (eq .Phase "open") (not $.D.Staff) (or (not .Mine) .AllowChange)}}<span class="go{{if not $can}} quiet{{end}}" aria-hidden="true">{{if $can}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
     </div>
   </li>
   {{end}}{{end}}
