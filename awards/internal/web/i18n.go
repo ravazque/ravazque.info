@@ -81,13 +81,14 @@ type page struct {
 	Live       bool // make awards-dev-live: static/live.js reloads the page after a rebuild
 	D          any
 	texts      map[string]string
+	now        time.Time // the page's clock, for the countdowns (Next)
 }
 
 func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
 	ev := s.event()
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
-		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, Live: s.C.Live, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme}
+		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, Live: s.C.Live, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme, now: s.now()}
 	if n := p.Pick(ev.NameEN, ev.NameES); n != "" {
 		p.Name = n
 	}
@@ -233,6 +234,7 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 			return map[string]any{"P": p, "C": c}
 		},
 		"credits": func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
+		"cd":      func(n *next, big bool) map[string]any { return map[string]any{"N": n, "Big": big} },
 		"lines":   lines,
 		"releaseForm": func(p page, action string, r store.Reveal) map[string]any {
 			return map[string]any{"P": p, "Action": action, "R": r}

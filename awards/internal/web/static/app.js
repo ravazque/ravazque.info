@@ -40,6 +40,29 @@ if (picked) {
   });
 }
 
+// A category's countdown (cards, its page): days, then hours, minutes and seconds in two figures; reloads once at zero.
+const lines = document.querySelectorAll("[data-until]");
+if (lines.length) {
+  const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const all = [...lines].map((el) => ({ end: Date.parse(el.dataset.until), u: Object.fromEntries([...el.querySelectorAll("[data-u]")].map((b) => [b.dataset.u, b])) }));
+  const two = (v) => String(v).padStart(2, "0");
+  const tick = () => {
+    for (const { end, u } of all) {
+      const n = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      u.d.textContent = Math.floor(n / 86400);
+      u.h.textContent = two(Math.floor((n % 86400) / 3600));
+      u.m.textContent = two(Math.floor((n % 3600) / 60));
+      u.s.textContent = two(n % 60);
+      if (n === 0 && end > Date.now() - 5000 && !sessionStorage.getItem("cd-line-" + end)) {
+        sessionStorage.setItem("cd-line-" + end, "1"); // the category just opened or closed: its page changes
+        location.reload();
+      }
+    }
+  };
+  setInterval(tick, slow ? 60000 : 1000);
+  tick();
+}
+
 // The landing's countdown: ticks once a second (once a minute with reduced motion), reloads once at zero.
 const cd = document.querySelector("[data-countdown]");
 if (cd) {

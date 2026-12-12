@@ -346,7 +346,6 @@ summary { cursor: pointer; font-weight: 700; }
 .icon-link { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
 .icon-link:hover span { text-decoration: underline; text-underline-offset: .2em; }
 .icon-link svg { width: 1rem; height: 1rem; fill: currentColor; }
-.icon-link svg.code { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: no-preference) {
   .btn, .picker label, .picker .mono { transition: background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out; }
@@ -426,11 +425,29 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 .more > summary::-webkit-details-marker { display: none; }
 .more > summary:hover, .more[open] > summary { text-decoration: underline; text-underline-offset: .2em; }
 /* the whole description over the card, under its button, as ravazque.info's "+N" panels */
-.more-panel { position: absolute; left: -2px; right: -2px; z-index: 5; padding: 1rem 1.25rem; background: var(--paper); color: var(--ink);
-  border: 2px solid var(--rule); line-height: 1.5; animation: drop .16s ease-out; }
+.more-panel { position: absolute; left: .75rem; right: .75rem; z-index: 5; padding: 1rem 1.25rem; background: var(--paper); color: var(--ink);
+  border: 2px solid var(--rule); line-height: 1.5; box-shadow: 0 18px 32px -16px rgb(0 0 0 / .45); animation: drop .16s ease-out; } /* narrower than the card: a sheet over it, not a copy of it */
 @keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .more-panel { animation: none; } }
 .card-meta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; color: var(--ink-2); padding-block: .75rem 1rem; }
+/* a category's countdown: a line on its card under the dates, the page's big figures beside its description */
+.cd-line { margin: 0; font-size: .875rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.cd-u b { color: var(--cd-num); font-weight: 800; }
+.cd-u i { font-style: normal; margin: 0 .35em 0 .05em; }
+.card-meta:has(+ .cd-line) { padding-bottom: .35rem; }
+.card > .cd-line { padding-bottom: 1rem; }
+.cat-head { display: grid; gap: 1.5rem; margin: 0 0 2rem; }
+.cat-head .lead, .cat-when p { margin: 0; }
+.cat-when { border-top: 6px solid var(--rule); padding-top: .75rem; }
+.cd-line.big { margin-top: .75rem; font-size: 1rem; color: var(--ink); }
+.cd-line.big .cd-l { display: block; margin-bottom: .35rem; }
+.cd-line.big .cd-u b { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 900; line-height: .9; letter-spacing: -.04em; }
+.cd-line.big .cd-u i { color: var(--ink-2); margin-right: .55em; }
+@media (min-width: 900px) { .cat-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; } } /* the description never past half the page */
+/* results: a category not out yet, one ruled line */
+.pend { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding: .9rem 0; border-bottom: 1px solid var(--hair); }
+.pend h3 { margin: 0; }
+.pend p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-size: .875rem; max-width: none; }
 .card-meta svg, .go svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: -.2em; margin-right: .35rem; }
 .card-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--hair); padding-block: .75rem; font-size: .875rem; }
 .card-foot .muted { overflow-wrap: anywhere; }
@@ -546,7 +563,7 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 .me-facts div { padding: .75rem 0; border-bottom: 1px solid var(--hair); }
 .me-facts dt { color: var(--ink-2); font-size: .875rem; }
 .me-facts dd { margin: .15rem 0 0; font-weight: 600; }
-@media (max-width: 560px) { .me-stats div { padding-inline: .6rem; } .me-stats dt { font-size: .8125rem; } }
+@media (max-width: 560px) { .me-stats div { padding-inline: .6rem; } .me-stats dt { font-size: .8125rem; } .me-stats dd span { font-size: .875rem; white-space: nowrap; } } /* Here since's year and time on one line, the same small figures as the others */
 .danger-zone { border-left: 6px solid var(--bad); padding: .75rem 0 .75rem 1.25rem; margin-top: 2rem; }
 .danger-zone h2 { color: var(--bad); border: 0; padding: 0; margin-top: 0; }
 .danger-zone form > :last-child { margin-bottom: 0; }

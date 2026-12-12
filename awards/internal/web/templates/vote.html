@@ -15,6 +15,7 @@
       {{if not .To.IsZero}}<span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM8 5v3.25l2 1.25"/></svg>{{if eq .Phase "closed"}}{{$.T "vote.closed"}}{{else}}{{$.T "vote.closes"}}{{end}} <span class="nw">{{$.Date .To}}</span></span>{{end}}
       {{if and .From.IsZero .To.IsZero}}<span>{{$.T "vote.no_dates"}}</span>{{end}}
     </p>
+    {{with $.Next .}}{{template "cdline" (cd . false)}}{{end}}
     <div class="card-foot">
       <span class="muted">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span>
       <span class="go{{if not (eq .Phase "open")}} quiet{{end}}" aria-hidden="true">{{if and (eq .Phase "open") (not $.D.Staff)}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>

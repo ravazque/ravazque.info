@@ -438,3 +438,47 @@ func TestDevNoticeOnlyInDev(t *testing.T) {
 		t.Fatal("the landing links the preview in dev")
 	}
 }
+
+// Results before anything is published: every section and category shows, pending, with no figure nor name.
+func TestResultsPending(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
+	e.db.SaveSection(&store.Section{TitleEN: "Section S"})
+	closed := &store.Category{SectionID: 1, TitleEN: "Closed C", From: t0.Add(-24 * time.Hour), To: t0.Add(-time.Hour)}
+	soon := &store.Category{SectionID: 1, TitleEN: "Soon C", From: t0.Add(26 * time.Hour), To: t0.Add(50 * time.Hour)}
+	e.db.SaveCategory(closed)
+	e.db.SaveCategory(soon)
+	if err := e.db.Vote(closed.ID, "ana", "student", "bob", t0.Add(-2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(t, ana, e.ts.URL+"/results")
+	if !contains(body, "Section S") || !contains(body, "Closed C") || !contains(body, "Soon C") || !contains(body, `class="pend`) {
+		t.Fatal("pending categories listed", body)
+	}
+	if contains(body, "<b>bob</b>") || contains(body, "<progress") || contains(body, "1 votes") {
+		t.Fatal("nothing of an unpublished result", body)
+	}
+}
+
+// Countdowns: a category card and its page say how long until it opens (or closes), ticking from data-until.
+func TestCategoryCountdown(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	soon := &store.Category{SectionID: 1, TitleEN: "Soon C", From: t0.Add(26*time.Hour + 3*time.Minute + 4*time.Second), To: t0.Add(50 * time.Hour)}
+	e.db.SaveCategory(soon)
+	at := `data-until="` + soon.From.UTC().Format(time.RFC3339) + `"`
+	for _, path := range []string{"/vote", "/vote/1"} {
+		_, body := get(t, ana, e.ts.URL+path)
+		if !contains(body, at) || !contains(body, `<b data-u="d">1</b>`) || !contains(body, `<b data-u="h">02</b>`) || !contains(body, `<b data-u="m">03</b>`) || !contains(body, "Opens in") {
+			t.Fatal("countdown to the opening", path, body)
+		}
+	}
+	e.clock.Store(t0.Add(27 * time.Hour).UnixNano())
+	if _, body := get(t, ana, e.ts.URL+"/vote/1"); !contains(body, `data-until="`+soon.To.UTC().Format(time.RFC3339)+`"`) || !contains(body, "Closes in") {
+		t.Fatal("countdown to the closing", body)
+	}
+}

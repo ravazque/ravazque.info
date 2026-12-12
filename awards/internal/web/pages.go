@@ -40,6 +40,25 @@ func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 }
 
 // left splits d into days, hours, minutes and seconds for the countdown's first paint (app.js ticks it).
+// next is what comes for a category and in how long: its label, the time (RFC 3339, for app.js) and days, hours,
+// minutes and seconds left.
+type next struct {
+	Label, At string
+	L         [4]int
+}
+
+// Next: the countdown to a category's opening, then to its closing; nil once closed or without dates.
+func (p page) Next(c catView) *next {
+	at, key := c.From, "cd.opens_in"
+	if c.Phase == rules.Open {
+		at, key = c.To, "cd.closes_in"
+	}
+	if c.Phase == rules.Closed || at.IsZero() {
+		return nil
+	}
+	return &next{p.T(key), at.UTC().Format(time.RFC3339), left(at.Sub(p.now))}
+}
+
 func left(d time.Duration) [4]int {
 	n := int(max(d, 0) / time.Second)
 	return [4]int{n / 86400, n % 86400 / 3600, n % 3600 / 60, n % 60}
@@ -267,13 +286,16 @@ type resultView struct {
 
 func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView, error) {
 	now := s.now()
-	secs, err := s.sectionViews("", func(c store.Category) bool { return !released || c.Visible(now) }, false)
+	secs, err := s.sectionViews("", nil, false) // released: every category, those not out yet shown pending (results.html)
 	if err != nil {
 		return nil, nil, err
 	}
 	res := map[int64]resultView{}
 	for _, sec := range secs {
 		for _, c := range sec.Cats {
+			if released && !c.Visible(now) {
+				continue
+			}
 			rows, total, err := s.DB.Result(c.ID)
 			if err != nil {
 				return nil, nil, err
