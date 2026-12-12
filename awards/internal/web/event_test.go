@@ -482,3 +482,20 @@ func TestCategoryCountdown(t *testing.T) {
 		t.Fatal("countdown to the closing", body)
 	}
 }
+
+// You see yourself among the nominees, marked and not votable; the privacy policy has its way back.
+func TestSelfAndBack(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	_, body := get(t, ana, e.ts.URL+"/vote/1")
+	if !contains(body, `class="self"`) || !contains(body, "You can&#39;t vote for yourself") || contains(body, `value="ana"`) || !contains(body, `value="bob"`) {
+		t.Fatal("yourself shown, not votable", body)
+	}
+	if _, body = get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, `class="backlink" href="/"`) {
+		t.Fatal("privacy's back link", body)
+	}
+}

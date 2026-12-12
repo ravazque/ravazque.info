@@ -15,7 +15,8 @@
   <div><dt>{{.T "me.since"}}</dt>{{$d := .DayTime .User.FirstSeen}}<dd><b>{{index $d 0}}</b><span>{{index $d 1}}</span></dd></div>
 </dl>
 
-<h2>{{.T "me.votes"}}</h2>
+<details class="fold" id="my-votes" open>
+<summary><h2>{{.T "me.votes"}}<svg class="fold-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h2></summary>
 {{if .D.Total}}{{range .D.Sections}}{{if .Cats}}
 <h3 class="me-sec">{{$.Pick .TitleEN .TitleES}}</h3>
 <ul class="me-votes">{{range .Cats}}
@@ -23,6 +24,7 @@
     {{if .Mine}}<b>{{.Mine}}</b>{{else if eq .Phase "open"}}<em>{{$.T "me.not_yet"}}</em>{{else}}<em class="muted">—</em>{{end}}
     <span class="tag {{if and .Mine (ne .Phase "closed")}}done{{else}}{{.Phase}}{{end}}">{{if and .Mine (ne .Phase "closed")}}{{$.T "phase.voted"}}{{else}}{{$.T (print "phase." .Phase)}}{{end}}</span></a></li>
 {{end}}</ul>{{end}}{{end}}{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}
+</details>
 
 <h2>{{.T "me.kept"}}</h2>
 <p class="muted">{{.T "me.lead"}}</p>

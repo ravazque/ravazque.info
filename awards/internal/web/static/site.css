@@ -284,6 +284,9 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .picker .n { color: var(--ink-2); font-size: .875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .picker label:has(input:checked)::after { content: ""; position: absolute; top: .55rem; right: .7rem; width: .4rem; height: .8rem; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); }
 .picker:disabled label { cursor: default; }
+.picker label.self { border-color: var(--bad); cursor: not-allowed; } /* you: shown, never votable */
+.picker label.self .n { color: var(--bad); font-weight: 700; white-space: normal; }
+.picker label.self .mono { background: var(--bad); color: var(--paper); }
 .picker .empty { grid-column: 1 / -1; color: var(--ink-2); margin: 0; }
 @media (max-width: 600px) {
   .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
@@ -472,6 +475,7 @@ details.add > summary { color: var(--brass); }
    left on hover */
 main:has(.back:first-child) { padding-top: .5rem; }
 .back { margin: 0 0 .5rem; }
+.back + h1 { text-box: trim-start cap alphabetic; margin-top: .75rem; } /* the title's capitals as far under the back link as the link is under the band (its own leading trimmed) */
 .backlink { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0; color: var(--ink-2);
   font-weight: 700; font-size: .9375rem; text-decoration: none; transition: color .15s; }
 .backlink .i { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
@@ -563,7 +567,23 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 .me-facts div { padding: .75rem 0; border-bottom: 1px solid var(--hair); }
 .me-facts dt { color: var(--ink-2); font-size: .875rem; }
 .me-facts dd { margin: .15rem 0 0; font-weight: 600; }
-@media (max-width: 560px) { .me-stats div { padding-inline: .6rem; } .me-stats dt { font-size: .8125rem; } .me-stats dd span { font-size: .875rem; white-space: nowrap; } } /* Here since's year and time on one line, the same small figures as the others */
+@media (max-width: 560px) {
+  .me-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .me-stats div { padding-inline: .6rem; }
+  .me-stats div:nth-child(3) { display: none; } /* Here since: on a computer only (owner, 2026-12-12) */
+  .me-stats dt { font-size: .8125rem; }
+  .me-stats dd span { font-size: .875rem; white-space: nowrap; }
+}
+/* Your votes fold: the heading is the switch, its chevron turns */
+.fold { border: 0; padding: 0; margin: 0; } /* not the admin's ruled details */
+.fold > summary { list-style: none; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary h2 { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.fold > summary:hover h2 { color: var(--brass); }
+.fold > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.fold-i { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.fold:not([open]) .fold-i { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .fold-i { transition: none; } }
 .danger-zone { border-left: 6px solid var(--bad); padding: .75rem 0 .75rem 1.25rem; margin-top: 2rem; }
 .danger-zone h2 { color: var(--bad); border: 0; padding: 0; margin-top: 0; }
 .danger-zone form > :last-child { margin-bottom: 0; }

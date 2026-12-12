@@ -235,21 +235,25 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	canVote := !staff && v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
 	preview := v.Phase == rules.Soon // who could be voted for, before it opens
 	var pool, vetoed []store.Person
+	var self *store.Person // you, when you are a nominee: shown, never votable
 	var photos map[string]int64
 	if canVote || staff || preview {
-		if pool, err = s.DB.Candidates(*c, wh.user.Login); err == nil && c.StrikeVetoed {
+		if pool, err = s.DB.Candidates(*c, ""); err == nil && c.StrikeVetoed {
 			vetoed, err = s.DB.Vetoed(*c, wh.user.Login)
 		}
 		if err != nil {
 			s.oops(w, r, wh, err)
 			return
 		}
+		if i := slices.IndexFunc(pool, func(p store.Person) bool { return p.Login == wh.user.Login }); i >= 0 {
+			self, pool = &pool[i], slices.Delete(slices.Clone(pool), i, i+1)
+		}
 		if c.ShowPhotos {
 			photos = s.DB.ImagesAt("user:")
 		}
 	}
 	s.render(w, r, wh, "category", http.StatusOK, map[string]any{
-		"C": v, "Pool": pool, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
+		"C": v, "Pool": pool, "Self": self, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
 		"Staff": staff, "Preview": preview, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
 	})
 }

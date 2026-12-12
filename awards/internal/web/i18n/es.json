@@ -347,6 +347,8 @@
  "adm.banner_help": "Ancha, de 1600 × 400 px (4:1); JPEG o WebP, 2 MB como mucho. Encabeza la página de votar de la categoría y su tarjeta.",
  "adm.banner_remove": "Quitar el banner",
  "cat.vetoed": "Fuera",
+ "cat.self": "No puedes votarte",
+ "pol.back": "Volver al inicio",
  "me.cast": "Votos emitidos",
  "me.to_vote": "Sin votar",
  "me.since": "Desde",

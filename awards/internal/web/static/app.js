@@ -24,6 +24,13 @@ document.addEventListener("keydown", (e) => {
   for (const d of pops()) { d.open = false; d.querySelector("summary").focus(); }
 });
 
+// Your votes on Your data fold away and stay as you left them.
+const myVotes = document.getElementById("my-votes");
+if (myVotes) {
+  try { if (localStorage.getItem("my-votes") === "0") myVotes.open = false; } catch {}
+  myVotes.addEventListener("toggle", () => { try { localStorage.setItem("my-votes", myVotes.open ? "1" : "0"); } catch {} });
+}
+
 // A card's description cut at two lines: "More" opens it whole in a panel over the card.
 for (const m of document.querySelectorAll(".card > .more")) {
   const d = m.previousElementSibling;
