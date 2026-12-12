@@ -25,10 +25,16 @@ document.addEventListener("keydown", (e) => {
 });
 
 // Your votes on Your data fold away and stay as you left them.
-const myVotes = document.getElementById("my-votes");
-if (myVotes) {
-  try { if (localStorage.getItem("my-votes") === "0") myVotes.open = false; } catch {}
-  myVotes.addEventListener("toggle", () => { try { localStorage.setItem("my-votes", myVotes.open ? "1" : "0"); } catch {} });
+const foldB = document.querySelector(".fold-b");
+if (foldB) {
+  const body = document.getElementById(foldB.getAttribute("aria-controls"));
+  const set = (open) => { foldB.setAttribute("aria-expanded", open); body.hidden = !open; };
+  try { if (localStorage.getItem("my-votes") === "0") set(false); } catch {}
+  foldB.addEventListener("click", () => {
+    const open = foldB.getAttribute("aria-expanded") !== "true";
+    set(open);
+    try { localStorage.setItem("my-votes", open ? "1" : "0"); } catch {}
+  });
 }
 
 // A card's description cut at two lines: "More" opens it whole in a panel over the card.

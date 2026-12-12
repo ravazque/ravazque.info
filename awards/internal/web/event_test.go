@@ -85,7 +85,7 @@ func TestCollaborators(t *testing.T) {
 	if code != 200 || !strings.HasPrefix(img, "\xff\xd8") {
 		t.Fatal("photo served", code)
 	}
-	// a login only: the name comes from 42; no photo on the profile, initials
+	// a login only: the name comes from 42; no photo on the profile, a figure
 	if r := postForm(t, boss, e.ts.URL+"/admin/collaborators", url.Values{"csrf": {csrf}, "login": {"bob"}}); r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("login only", r.Request.URL)
 	}
@@ -499,7 +499,7 @@ func TestSelfAndBack(t *testing.T) {
 	e.db.SaveSection(&store.Section{TitleEN: "S"})
 	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
 	_, body := get(t, ana, e.ts.URL+"/vote/1")
-	if !contains(body, `class="self"`) || !contains(body, "You can&#39;t vote for yourself") || contains(body, `value="ana"`) || !contains(body, `value="bob"`) {
+	if !contains(body, `class="self"`) || !contains(body, "That&#39;s you") || contains(body, `value="ana"`) || !contains(body, `value="bob"`) {
 		t.Fatal("yourself shown, not votable", body)
 	}
 	if _, body = get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, `class="backlink" href="/"`) {
@@ -545,6 +545,16 @@ func TestAvatarWithoutPhoto(t *testing.T) {
 	}
 	if _, body = get(t, ana, e.ts.URL+"/me"); !contains(body, `class="face mono me-face av h`+strconv.Itoa(hue("ana"))+`"`) {
 		t.Fatal("your own figure on Your data", body)
+	}
+	// a collaborator without a photo: the figure on the landing and in the admin, coloured by login, else by name
+	e.db.SaveCollaborator(&store.Collaborator{Name: "Zoe Name"})
+	zoe := `class="face mono av h` + strconv.Itoa(hue("Zoe Name"))
+	if _, body = get(t, e.client(), e.ts.URL+"/"); !contains(body, zoe+`"`) || contains(body, `>ZN<`) {
+		t.Fatal("the credits' figure", body)
+	}
+	boss, _ := e.signIn(t, "boss")
+	if _, body = get(t, boss, e.ts.URL+"/admin"); !contains(body, zoe+`"`) || contains(body, `>ZN<`) {
+		t.Fatal("the admin's figure", body)
 	}
 	if hue("bob") != hue("bob") || hue("bob") < 0 || hue("bob") > 11 {
 		t.Fatal("a steady colour, one of twelve")

@@ -94,7 +94,7 @@
 {{define "credits"}}{{$p := .P}}{{with .C}}
 <section class="credits" aria-labelledby="credits-t"><h2 id="credits-t">{{$p.T "credits.title"}}</h2>
 <ul>{{range .}}<li>
-  {{if .PhotoAt}}<img class="face{{if $p.Event.PhotoRound}} round{{end}}" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="56" height="56" alt="" loading="lazy">{{else}}<span class="face mono{{if $p.Event.PhotoRound}} round{{end}}" aria-hidden="true">{{initials .Name .Login}}</span>{{end}}
+  {{if .PhotoAt}}<img class="face{{if $p.Event.PhotoRound}} round{{end}}" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="56" height="56" alt="" loading="lazy">{{else}}<span class="face mono av h{{hue (or .Login .Name)}}{{if $p.Event.PhotoRound}} round{{end}}" aria-hidden="true">{{template "av"}}</span>{{end}}
   <div class="who"><b>{{.Name}}</b>{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}
   {{if or .Login .Links}}<p class="links">{{with .Login}}<a href="https://profile.intra.42.fr/users/{{.}}" rel="noopener" target="_blank" aria-label="{{.}} · {{$p.T "link.42"}}" title="{{$p.T "link.42"}}">{{template "icon" "42"}}</a>{{end}}{{range lines .Links}}{{$k := linkKind .}}<a href="{{.}}" rel="noopener" target="_blank" aria-label="{{$p.T (print "link." $k)}}" title="{{$p.T (print "link." $k)}}">{{template "icon" $k}}</a>{{end}}</p>{{end}}
   </div>

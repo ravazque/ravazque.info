@@ -132,7 +132,7 @@ func TestCategoryLook(t *testing.T) {
 	e.db.Veto(cat.ID, "boss")
 	e.db.SetImage(store.UserPhoto("bob"), "image/png", pngOf(8, 8), t0)
 
-	// by default: initials, the vetoed left out, no banner
+	// by default: figures, the vetoed left out, no banner
 	_, body = get(t, ana, e.ts.URL+"/vote/1")
 	if contains(body, "/media/user/") || contains(body, "<s>boss</s>") || contains(body, `class="banner"`) {
 		t.Fatal("the plain picker", body)

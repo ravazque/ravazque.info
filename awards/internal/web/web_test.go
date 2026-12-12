@@ -357,11 +357,6 @@ func TestPageHelpers(t *testing.T) {
 	if !en.Under("/vote") || en.Under("/vo") || (page{Path: "/voters"}).Under("/vote") || !(page{Path: "/admin"}).Under("/admin") {
 		t.Fatal("Under")
 	}
-	for in, want := range map[[2]string]string{{"Ana María Pérez", "ana"}: "AP", {"Élodie", "elo"}: "É", {"", "peer01"}: "P", {"Peer 01", "peer01"}: "P", {"42", "zed"}: "Z", {"", ""}: "?"} {
-		if got := initials(in[0], in[1]); got != want {
-			t.Errorf("initials(%q) = %q, want %q", in, got, want)
-		}
-	}
 }
 
 func TestNotFoundPage(t *testing.T) {

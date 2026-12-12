@@ -8,11 +8,9 @@ import (
 	"io/fs"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"ravazque.info/server/core"
 
@@ -190,29 +188,12 @@ func (p page) Input(t time.Time) string {
 	return t.In(core.Madrid).Format("2006-01-02T15:04")
 }
 
-// hue: the colour of a person without a photo, one of twelve (site.css .av.h0…h11: the CSP allows no inline style),
-// steady for a login.
+// hue: the colour of a person without a photo (a login, or a credit's name), one of twelve (site.css .av.h0…h11: the
+// CSP allows no inline style), steady for a login.
 func hue(login string) int {
 	h := fnv.New32a()
 	h.Write([]byte(login))
 	return int(h.Sum32() % 12)
-}
-
-// initials: a nominee's monogram, the first letters of the first and last words of the name that start with a letter
-// ("Peer 01" is P), else the login's first.
-func initials(name, login string) string {
-	f := slices.DeleteFunc(strings.Fields(name), func(w string) bool { return !unicode.IsLetter([]rune(w)[0]) })
-	if len(f) == 0 {
-		f = strings.Fields(login)
-	}
-	if len(f) == 0 {
-		return "?"
-	}
-	first := func(w string) string { return strings.ToUpper(string([]rune(w)[:1])) }
-	if len(f) == 1 {
-		return first(f[0])
-	}
-	return first(f[0]) + first(f[len(f)-1])
 }
 
 // linkKind names a link's site for its icon and label: github, linkedin, instagram, x, 42, else web.
@@ -233,8 +214,7 @@ func linkKind(v string) string {
 
 func (s *Server) loadPages() (map[string]*template.Template, error) {
 	funcs := template.FuncMap{
-		"initials": initials,
-		"hue":      hue,
+		"hue": hue,
 		// catForm and states hand a partial both the page and its own data
 		// catForm: a category's form; a new one gets its section (fixed, no select) as sec
 		"catForm": func(p page, c any, secs any, sec int64) map[string]any {

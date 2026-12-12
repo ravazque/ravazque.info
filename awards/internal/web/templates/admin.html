@@ -164,7 +164,7 @@
 <h3>{{.T "adm.collab"}}</h3>
 <p class="muted">{{.T "adm.collab_help"}}</p>
 {{range .D.Collaborators}}
-<details class="collab"><summary>{{if .PhotoAt}}<img class="face" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="32" height="32" alt="">{{else}}<span class="face mono" aria-hidden="true">{{initials .Name .Login}}</span>{{end}}{{.Name}}{{with .Login}} <span class="muted">{{.}}</span>{{end}}</summary>
+<details class="collab"><summary>{{if .PhotoAt}}<img class="face" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="32" height="32" alt="">{{else}}<span class="face mono av h{{hue (or .Login .Name)}}" aria-hidden="true">{{template "av"}}</span>{{end}}{{.Name}}{{with .Login}} <span class="muted">{{.}}</span>{{end}}</summary>
 {{template "collabform" (collabForm $ .)}}
 <form method="post" action="/admin/collaborators/{{.ID}}/delete"><input type="hidden" name="csrf" value="{{$.CSRF}}"><p><button class="btn small danger">{{$.T "adm.delete"}}</button></p></form>
 </details>

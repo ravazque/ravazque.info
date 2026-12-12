@@ -348,7 +348,7 @@
  "adm.banner_help": "Wide, 1600 × 400 px (4:1); JPEG or WebP, 2 MB at most. It heads the category's voting page and its card.",
  "adm.banner_remove": "Remove the banner",
  "cat.vetoed": "Left out",
- "cat.self": "You can't vote for yourself",
+ "cat.self": "That's you",
  "pol.back": "Back to the start",
  "me.cast": "Votes cast",
  "me.to_vote": "Still to vote",
