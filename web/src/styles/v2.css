@@ -1169,7 +1169,7 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
 
 /* the awards' notice: a card at the top right under the band (absolute at its place in the flow, so it scrolls away with
    the page), the accent on its top rule, its time and its link; minimized, a pill in the same corner */
-.awards-notice { position: absolute; right: max(12px, var(--c-page-padding-x)); z-index: 15; margin-top: 12px; color: var(--ink); } /* under the band (30) and its menus, the sticky index (20) */
+.awards-notice { position: absolute; right: max(12px, var(--c-page-padding-x)); z-index: 22; margin-top: 12px; color: var(--ink); } /* under the band (30) and its menus, over the sticky index (20) */
 .awards-card { width: min(340px, calc(100vw - 24px)); background: var(--ground); border: 2px solid var(--rule-strong); border-top: 6px solid var(--awards); padding: 12px 14px 14px; }
 .awards-head { display: flex; align-items: center; gap: 8px; }
 .awards-head > svg, .awards-pill > svg { flex: none; color: var(--awards); width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }

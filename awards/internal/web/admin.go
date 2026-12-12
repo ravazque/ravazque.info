@@ -738,12 +738,15 @@ func csvSafe(v string) string {
 	return v
 }
 
-// takePhoto keeps a nominee's small 42 photo, for the categories that show them: once a week at most, in the
-// background (one CDN request), never for staff (they are no nominees) nor in dev (synthetic logins).
-func (s *Server) takePhoto(me map[string]any, login, kind string, now time.Time) {
+// takePhoto keeps everyone's small 42 photo, for their profile and the categories that show nominees' photos: once a
+// week at most, in the background (one CDN request), never in dev (synthetic logins).
+func (s *Server) takePhoto(me map[string]any, login string, now time.Time) {
 	img := core.Obj(me, "image")
 	src := core.Str(core.Obj(img, "versions"), "small")
-	if src == "" || kind == "staff" || s.C.Dev || now.Unix()-s.DB.ImageAt(store.UserPhoto(login)) < 7*86400 {
+	if src == "" {
+		src = core.Str(img, "link")
+	}
+	if src == "" || s.C.Dev || now.Unix()-s.DB.ImageAt(store.UserPhoto(login)) < 7*86400 {
 		return
 	}
 	db, api, key := s.DB, s.API, store.UserPhoto(login)

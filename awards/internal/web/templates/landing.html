@@ -3,9 +3,9 @@
   <div class="hero-head">
     <img class="emblem" src="{{or .Logo "/static/emblem.webp"}}" width="320" height="320" alt="" fetchpriority="high">
     <div class="hero-text">
-      <h1>{{.Name}}</h1>
-      {{with .Pick $ev.AnnounceEN $ev.AnnounceES}}<p class="announce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>{{.}}</span></p>{{end}}
-      {{if not .User}}<p class="lead">{{or (.Pick $ev.LeadEN $ev.LeadES) (.T "landing.lead")}}</p>{{end}}
+      <h1 class="up">{{.Name}}</h1>
+      {{with .Pick $ev.AnnounceEN $ev.AnnounceES}}<p class="announce up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>{{.}}</span></p>{{end}}
+      {{if not .User}}<p class="lead up">{{or (.Pick $ev.LeadEN $ev.LeadES) (.T "landing.lead")}}</p>{{end}}
     </div>
   </div>
   {{if .D.Deleted}}<p class="note ok" role="status">{{.T "landing.deleted"}}</p>{{end}}
@@ -16,7 +16,7 @@
   </div>{{end}}{{end}}
   <div class="hero-foot">
     {{if .User}}
-    <p class="cta"><a class="btn" href="/vote">{{or (.Pick $ev.CTAEN $ev.CTAES) (.T "landing.go_vote")}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
+    <p class="cta"><a class="btn up" href="/vote">{{or (.Pick $ev.CTAEN $ev.CTAES) (.T "landing.go_vote")}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
     {{else}}
     <form class="signin" method="get" action="/auth/login">
       <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>.</span></label>
@@ -25,7 +25,7 @@
     {{end}}
     <dl class="facts">
       {{if .D.Until.IsZero}}<div><dt>{{if .D.Opened}}{{.T "landing.opened"}}{{else}}{{.T "landing.opens"}}{{end}}</dt><dd>{{if .D.Open.IsZero}}{{$.T "landing.tbd"}}{{else}}{{$.Date .D.Open}}{{end}}</dd></div>{{end}}
-      {{if not $ev.HideWho}}<div><dt>{{.T "landing.how"}}</dt><dd>{{or (.Pick $ev.WhoEN $ev.WhoES) (.T "landing.how_v")}}</dd></div>{{end}}
+      {{if not $ev.HideWho}}<div><dt>{{.T "landing.how"}}</dt><dd class="up">{{or (.Pick $ev.WhoEN $ev.WhoES) (.T "landing.how_v")}}</dd></div>{{end}}
     </dl>
   </div>
   {{if .Dev}}

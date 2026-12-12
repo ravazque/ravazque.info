@@ -158,7 +158,8 @@ a:hover { text-decoration-thickness: 2px; }
 svg.x { width: .875rem; height: .875rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 
 /* page */
-main { flex: 1; padding-block: clamp(2rem, 6vw, 4rem); }
+.up { text-transform: uppercase; } /* whatever the admins write (owner, 2026-12-12) */
+main { flex: 1; padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(2rem, 6vw, 4rem); }
 h1 {
   font-weight: 900; font-size: clamp(2.5rem, 8vw, 5.5rem); line-height: .95; letter-spacing: -.04em;
   margin: 0 0 2rem; padding-bottom: 1rem; border-bottom: 6px solid var(--rule); text-wrap: balance;
@@ -430,17 +431,20 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 details.add > summary { color: var(--brass); }
 .inline select { width: auto; }
 
-/* back to a list: a ruled button with its arrow, the arrow steps left on hover */
-.backlink { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1rem 0 .75rem; border: 2px solid var(--rule);
-  color: var(--ink); font-weight: 700; font-size: .9375rem; text-decoration: none; transition: border-color .15s, background .15s; }
+/* back to a list: a quiet link with its arrow over the title, as far from the band as from the title; the arrow steps
+   left on hover */
+main:has(.back:first-child) { padding-top: .5rem; }
+.back { margin: 0 0 .5rem; }
+.backlink { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem; padding: 0; color: var(--ink-2);
+  font-weight: 700; font-size: .9375rem; text-decoration: none; transition: color .15s; }
 .backlink .i { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
-.backlink:hover, .backlink:focus-visible { border-color: var(--brass-fill); background: var(--brass-tint); }
+.backlink:hover, .backlink:focus-visible { color: var(--brass); }
 .backlink:hover .i { transform: translateX(-3px); }
 
 /* the collaborators' photos in a gold frame, square or round (the panel's choice) */
-.credits .face { outline: 3px solid var(--brass-fill); outline-offset: 1px; margin: 4px; }
+.credits .face { outline: 3px solid var(--brass-fill); outline-offset: 0; margin: 3px; }
 .face.round { border-radius: 50%; }
-details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-offset: 1px; }
+details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-offset: 0; }
 
 /* an admin seeing the site as a student: one strip above everything, to come back */
 .viewing { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem 1rem; padding: .5rem 1rem;
@@ -497,7 +501,7 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 /* Your data: you at the top (photo or initials in the gold frame), three figures, every category with your vote, what is
    kept, then deleting it apart */
 .me-head { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2rem); margin-bottom: 1.5rem; }
-.me-face { width: clamp(4.5rem, 12vw, 7rem); height: clamp(4.5rem, 12vw, 7rem); font-size: clamp(1.5rem, 4vw, 2.25rem); outline: 4px solid var(--brass-fill); outline-offset: 2px; margin: 6px; }
+.me-face { width: clamp(4.5rem, 12vw, 7rem); height: clamp(4.5rem, 12vw, 7rem); font-size: clamp(1.5rem, 4vw, 2.25rem); outline: 4px solid var(--brass-fill); outline-offset: 0; margin: 4px; }
 .me-head .eyebrow { margin: 0; font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--brass); }
 .me-head h1 { margin: .1rem 0 .4rem; padding: 0; border: 0; font-size: clamp(2.25rem, 7vw, 4.5rem); line-height: .95; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .me-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: 0; color: var(--ink-2); font-size: 1.0625rem; }
@@ -507,7 +511,6 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 .me-stats dt { color: var(--ink-2); font-size: .875rem; font-weight: 600; }
 .me-stats dd { margin: .35rem 0 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: .5rem .75rem; }
 .me-stats b { font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 900; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.me-stats b.me-date { font-size: clamp(1.25rem, 3vw, 1.75rem); letter-spacing: -.01em; }
 .me-stats dd span { color: var(--ink-2); font-weight: 700; font-size: 1.125rem; }
 .me-sec { margin: 1.5rem 0 .5rem; font-size: .9375rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); }
 .me-votes { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--rule); max-width: none; }
@@ -518,12 +521,12 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 .me-votes b { font-weight: 800; }
 .me-votes em { font-style: normal; color: var(--brass); font-weight: 700; }
 .me-votes em.muted { color: var(--ink-2); font-weight: 400; }
-.me-stats b.me-date { font-variant-numeric: normal; }
 @media (max-width: 560px) { .me-votes a { grid-template-columns: minmax(0, 1fr) auto; } .me-votes .tag { grid-column: 2; grid-row: 1; } .me-votes b, .me-votes em { grid-column: 1; } }
 .me-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; margin: 0 0 2.5rem; }
 .me-facts div { padding: .75rem 0; border-bottom: 1px solid var(--hair); }
 .me-facts dt { color: var(--ink-2); font-size: .875rem; }
 .me-facts dd { margin: .15rem 0 0; font-weight: 600; }
-@media (max-width: 560px) { .me-stats .btn { display: none; } .me-stats div { padding-inline: .6rem; } .me-stats dt { font-size: .8125rem; } .me-stats b.me-date { font-size: 1rem; } }
-.danger-zone { border-left: 6px solid var(--bad); padding: .25rem 0 .25rem 1.25rem; margin-top: 2rem; }
-.danger-zone h2 { color: var(--bad); border: 0; padding: 0; }
+@media (max-width: 560px) { .me-stats div { padding-inline: .6rem; } .me-stats dt { font-size: .8125rem; } }
+.danger-zone { border-left: 6px solid var(--bad); padding: .75rem 0 .75rem 1.25rem; margin-top: 2rem; }
+.danger-zone h2 { color: var(--bad); border: 0; padding: 0; margin-top: 0; }
+.danger-zone form > :last-child { margin-bottom: 0; }

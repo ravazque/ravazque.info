@@ -388,3 +388,33 @@ func TestFormActionAllowsOAuth(t *testing.T) {
 		t.Fatal("the sign-in form's redirect to 42 must be allowed", r.Header.Get("Content-Security-Policy"))
 	}
 }
+
+// Everyone's photo is kept, staff's too, from the full-size link when 42 sends no small version.
+func TestTakePhotoEveryone(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
+	e.signIn(t, "sam") // staff
+	me := map[string]any{"image": map[string]any{"link": e.srv.API.CDN + "small/ana.jpg", "versions": map[string]any{"small": nil}}}
+	e.srv.takePhoto(me, "sam", t0)
+	for i := 0; e.db.ImageAt(store.UserPhoto("sam")) == 0; i++ {
+		if i > 200 {
+			t.Fatal("no photo for staff")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// A category that has not opened yet already shows who could be voted for, without letting anyone vote.
+func TestSoonCategoryShowsNominees(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
+	sec := &store.Section{TitleEN: "Main", TitleES: "Principal"}
+	e.db.SaveSection(sec)
+	e.db.SaveCategory(&store.Category{SectionID: sec.ID, TitleEN: "Later", TitleES: "Luego", From: t0.Add(time.Hour), To: t0.Add(2 * time.Hour)})
+	e.signIn(t, "bob")
+	ana, _ := e.signIn(t, "ana")
+	_, body := get(t, ana, e.ts.URL+"/vote/1")
+	if !contains(body, `value="bob"`) || !contains(body, "disabled>") || contains(body, `class="vote-bar"`) {
+		t.Fatal("soon: the nominees, disabled, no vote bar", body)
+	}
+}

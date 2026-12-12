@@ -143,6 +143,12 @@ func (p page) Date(t time.Time) string {
 	return t.In(core.Madrid).Format("02/01/2006 15:04")
 }
 
+// DayTime splits t for a big figure: the day and month, then the year and time.
+func (p page) DayTime(t time.Time) [2]string {
+	t = t.In(core.Madrid)
+	return [2]string{t.Format("02/01"), t.Format("2006 · 15:04")}
+}
+
 // Pct is n's share of total with one decimal, written with the language's decimal mark.
 func (p page) Pct(n, total int) string {
 	if total == 0 {

@@ -25,9 +25,9 @@ import (
 
 // PolicyVersion: raise it when the privacy policy changes. PolicySessions: sessions of users who accepted an older one
 // end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
-// at a sign-in, under the version accepted then: no need to end anyone's session).
+// at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way).
 const (
-	PolicyVersion  = 4
+	PolicyVersion  = 5
 	PolicySessions = 3
 	PolicyUpdated  = "2026-12-12"
 )

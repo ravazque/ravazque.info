@@ -16,7 +16,7 @@
 {{if .Viewing}}<form class="viewing" method="post" action="/admin/view"><input type="hidden" name="csrf" value="{{.CSRF}}"><span>{{.T "adm.viewing"}}</span><button class="btn small">{{.T "adm.view_back"}}</button></form>{{end}}
 <header class="band">
   <div class="wrap">
-    <a class="brand" href="/">{{.Name}}</a>
+    <a class="brand up" href="/">{{.Name}}</a>
     <nav aria-label="{{.T "nav.label"}}">
       {{if .User}}
       <a class="nb" href="/vote"{{if .Under "/vote"}} aria-current="page"{{end}}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18v8H3zM7 12V3h10v9M9.5 7.5l1.75 1.75L14.5 6"/></svg><span>{{.T "nav.vote"}}</span></a>
@@ -30,7 +30,7 @@
     </nav>
   </div>
 </header>
-{{with .Ticker}}<div class="ticker" role="region" aria-label="{{$.T "ticker.label"}}"><div class="ticker-view"><div class="ticker-track"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div></div></div>{{end}}
+{{with .Ticker}}<div class="ticker" role="region" aria-label="{{$.T "ticker.label"}}"><div class="ticker-view"><div class="ticker-track"><ul class="up">{{range .}}<li>{{.}}</li>{{end}}</ul></div></div></div>{{end}}
 <main id="main"><div class="wrap">{{template "content" .}}</div></main>
 <footer class="foot">
   <div class="wrap">
@@ -103,14 +103,14 @@
 <section class="credits" aria-labelledby="credits-t"><h2 id="credits-t">{{$p.T "credits.title"}}</h2>
 <ul>{{range .}}<li>
   {{if .PhotoAt}}<img class="face{{if $p.Event.PhotoRound}} round{{end}}" src="/media/collab/{{.ID}}?v={{.PhotoAt}}" width="56" height="56" alt="" loading="lazy">{{else}}<span class="face mono{{if $p.Event.PhotoRound}} round{{end}}" aria-hidden="true">{{initials .Name .Login}}</span>{{end}}
-  <div class="who"><b>{{.Name}}</b>{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}
-  {{if or .Login .Links}}<p class="links">{{with .Login}}<a href="https://profile.intra.42.fr/users/{{.}}" rel="noopener" target="_blank" aria-label="{{.}} · 42 intra" title="42 intra">{{template "icon" "42"}}</a>{{end}}{{range lines .Links}}{{$k := linkKind .}}<a href="{{.}}" rel="noopener" target="_blank" aria-label="{{$p.T (print "link." $k)}}" title="{{$p.T (print "link." $k)}}">{{template "icon" $k}}</a>{{end}}</p>{{end}}
+  <div class="who up"><b>{{.Name}}</b>{{with $p.Pick .RoleEN .RoleES}}<span class="muted">{{.}}</span>{{end}}
+  {{if or .Login .Links}}<p class="links">{{with .Login}}<a href="https://profile.intra.42.fr/users/{{.}}" rel="noopener" target="_blank" aria-label="{{.}} · {{$p.T "link.42"}}" title="{{$p.T "link.42"}}">{{template "icon" "42"}}</a>{{end}}{{range lines .Links}}{{$k := linkKind .}}<a href="{{.}}" rel="noopener" target="_blank" aria-label="{{$p.T (print "link." $k)}}" title="{{$p.T (print "link." $k)}}">{{template "icon" $k}}</a>{{end}}</p>{{end}}
   </div>
 </li>{{end}}</ul>
 </section>{{end}}
 {{end}}
 
-{{define "icon"}}<svg class="li" viewBox="0 0 24 24" aria-hidden="true">{{if eq . "github"}}<path class="f" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/>{{else if eq . "linkedin"}}<path class="f" d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/>{{else if eq . "instagram"}}<path d="M4 4h16v16H4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17 7h.01"/>{{else if eq . "x"}}<path d="M4 4l16 16M20 4L4 20"/>{{else if eq . "42"}}<text class="f" x="12" y="19" text-anchor="middle">42</text>{{else}}<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>{{end}}</svg>{{end}}
+{{define "icon"}}<svg class="li" viewBox="0 0 24 24" aria-hidden="true">{{if eq . "github"}}<path class="f" d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 0-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2 0-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.5.4.9 1.1.9 2.2v3.3c0 .3.1.7.8.6A12 12 0 0 0 12 .3"/>{{else if eq . "linkedin"}}<path class="f" d="M20.4 20.5h-3.5v-5.6c0-1.3 0-3-1.9-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.9 3.4-1.9 3.6 0 4.3 2.4 4.3 5.5v6.3zM5.3 7.4a2 2 0 1 1 0-4.1 2 2 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/>{{else if eq . "instagram"}}<path d="M4 4h16v16H4zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17 7h.01"/>{{else if eq . "x"}}<path d="M4 4l16 16M20 4L4 20"/>{{else if eq . "42"}}<path d="M12 3a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM3.5 21c.8-4.2 4.2-7 8.5-7s7.7 2.8 8.5 7"/>{{else}}<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>{{end}}</svg>{{end}}
 
 {{define "releaseform"}}{{$p := .P}}{{$r := .R}}
 <form class="form release-form" method="post" action="{{.Action}}"><input type="hidden" name="csrf" value="{{$p.CSRF}}">

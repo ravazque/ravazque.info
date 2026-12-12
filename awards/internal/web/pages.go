@@ -213,9 +213,10 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	v := catView{*c, c.Phase(s.now()), mine[c.ID], c.Visible(s.now())}
 	staff := wh.user.Kind == "staff"
 	canVote := !staff && v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
+	preview := v.Phase == rules.Soon // who could be voted for, before it opens
 	var pool, vetoed []store.Person
 	var photos map[string]int64
-	if canVote || staff {
+	if canVote || staff || preview {
 		if pool, err = s.DB.Candidates(*c, wh.user.Login); err == nil && c.StrikeVetoed {
 			vetoed, err = s.DB.Vetoed(*c, wh.user.Login)
 		}
@@ -229,7 +230,7 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.render(w, r, wh, "category", http.StatusOK, map[string]any{
 		"C": v, "Pool": pool, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
-		"Staff": staff, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
+		"Staff": staff, "Preview": preview, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
 	})
 }
 

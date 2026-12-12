@@ -30,19 +30,27 @@ func env(keys ...string) string {
 	return ""
 }
 
-// limiter keeps this app's own calls to 2 per second (the 42 API's rule per application).
+// limiter keeps each app's calls to 2 per second (the 42 API's rule per application); app < 0 takes the app free soonest.
 type limiter struct {
 	mu   sync.Mutex
-	next time.Time
+	next []time.Time // per app
 }
 
 func (l *limiter) Acquire(ctx context.Context, app int) (int, error) {
 	l.mu.Lock()
-	at := l.next
+	if app < 0 {
+		app = 0
+		for i, t := range l.next {
+			if t.Before(l.next[app]) {
+				app = i
+			}
+		}
+	}
+	at := l.next[app]
 	if now := time.Now(); at.Before(now) {
 		at = now
 	}
-	l.next = at.Add(500 * time.Millisecond)
+	l.next[app] = at.Add(500 * time.Millisecond)
 	l.mu.Unlock()
 	t := time.NewTimer(time.Until(at))
 	defer t.Stop()
@@ -50,7 +58,7 @@ func (l *limiter) Acquire(ctx context.Context, app int) (int, error) {
 	case <-ctx.Done():
 		return 0, ctx.Err()
 	case <-t.C:
-		return max(app, 0), nil
+		return app, nil
 	}
 }
 
@@ -105,7 +113,15 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	api := api42.New([]api42.App{{UID: c.ClientID, Secret: secret, Next: next}}, c.BaseURL+"/auth/callback", &limiter{}, nil)
+	// apps[0] signs people in; ravazque.info's apps carry the app-token requests too (photos, the voters' check)
+	apps := []api42.App{{UID: c.ClientID, Secret: secret, Next: next}}
+	for _, k := range []string{"", "_2", "_3"} {
+		if a := (api42.App{UID: env("FT_UID" + k), Secret: env("FT_SECRET" + k), Next: env("FT_SECRET" + k + "_NEXT")}); a.UID != "" && a.Secret != "" && a.UID != c.ClientID {
+			apps = append(apps, a)
+		}
+	}
+	slog.Info("42 apps", "count", len(apps))
+	api := api42.New(apps, c.BaseURL+"/auth/callback", &limiter{next: make([]time.Time, len(apps))}, nil)
 	srv, err := web.New(c, db, api)
 	if err != nil {
 		return err

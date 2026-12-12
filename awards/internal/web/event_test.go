@@ -300,7 +300,7 @@ func TestLandingCustom(t *testing.T) {
 	_, body := get(t, boss, e.ts.URL+"/admin")
 	csrf := csrfField.FindStringSubmatch(body)[1]
 	_, body = get(t, e.client(), e.ts.URL+"/")
-	if !contains(body, "data-countdown") || !contains(body, "Credit Person") || !contains(body, `class="ticker"`) || !contains(body, "42 Madrid students") {
+	if !contains(body, "data-countdown") || !contains(body, "Credit Person") || !contains(body, `class="ticker"`) || !contains(body, "Madrid students") {
 		t.Fatal("every block shows by default")
 	}
 	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"},

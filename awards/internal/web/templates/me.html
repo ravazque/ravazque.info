@@ -5,21 +5,21 @@
   <div>
     <p class="eyebrow">{{.T "me.title"}}</p>
     <h1>{{.User.Login}}</h1>
-    <p class="me-sub">{{with .User.Name}}<span>{{.}}</span>{{end}}<span class="tag">{{.T (print "kind." .User.Kind)}}</span></p>
+    {{with .User.Name}}<p class="me-sub"><span>{{.}}</span></p>{{end}}
   </div>
 </section>
 
 <dl class="me-stats">
   <div><dt>{{.T "me.cast"}}</dt><dd><b>{{.D.Cast}}</b><span>/ {{.D.Total}}</span></dd></div>
-  <div><dt>{{.T "me.to_vote"}}</dt><dd><b>{{.D.ToVote}}</b>{{if .D.ToVote}}<a class="btn small" href="/vote">{{.T "landing.go_vote"}}</a>{{end}}</dd></div>
-  <div><dt>{{.T "me.since"}}</dt><dd><b class="me-date">{{.Date .User.FirstSeen}}</b></dd></div>
+  <div><dt>{{.T "me.to_vote"}}</dt><dd><b>{{.D.ToVote}}</b></dd></div>
+  <div><dt>{{.T "me.since"}}</dt>{{$d := .DayTime .User.FirstSeen}}<dd><b>{{index $d 0}}</b><span>{{index $d 1}}</span></dd></div>
 </dl>
 
 <h2>{{.T "me.votes"}}</h2>
 {{if .D.Total}}{{range .D.Sections}}{{if .Cats}}
-<h3 class="me-sec">{{$.Pick .TitleEN .TitleES}}</h3>
+<h3 class="me-sec up">{{$.Pick .TitleEN .TitleES}}</h3>
 <ul class="me-votes">{{range .Cats}}
-  <li><a href="/vote/{{.ID}}"><span class="c">{{$.Pick .TitleEN .TitleES}}</span>
+  <li><a href="/vote/{{.ID}}"><span class="c up">{{$.Pick .TitleEN .TitleES}}</span>
     {{if .Mine}}<b>{{.Mine}}</b>{{else if eq .Phase "open"}}<em>{{$.T "me.not_yet"}}</em>{{else}}<em class="muted">—</em>{{end}}
     <span class="tag {{if and .Mine (ne .Phase "closed")}}done{{else}}{{.Phase}}{{end}}">{{if and .Mine (ne .Phase "closed")}}{{$.T "phase.voted"}}{{else}}{{$.T (print "phase." .Phase)}}{{end}}</span></a></li>
 {{end}}</ul>{{end}}{{end}}{{else}}<p class="muted">{{.T "me.no_votes"}} <a href="/vote">{{.T "landing.go_vote"}}</a></p>{{end}}
