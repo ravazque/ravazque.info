@@ -5,7 +5,7 @@
     <div class="hero-text">
       <h1>{{.Name}}</h1>
       {{with .Pick $ev.AnnounceEN $ev.AnnounceES}}<p class="announce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h3l6 4V6L6 10zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg><span>{{.}}</span></p>{{end}}
-      {{if not .User}}<p class="lead">{{or (.Pick $ev.LeadEN $ev.LeadES) (.T "landing.lead")}}</p>{{end}}
+      {{if not .User}}<p class="lead">{{or (.Pick $ev.LeadEN $ev.LeadES) (.T "landing.lead")}}</p>{{else}}{{with .Pick $ev.LeadInEN $ev.LeadInES}}<p class="lead in">{{.}}</p>{{end}}{{end}}
     </div>
   </div>
   {{if .D.Deleted}}<p class="note ok" role="status">{{.T "landing.deleted"}}</p>{{end}}

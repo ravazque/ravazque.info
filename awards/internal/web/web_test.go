@@ -170,10 +170,18 @@ func TestSignIn(t *testing.T) {
 		t.Fatalf("site not open yet: %s", at)
 	}
 	if _, err := e.db.User("ana"); err == nil {
-		t.Fatal("nothing is stored before the site opens")
+		t.Fatal("nothing is stored while no opening date is set")
 	}
 	if _, at := e.signIn(t, "boss"); at != "/vote?" {
 		t.Fatalf("admins sign in before opening: %s", at)
+	}
+	// an opening date set: students sign in (and are nominees) before it comes (owner, 2026-12-12)
+	e.db.SetSetting("open_at", t0.Add(time.Hour).Format(time.RFC3339))
+	if _, at := e.signIn(t, "ana"); at != "/vote?" {
+		t.Fatalf("student before the opening: %s", at)
+	}
+	if _, err := e.db.User("ana"); err != nil {
+		t.Fatal("a student who signs in before the opening is kept", err)
 	}
 	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
 	if _, at := e.signIn(t, "far"); at != "/refused?reason=campus" {

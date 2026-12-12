@@ -50,6 +50,7 @@ type event struct {
 	NameEN, NameES         string
 	AnnounceEN, AnnounceES string
 	LeadEN, LeadES         string // the landing's own texts; empty = the site's
+	LeadInEN, LeadInES     string // the landing's lead for the signed in; empty = none
 	CTAEN, CTAES           string
 	WhoEN, WhoES           string
 	TickerEN, TickerES     string // the ticker's phrases, one a line
@@ -93,7 +94,7 @@ func (s *Server) event() event {
 	t := func(k string) time.Time { v, _ := time.Parse(time.RFC3339, s.DB.Setting(k)); return v }
 	g, on := s.DB.Setting, func(k string) bool { return s.DB.Setting(k) == "1" }
 	e := event{NameEN: g("name_en"), NameES: g("name_es"), AnnounceEN: g("announce_en"), AnnounceES: g("announce_es"),
-		LeadEN: g("lead_en"), LeadES: g("lead_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
+		LeadEN: g("lead_en"), LeadES: g("lead_es"), LeadInEN: g("lead_in_en"), LeadInES: g("lead_in_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
 		TickerEN: g("ticker_en"), TickerES: g("ticker_es"), Theme: theme(g("theme")), Open: t("open_at"), Close: t("close_at"),
 		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker"),
 		PhotoRound: g("photo_shape") == "round", Hero: pick(heroes, g("hero"))}

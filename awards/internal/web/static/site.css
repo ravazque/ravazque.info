@@ -174,6 +174,7 @@ h2 { font-weight: 800; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02
 h3 { font-weight: 700; font-size: 1.125rem; margin: 2rem 0 .5rem; }
 p, li { max-width: 62ch; }
 .lead { font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.4; color: var(--ink-2); }
+.lead.in { color: var(--brass); font-weight: 600; } /* signed in: the event's gold, neither the title's ink nor the grey */
 .muted { color: var(--ink-2); }
 .note { border: 2px solid var(--rule); padding: .75rem 1rem; margin: 0 0 1.5rem; max-width: 62ch; }
 .note.ok { border-color: var(--brass); background: var(--brass-tint); }
@@ -254,6 +255,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .dates div { padding: 1rem 0; border-bottom: 1px solid var(--hair); }
 .dates b { display: block; font-size: 1.5rem; font-weight: 800; }
 .signin { display: grid; gap: .75rem; max-width: 62ch; margin: 0; }
+@media (min-width: 761px) { .signin, .signin .check { max-width: none; } .hero-foot .facts { margin-left: auto; } } /* the consent on one line on a computer */
 
 /* lists of categories */
 .cats { list-style: none; margin: 0; padding: 0; }
@@ -339,7 +341,7 @@ summary { cursor: pointer; font-weight: 700; }
 .foot .wrap { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; }
 .foot p { margin: 0; max-width: none; }
 .foot .credit { margin-right: auto; }
-.foot .asd { font-weight: 700; color: var(--ink); }
+.foot .credit a { font-weight: 700; color: var(--ink); }
 .foot .sep { color: var(--rule); font-weight: 300; margin-inline: -.5rem; }
 .icon-link { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; }
 .icon-link:hover span { text-decoration: underline; text-underline-offset: .2em; }
@@ -417,11 +419,17 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 .card-t a::after { content: ""; position: absolute; inset: 0; } /* the whole card is the one link */
 .card:hover .card-t a { text-decoration: underline; }
 .card-desc { color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-desc.open { display: block; }
 /* a description cut at two lines gets its button (app.js shows it only then), over the card's one link */
-.card > .more { position: relative; z-index: 1; align-self: flex-start; margin: .25rem 0 0 1.25rem; padding: .35rem 0; min-height: 2.75rem;
-  background: none; border: 0; font: inherit; font-size: .875rem; font-weight: 700; color: var(--brass); cursor: pointer; }
-.card > .more:hover { text-decoration: underline; text-underline-offset: .2em; }
+.card > .more { align-self: flex-start; margin: .25rem 0 0 1.25rem; padding: 0; border: 0; }
+.more > summary { position: relative; z-index: 1; display: flex; align-items: center; min-height: 2.75rem; list-style: none;
+  font-size: .875rem; font-weight: 700; color: var(--brass); cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary:hover, .more[open] > summary { text-decoration: underline; text-underline-offset: .2em; }
+/* the whole description over the card, under its button, as ravazque.info's "+N" panels */
+.more-panel { position: absolute; left: -2px; right: -2px; z-index: 5; padding: 1rem 1.25rem; background: var(--paper); color: var(--ink);
+  border: 2px solid var(--rule); line-height: 1.5; animation: drop .16s ease-out; }
+@keyframes drop { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .more-panel { animation: none; } }
 .card-meta { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; font-size: .875rem; color: var(--ink-2); padding-block: .75rem 1rem; }
 .card-meta svg, .go svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: -.2em; margin-right: .35rem; }
 .card-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--hair); padding-block: .75rem; font-size: .875rem; }

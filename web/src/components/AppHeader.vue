@@ -182,5 +182,6 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
       </details>
     </div>
   </header>
-  <AwardsNotice />
+  <AwardsNotice v-if="page !== 'holygraph'" /><!-- the holy graph fills the window: nothing over it (owner, 2026-12-12) -->
 </template>
+

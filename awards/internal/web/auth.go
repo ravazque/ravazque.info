@@ -65,8 +65,8 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	login := core.Str(me, "login")
-	if open := s.siteOpen(); s.role(login) == "" && (open.IsZero() || now.Before(open)) {
-		http.Redirect(w, r, "/?error=soon", http.StatusSeeOther) // nothing stored before the site opens
+	if s.role(login) == "" && s.siteOpen().IsZero() {
+		http.Redirect(w, r, "/?error=soon", http.StatusSeeOther) // nothing stored while no opening date is set; once set, students sign in (and are nominees) before it
 		return
 	}
 	if err := s.DB.SaveUser(store.User{ID: int64(core.Int(me, "id")), Login: login, Name: core.Str(me, "displayname"),

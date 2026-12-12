@@ -16,21 +16,18 @@ if (q) {
   });
 }
 
-// The phone's menu closes on Escape or a tap outside it.
-const menu = document.querySelector(".navmenu");
-if (menu) {
-  document.addEventListener("click", (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary").focus(); } });
-}
+// The phone's menu and a card's "More" panel close on Escape or a tap outside them; one open at a time.
+const pops = () => document.querySelectorAll("details.navmenu[open], details.more[open]");
+document.addEventListener("click", (e) => { for (const d of pops()) if (!d.contains(e.target)) d.open = false; });
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  for (const d of pops()) { d.open = false; d.querySelector("summary").focus(); }
+});
 
-// A card's description cut at two lines: its button shows it whole and back.
-for (const b of document.querySelectorAll(".card > .more")) {
-  const d = b.previousElementSibling;
-  const fit = () => { b.hidden = !d.classList.contains("open") && d.scrollHeight <= d.clientHeight + 1; };
-  b.addEventListener("click", () => {
-    b.setAttribute("aria-expanded", d.classList.toggle("open"));
-    [b.textContent, b.dataset.alt] = [b.dataset.alt, b.textContent];
-  });
+// A card's description cut at two lines: "More" opens it whole in a panel over the card.
+for (const m of document.querySelectorAll(".card > .more")) {
+  const d = m.previousElementSibling;
+  const fit = () => { m.hidden = d.scrollHeight <= d.clientHeight + 1; if (m.hidden) m.open = false; };
   fit();
   addEventListener("resize", fit);
 }

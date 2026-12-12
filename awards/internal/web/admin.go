@@ -130,7 +130,7 @@ func madridTime(v string) (time.Time, bool) {
 // whether ravazque.info shows its notice.
 // settingText: the event's free texts and their limits. The panel saves them in parts: a key the form does not send keeps
 // its value.
-var settingText = map[string]int{"name_en": 80, "name_es": 80, "announce_en": 600, "announce_es": 600, "lead_en": 600, "lead_es": 600,
+var settingText = map[string]int{"name_en": 80, "name_es": 80, "announce_en": 600, "announce_es": 600, "lead_en": 600, "lead_es": 600, "lead_in_en": 600, "lead_in_es": 600,
 	"cta_en": 60, "cta_es": 60, "who_en": 120, "who_es": 120, "ticker_en": 1500, "ticker_es": 1500}
 
 // settingFlag: the checkboxes, sent only when ticked, so a form lists the ones it holds in "has". show_* are kept as

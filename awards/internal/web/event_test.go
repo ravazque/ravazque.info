@@ -303,7 +303,7 @@ func TestLandingCustom(t *testing.T) {
 	if !contains(body, "data-countdown") || !contains(body, "Credit Person") || !contains(body, `class="ticker"`) || !contains(body, "Madrid students") {
 		t.Fatal("every block shows by default")
 	}
-	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"},
+	r := postForm(t, boss, e.ts.URL+"/admin/settings", url.Values{"csrf": {csrf}, "lead_en": {"Our own lead"}, "who_en": {"Everyone"}, "lead_in_en": {"Lead for the signed in"},
 		"has": {"show_countdown", "show_credits", "show_ticker", "show_who"}, "show_who": {"1"}})
 	if r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("landing settings", r.Request.URL)
@@ -312,6 +312,12 @@ func TestLandingCustom(t *testing.T) {
 	if contains(body, "data-countdown") || contains(body, "Credit Person") || contains(body, `class="ticker"`) ||
 		!contains(body, "Our own lead") || !contains(body, "Everyone") {
 		t.Fatal("hidden blocks and own texts", body)
+	}
+	if contains(body, "Lead for the signed in") {
+		t.Fatal("the signed-in lead shows to visitors")
+	}
+	if _, body = get(t, boss, e.ts.URL+"/"); !contains(body, `class="lead in">Lead for the signed in`) || contains(body, "Our own lead") {
+		t.Fatal("signed in: their own lead, not the visitors'")
 	}
 	if e.db.Setting("open_at") == "" || e.db.Setting("ticker_en") != "Phrase" {
 		t.Fatal("a part saves alone: the others stay")
