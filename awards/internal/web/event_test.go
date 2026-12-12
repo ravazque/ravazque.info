@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -527,5 +528,25 @@ func TestSectionNamedAfterEvent(t *testing.T) {
 	}
 	if !contains(body, `class="nb adm"`) {
 		t.Fatal("the admin's link marked apart", body)
+	}
+}
+
+// Nobody without a photo is drawn by their initials: a figure on a colour of their own (the same login, the same colour).
+func TestAvatarWithoutPhoto(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "C", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	_, body := get(t, ana, e.ts.URL+"/vote/1")
+	if strings.Count(body, `class="mono av h`) != 2 || !contains(body, `class="mono av h`+strconv.Itoa(hue("bob"))+`"`) || contains(body, `style="`) {
+		t.Fatal("figures for ana and bob", body)
+	}
+	if _, body = get(t, ana, e.ts.URL+"/me"); !contains(body, `class="face mono me-face av h`+strconv.Itoa(hue("ana"))+`"`) {
+		t.Fatal("your own figure on Your data", body)
+	}
+	if hue("bob") != hue("bob") || hue("bob") < 0 || hue("bob") > 11 {
+		t.Fatal("a steady colour, one of twelve")
 	}
 }

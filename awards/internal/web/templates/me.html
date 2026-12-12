@@ -1,7 +1,7 @@
 {{define "title"}}{{.User.Login}} · {{.Name}}{{end}}
 {{define "content"}}
 <section class="me-head">
-  {{with .D.Photo}}<img class="face me-face" src="/media/user/{{$.User.Login}}?v={{.}}" alt="" width="112" height="112">{{else}}<span class="face mono me-face" aria-hidden="true">{{initials .User.Name .User.Login}}</span>{{end}}
+  {{with .D.Photo}}<img class="face me-face" src="/media/user/{{$.User.Login}}?v={{.}}" alt="" width="112" height="112">{{else}}<span class="face mono me-face av h{{hue .User.Login}}" aria-hidden="true">{{template "av"}}</span>{{end}}
   <div>
     <p class="eyebrow">{{.T "me.title"}}</p>
     <h1>{{.User.Login}}</h1>
