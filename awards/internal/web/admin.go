@@ -301,6 +301,17 @@ func (s *Server) media(key string) http.HandlerFunc {
 				http.NotFound(w, r)
 				return
 			}
+			list, err := s.DB.Collaborators()
+			if err != nil {
+				http.NotFound(w, r)
+				return
+			}
+			for _, c := range list {
+				if c.ID == n && c.Hidden {
+					http.NotFound(w, r)
+					return
+				}
+			}
 			key = store.CollabPhoto(n)
 		}
 		im, err := s.DB.Image(key)
@@ -441,6 +452,30 @@ func (s *Server) adminDeleteCollaborator(w http.ResponseWriter, r *http.Request,
 		return
 	}
 	back(w, r, "/admin", "deleted")
+}
+
+// adminHideCollaborator: on=1 takes a collaborator off the landing, on=0 puts them back.
+func (s *Server) adminHideCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
+	if err := s.DB.SetCollaboratorHidden(pathID(r), r.PostFormValue("on") == "1"); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#people", "saved")
+}
+
+// adminDraft: on=1 hides a category, or a whole section, from everyone but the admins; on=0 shows it again.
+func (s *Server) adminDraft(w http.ResponseWriter, r *http.Request, wh who) {
+	var cat, sec int64
+	if strings.Contains(r.URL.Path, "/sections/") {
+		sec = pathID(r)
+	} else {
+		cat = pathID(r)
+	}
+	if err := s.DB.SetDraft(cat, sec, r.PostFormValue("on") == "1"); err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	back(w, r, "/admin#categories", "saved")
 }
 
 // adminSetAdmin (owners only): gives a login the admin or co_admin role, or takes it away with remove=1.

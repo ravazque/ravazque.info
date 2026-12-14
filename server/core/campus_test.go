@@ -22,7 +22,7 @@ func cursusUser(uid int, login, grade, begin, blackhole string, active, staff bo
 	if grade != "" {
 		g = grade
 	}
-	return map[string]any{"id": float64(uid + 50000), "begin_at": begin, "grade": g, "blackholed_at": bh,
+	return map[string]any{"id": float64(uid + 50000), "begin_at": begin, "grade": g, "end_at": bh,
 		"user": map[string]any{"id": float64(uid), "login": login, "staff?": staff, "active?": active, "alumni?": grade == "Alumni"}}
 }
 
@@ -717,7 +717,7 @@ func TestCampusCohortRetentionAndLevel(t *testing.T) {
 	}
 }
 
-// Review (2026-12-02): a Transcender or Alumni may carry a past blackholed_at: not lost. The owner (2026-12-04): a
+// Review (2026-12-02): a Transcender or Alumni may carry a past end_at: not lost. The owner (2026-12-04): a
 // kickoff month of 5 or more shows its exact share even when 1 to 4 were lost (or kept): a figure of the cohort.
 func TestCampusRetentionKeepsFinishersAndShowsExactShares(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)

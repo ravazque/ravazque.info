@@ -655,3 +655,8 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 .danger-zone { border-left: 6px solid var(--bad); padding: .75rem 0 .75rem 1.25rem; margin-top: 2rem; }
 .danger-zone h2 { color: var(--bad); border: 0; padding: 0; margin-top: 0; }
 .danger-zone form > :last-child { margin-bottom: 0; }
+/* one click hides or shows a category, a section or a credit (owner, 2026-12-14); above the card's stretched link */
+.card-act { position: relative; z-index: 1; border-top: 1px solid var(--hair); padding-block: .5rem; }
+.hide-form { margin: 0; }
+.hide-form .btn .i { width: 1.1rem; height: 1.1rem; margin-right: .4rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+details.collab > .hide-form { margin: .75rem 0; }

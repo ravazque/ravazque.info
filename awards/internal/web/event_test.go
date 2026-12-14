@@ -680,3 +680,60 @@ func TestModeSwitch(t *testing.T) {
 		t.Fatal("light")
 	}
 }
+
+// One click hides or shows a category, a whole section or a collaborator (owner, 2026-12-14): nobody but the admins sees
+// what is hidden; votes and results stay as they were.
+func TestQuickHide(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	boss, _ := e.signIn(t, "boss")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "One", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Two", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCollaborator(&store.Collaborator{Name: "Ana Pérez", Login: "ana"})
+	e.db.SetImage(store.CollabPhoto(1), "image/png", []byte("png"), t0)
+	_, body := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	if !contains(body, `action="/admin/categories/1/draft"`) || !contains(body, `action="/admin/sections/1/draft"`) ||
+		!contains(body, `action="/admin/collaborators/1/hidden"`) {
+		t.Fatal("the buttons on the admin page", body)
+	}
+	if r := postForm(t, boss, e.ts.URL+"/admin/categories/1/draft", url.Values{"csrf": {csrf}, "on": {"1"}}); r.Request.URL.RawQuery != "msg=saved" {
+		t.Fatal("hide one", r.Request.URL)
+	}
+	if _, body = get(t, ana, e.ts.URL+"/vote"); contains(body, "One") || !contains(body, "Two") {
+		t.Fatal("One hidden, Two shown", body)
+	}
+	postForm(t, boss, e.ts.URL+"/admin/sections/1/draft", url.Values{"csrf": {csrf}, "on": {"1"}})
+	if _, body = get(t, ana, e.ts.URL+"/vote"); contains(body, "Two") {
+		t.Fatal("the section hidden", body)
+	}
+	postForm(t, boss, e.ts.URL+"/admin/sections/1/draft", url.Values{"csrf": {csrf}, "on": {"0"}})
+	if _, body = get(t, ana, e.ts.URL+"/vote"); !contains(body, "One") || !contains(body, "Two") {
+		t.Fatal("the section shown again", body)
+	}
+	if code, _ := get(t, ana, e.ts.URL+"/admin/categories/1/draft"); code != 404 && code != 405 {
+		t.Fatal("not for students", code)
+	}
+	if r := postForm(t, ana, e.ts.URL+"/admin/categories/1/draft", url.Values{"csrf": {csrf}, "on": {"1"}}); r.StatusCode != 404 && r.StatusCode != 403 {
+		t.Fatal("a student can't hide", r.StatusCode)
+	}
+	if c, _ := e.db.Category(1); c.Draft {
+		t.Fatal("still shown")
+	}
+	postForm(t, boss, e.ts.URL+"/admin/collaborators/1/hidden", url.Values{"csrf": {csrf}, "on": {"1"}})
+	if _, body = get(t, e.client(), e.ts.URL+"/"); contains(body, "Ana Pérez") {
+		t.Fatal("a hidden collaborator is not on the landing", body)
+	}
+	if code, _ := get(t, e.client(), e.ts.URL+"/media/collab/1"); code != 404 {
+		t.Fatal("nor their photo", code)
+	}
+	if _, body = get(t, boss, e.ts.URL+"/admin"); !contains(body, "Ana Pérez") {
+		t.Fatal("the admins still see them", body)
+	}
+	postForm(t, boss, e.ts.URL+"/admin/collaborators/1/hidden", url.Values{"csrf": {csrf}, "on": {"0"}})
+	if _, body = get(t, e.client(), e.ts.URL+"/"); !contains(body, "Ana Pérez") {
+		t.Fatal("shown again", body)
+	}
+}

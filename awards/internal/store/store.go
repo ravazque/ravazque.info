@@ -46,7 +46,7 @@ func Open(path string) (*Store, error) {
 	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"},
-		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}} {
+		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}, {"collaborators", "hidden", "INTEGER NOT NULL DEFAULT 0"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			db.Close()
@@ -332,6 +332,17 @@ func (s *Store) Sections() ([]Section, error) {
 		}
 	}
 	return out, rows.Err()
+}
+
+// SetDraft hides a category (or every one of a section's) from everyone but the admins (on) or shows it again; its votes
+// and results stay as they were.
+func (s *Store) SetDraft(category, section int64, on bool) error {
+	col, id := "id", category
+	if section > 0 {
+		col, id = "section_id", section
+	}
+	_, err := s.db.Exec(`UPDATE categories SET draft = ? WHERE `+col+` = ?`, on, id)
+	return err
 }
 
 // Release publishes a category's results (or every one of a section's) with what rv shows: now when rv.At is zero,
@@ -742,6 +753,13 @@ type Collaborator struct {
 	Links          string // one https URL a line
 	Position       int
 	PhotoAt        int64 // when their photo was stored; 0 = none
+	Hidden         bool  // kept for the admins, off the landing (and their photo with it)
+}
+
+// SetCollaboratorHidden takes a collaborator off the landing (on) or puts them back.
+func (s *Store) SetCollaboratorHidden(id int64, on bool) error {
+	_, err := s.db.Exec(`UPDATE collaborators SET hidden = ? WHERE id = ?`, on, id)
+	return err
 }
 
 // CollabPhoto is the images key of collaborator id's photo.
@@ -771,7 +789,7 @@ func (s *Store) DeleteCollaborator(id int64) error {
 }
 
 func (s *Store) Collaborators() ([]Collaborator, error) {
-	rows, err := s.db.Query(`SELECT c.id, c.login, c.name, c.role_en, c.role_es, c.url, c.position, coalesce(i.at, 0) FROM collaborators c
+	rows, err := s.db.Query(`SELECT c.id, c.login, c.name, c.role_en, c.role_es, c.url, c.position, coalesce(i.at, 0), c.hidden FROM collaborators c
 		LEFT JOIN images i ON i.key = 'collab:' || c.id ORDER BY c.position, c.id`)
 	if err != nil {
 		return nil, err
@@ -780,7 +798,7 @@ func (s *Store) Collaborators() ([]Collaborator, error) {
 	out := []Collaborator{}
 	for rows.Next() {
 		var c Collaborator
-		if err := rows.Scan(&c.ID, &c.Login, &c.Name, &c.RoleEN, &c.RoleES, &c.Links, &c.Position, &c.PhotoAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Login, &c.Name, &c.RoleEN, &c.RoleES, &c.Links, &c.Position, &c.PhotoAt, &c.Hidden); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

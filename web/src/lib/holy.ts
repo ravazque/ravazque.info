@@ -174,13 +174,12 @@ let fills = 0; // each drawing's gradient its own id: a page may hold two
 /** The rings: their radii (each as large as its items need) and the circle that closes the Common Core. */
 function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): number {
   let R = 0;
-  const radii: number[] = [], under = back.length;
+  const under = back.length;
   rings.forEach((items, k) => {
     if (k === 0) { items.forEach((it) => drawItem(c, it, 0, 0, look, back)); return; }
     const widths = items.map((it) => itemWidth(it, look) + GAP), need = widths.reduce((a, b) => a + b, 0) / (2 * Math.PI);
     // its own radius on top: the rings outside start from it, so they follow
     R = Math.max(k === 1 ? P.ring_first : R + 2 * P.cc_node + P.ring_gap, need) + ((P as Record<string, number>)[`ring_dr_${k}`] || 0);
-    radii.push(R);
     const full = look.milestone(k) && items.every((it) => itemDone(it, look));
     back.push(`<circle class="hg-ring${full ? " full" : ""}" cx="0" cy="0" r="${f1(R)}"/>`); // no milestone number on the ring (owner, 2026-12-01)
     // the items share the whole ring: the room their widths leave goes evenly between them; each ring starts a little
@@ -190,9 +189,11 @@ function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): num
     items.forEach((it, i) => { drawItem(c, it, R, start + (cum + (widths[i] + spare) / 2) / R, look, back); cum += widths[i] + spare; });
   });
   const end = R + P.cc_node + 40; // the circle that closes the Common Core
-  if (P.ring_fill > 0 && R > 0) { // under everything: the accent from the middle, a step fainter at each ring, none at the close
-    const id = `hg-fill-${++fills}`, n = radii.length + 1;
-    const stops = [[0, P.ring_fill], ...radii.map((r, i) => [r / end, pyRound(P.ring_fill * (1 - (i + 1) / n), 3)]), [1, 0]]
+  if (P.ring_fill > 0 && R > 0) {
+    // under everything, up to the close and no further: the accent from the middle, fading in one smooth curve to 40% at
+    // the close; at most 35% (ring_fill 1), so a line or a validated project in the same colour still reads on it
+    const id = `hg-fill-${++fills}`, top = 0.35 * P.ring_fill, N = 10;
+    const stops = Array.from({ length: N + 1 }, (_, i) => [i / N, pyRound(top * (0.4 + 0.3 * (1 + Math.cos((Math.PI * i) / N))), 3)])
       .map(([o, op]) => `<stop offset="${pyRound(o, 4)}" style="stop-color:var(--accent);stop-opacity:${op}"/>`).join("");
     back.splice(under, 0, `<defs><radialGradient id="${id}" cx="0" cy="0" r="${f1(end)}" gradientUnits="userSpaceOnUse">${stops}</radialGradient></defs>`
       + `<circle class="hg-fill" cx="0" cy="0" r="${f1(end)}" fill="url(#${id})"/>`);
@@ -338,13 +339,14 @@ const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = doc
 let panel: HTMLElement | null = null, pinned: Element | null = null, wired = false;
 
 function show(el: Element) {
-  const tpl = el.closest(".hg-wrap")?.querySelector<HTMLTemplateElement>(`template[data-hg-panel="${CSS.escape(el.getAttribute("data-hg") || "")}"]`);
+  const tpl = el.closest(".hg-wrap, .hg-full")?.querySelector<HTMLTemplateElement>(`template[data-hg-panel="${CSS.escape(el.getAttribute("data-hg") || "")}"]`);
   if (!tpl) return;
   panel ??= document.body.appendChild(Object.assign(document.createElement("div"), { id: "hg-panel", className: "float-panel hg-panel" }));
   panel.replaceChildren(tpl.content.cloneNode(true));
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", el.getAttribute("aria-label") || "");
   panel.hidden = false;
+  panel.classList.toggle("pinned", pinned === el);
   const r = el.getBoundingClientRect(), { left, top } = floatAt(r, panel.offsetWidth, panel.offsetHeight);
   Object.assign(panel.style, { left: `${left}px`, top: `${top}px` });
 }
@@ -375,7 +377,8 @@ function wire() {
 }
 
 /** Every stage under root: buttons to zoom in, out and back to the whole graph, drag to pan, two fingers or Ctrl and
- * the wheel to zoom (the wheel alone keeps scrolling the page). */
+ * the wheel to zoom (the wheel alone keeps scrolling the page), but on the full page (.hg-full: nothing to scroll) the
+ * wheel alone zooms, the stage fills what the window has left and a laptop opens on the whole graph (owner, 2026-12-14). */
 export function installHoly(root: ParentNode) {
   wire();
   hide(true);
@@ -385,8 +388,16 @@ export function installHoly(root: ParentNode) {
     stage.dataset.on = "1";
     const [fx, fy, fw, fh] = (svg.dataset.whole || svg.getAttribute("viewBox") || "0 0 1 1").split(" ").map(Number);
     const [sx, sy, sw, sh] = (svg.getAttribute("viewBox") || "0 0 1 1").split(" ").map(Number);
-    let vb = { x: sx, y: sy, w: sw, h: sh };
+    const full = !!stage.closest(".hg-full"), wide = full && matchMedia?.("(min-width: 1024px)").matches;
+    let vb = wide ? { x: fx, y: fy, w: fw, h: fh } : { x: sx, y: sy, w: sw, h: sh };
     const apply = () => svg.setAttribute("viewBox", `${f1(vb.x)} ${f1(vb.y)} ${f1(vb.w)} ${f1(vb.h)}`);
+    if (wide) apply();
+    if (full) {
+      // whatever sits above it (the band, dev's strip): the stage takes the rest, the page never scrolls
+      const fit = () => { if (stage.isConnected) stage.style.height = `${Math.max(320, innerHeight - stage.getBoundingClientRect().top - scrollY)}px`; };
+      fit();
+      addEventListener("resize", fit);
+    }
     const toSvg = (cx: number, cy: number) => {
       const r = svg.getBoundingClientRect(), s = Math.max(vb.w / r.width, vb.h / r.height);
       return [vb.x + (cx - r.left - (r.width - vb.w / s) / 2) * s, vb.y + (cy - r.top - (r.height - vb.h / s) / 2) * s];
@@ -400,7 +411,7 @@ export function installHoly(root: ParentNode) {
       const z = b.dataset.hgZoom;
       if (z === "fit") { vb = { x: fx, y: fy, w: fw, h: fh }; apply(); } else zoom(z === "in" ? 0.7 : 1 / 0.7);
     }));
-    svg.addEventListener("wheel", (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const [px, py] = toSvg(e.clientX, e.clientY); zoom(Math.exp(e.deltaY * 0.0025), px, py); }, { passive: false });
+    svg.addEventListener("wheel", (e) => { if (!full && !e.ctrlKey && !e.metaKey) return; e.preventDefault(); const [px, py] = toSvg(e.clientX, e.clientY); zoom(Math.exp(e.deltaY * 0.0025), px, py); }, { passive: false });
     svg.addEventListener("dblclick", (e) => { const [px, py] = toSvg(e.clientX, e.clientY); zoom(0.6, px, py); });
     const ptrs = new Map<number, [number, number]>();
     let moved = 0, pinch = 0;

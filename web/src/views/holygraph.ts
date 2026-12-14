@@ -140,13 +140,15 @@ function panel(pg: Page, s: string, state: HolyState, p: any, row: any, kind: Ki
     campus = `<p class="hg-p-campus"><b>${esc(f.t("holy.campus"))}</b> ${esc(f.t("holy.p.campus_line", { reg: n(row.registered), passed: n(row.passed) }))}${esc(first)}`
       + `${row.median_days != null ? ` · ${esc(f.t("holy.p.median", { n: f.num(row.median_days, Number.isInteger(row.median_days) ? 0 : 1) }))}` : ""}`
       + `${row.median_mark != null && kind === "piscine" ? ` · ${esc(f.t("holy.p.median_mark", { n: f.num(row.median_mark) }))}` : ""}`
+      + `${row.registered && row.passed != null ? ` · ${esc(f.t("holy.p.passed_pct", { n: Math.round((row.passed / row.registered) * 100) }))}` : ""}`
       + `${row.passed_admitted != null && row.passed ? ` · ${esc(f.t("holy.p.admitted_of_passed", { n: Math.round((row.passed_admitted / row.passed) * 100) }))}` : ""}${top ? `<span class="sub">${esc(f.t("holy.p.failed_mostly"))} ${esc(top)}</span>` : ""}${row.logins?.length ? `<span class="sub">${esc(f.t("holy.t.who", { who: row.logins.join(", ") }))}</span>` : ""}</p>`;
   }
   return `<template data-hg-panel="${esc(s)}"><p class="hg-p-head"><b>${esc(info.name)}</b><span class="hg-p-st st-${state}">${esc(stText)}</span></p>` + reason
     + (out.length ? `<dl class="hg-p-facts">${out.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "")
     + (attempts ? `<p class="hg-p-sub">${esc(f.t("holy.p.attempts"))}</p><ol class="hg-p-list">${attempts}</ol>` : "")
     + (mods.length ? `<p class="hg-p-sub">${esc(f.t(box ? "holy.p.modules" : "holy.p.parts"))}</p><ul class="hg-p-list">${mods.map((m) => `<li>${esc(G.projects[m]?.name || m)}</li>`).join("")}</ul>` : "")
-    + campus + "</template>";
+    + campus + `<p class="hg-p-go"><a class="btn secondary" href="https://projects.intra.42.fr/projects/${encodeURIComponent(s)}" target="_blank" rel="noopener noreferrer">`
+    + `${esc(f.t("holy.p.intra"))}</a></p></template>`;
 }
 
 /** The graph's section: the switch between the three graphs, the key, the stage and every node's panel. */

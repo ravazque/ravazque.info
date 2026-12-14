@@ -42,6 +42,13 @@ test("a project's panel tells its mark, attempts with their flags, XP and how th
   for (const s of ["Validated with bonus", "101", "14 Nov 2025", "136.9 days", "2,814 (2,842 earned)", "1 Jul 2025 → 13 Nov 2025", "Outstanding project ×2 · Ok",
     "848 signed up · 783 passed", "60% on the first try", "median 82.2 days", "Crash 116 · Norm 6"]) expect(panel).toContain(s);
 });
+test("a project's panel links to it on the intra and says what share of who signed up passed (owner, 2026-12-14)", () => {
+  const stats = { reasons: [], projects: [{ slug: "42cursus-minishell", registered: 848, passed: 783 }] };
+  const html = holyPage(pageOf([], { quests: quests(0, 1, 2) }), stats)[0].html;
+  const panel = /<template data-hg-panel="42cursus-minishell">(.*?)<\/template>/s.exec(html)![1];
+  expect(panel).toContain("92% passed");
+  expect(panel).toMatch(/<a class="btn[^"]*" href="https:\/\/projects\.intra\.42\.fr\/projects\/42cursus-minishell" target="_blank" rel="noopener noreferrer">/);
+});
 
 test("My holy graph offers only yours: the Piscine and your track, never the other track (owner, 2026-12-01)", () => {
   const cc = { cursus: [{ name: "C Piscine" }, { name: "42cursus" }], quests: quests(0) };

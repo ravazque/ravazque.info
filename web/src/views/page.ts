@@ -99,6 +99,18 @@ export class Page {
   get asOf(): string { return this.period === "piscine" ? "" : (this.D.generated || "").slice(0, 10); }
   get seats() { return this.v.seat_days; }
   get allProjects(): any[] { return this.v.all_projects || this.D.projects; }
+  /** Your kickoff: everyone who started the Cursus that week, or (?kick=alive) only who is still in, when the report has
+   * both (the server sends the second only when someone is out; owner, 2026-12-14). */
+  get kick(): "all" | "alive" { return this.v.promo?.alive ? (this.q("kick", "all", ["all", "alive"]) as "all" | "alive") : "all"; }
+  get promo(): any { return this.kick === "alive" ? this.v.promo.alive : this.v.promo; }
+  /** The small on/off switch by a kickoff's title (owner, 2026-12-14): on = only who is still in. */
+  kickSwitch(target: string): string {
+    if (!this.v.promo?.alive) return "";
+    const on = this.kick === "alive", tip = esc(this.f.t("standing.kick_tip"));
+    return `<a class="switch mini kick-sw" role="switch" aria-checked="${on}" aria-label="${tip}" title="${tip}" data-keep`
+      + ` href="${esc(this.url(undefined, { kick: on ? "" : "alive" }))}#${target}"><span class="track"><span class="knob"></span></span>`
+      + `<span class="sw-l">${esc(this.f.t("standing.kick_short"))}</span></a>`;
+  }
 
   q(name: string, def = "", allowed?: readonly string[]): string {
     const v = this.params[name] ?? def;
@@ -222,6 +234,10 @@ export function myRank(extras: any): string | null {
   const ranks = done.map((n: string) => /^Common Core Rank (\d\d)$/.exec(n)).filter(Boolean).map((m: any) => +m[1]);
   return `rank-${String(ranks.length ? Math.max(...ranks) + 1 : 0).padStart(2, "0")}`;
 }
+
+/** The quest that makes you a transcender: the Common Core's Rank 06 (or the whole Common Core), never "Exam Rank 06". */
+export const transcendQuest = (quests: any[] | undefined) =>
+  (quests || []).find((q: any) => q.validated && (q.name === "Common Core Rank 06" || q.name === "Common Core"));
 
 /** The Common Core track: "python" once the 42Next quest is validated (both tracks share cursus 21), else "c". */
 /** A cursus as the site names it (owner, 2026-12-02): the API's "42cursus" is "Cursus"; the others as 42 names them. */

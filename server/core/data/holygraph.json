@@ -2917,12 +2917,12 @@
    "dy": -330
   },
   "42cursus-taskmaster": {
-   "dx": -205,
-   "dy": -115
+   "dx": -213,
+   "dy": -117
   },
   "42cursus-matt-daemon": {
-   "dx": -196,
-   "dy": -127
+   "dx": -194,
+   "dy": -125
   },
   "42cursus-ft_select": {
    "dx": -71,
@@ -3014,7 +3014,7 @@
   },
   "libasm": {
    "dx": -201,
-   "dy": 125
+   "dy": 121
   },
   "b": {
    "dx": -207,
@@ -3045,100 +3045,100 @@
    "dy": 28
   },
   "42cursus-corewar": {
-   "dx": -173,
-   "dy": -3
+   "dx": -62,
+   "dy": -5
   },
   "cybersecurity": {
-   "dx": -224,
-   "dy": 95
+   "dx": -196,
+   "dy": 85
   },
   "42cursus-snow-crash": {
-   "dx": -187,
-   "dy": 112
+   "dx": -190,
+   "dy": 140
   },
   "42cursus-boot2root": {
-   "dx": -286,
-   "dy": 25
+   "dx": -289,
+   "dy": 53
   },
   "unleashthebox": {
-   "dx": -272,
-   "dy": 22
+   "dx": -275,
+   "dy": 50
   },
   "42cursus-rainfall": {
-   "dx": -132,
-   "dy": 141
+   "dx": -135,
+   "dy": 169
   },
   "42cursus-override": {
-   "dx": -110,
-   "dy": 137
+   "dx": -113,
+   "dy": 165
   },
   "42cursus-42sh": {
-   "dx": -218,
-   "dy": 190
+   "dx": -178,
+   "dy": 198
   },
   "tinky-winkey": {
-   "dx": -245,
-   "dy": 200
+   "dx": -193,
+   "dy": 213
   },
   "42cursus-woody-woodpacker": {
-   "dx": -325,
-   "dy": 141
+   "dx": -142,
+   "dy": 115
   },
   "42cursus-ft_shield": {
-   "dx": -305,
-   "dy": 221
+   "dx": -122,
+   "dy": 195
   },
   "ft_malcolm": {
-   "dx": -183,
-   "dy": -150
+   "dx": -14,
+   "dy": 259
   },
   "bgp-at-doors-of-autonomous-systems-is-simple": {
-   "dx": -281,
-   "dy": -96
+   "dx": -15,
+   "dy": 264
   },
   "42cursus-ft_ping": {
-   "dx": -167,
-   "dy": -172
+   "dx": -59,
+   "dy": 178
   },
   "42cursus-ft_traceroute": {
-   "dx": -213,
-   "dy": -96
+   "dx": -119,
+   "dy": 270
   },
   "42cursus-ft_nmap": {
-   "dx": -223,
-   "dy": -224
+   "dx": -107,
+   "dy": 105
   },
   "42cursus-ft_ssl_des": {
-   "dx": -209,
-   "dy": -151
-  },
-  "42cursus-ft_ssl_md5": {
-   "dx": -210,
-   "dy": -172
-  },
-  "42cursus-ft_ssl_rsa": {
-   "dx": -210,
-   "dy": -128
-  },
-  "42cursus-dr-quine": {
-   "dx": -260,
-   "dy": 257
-  },
-  "42cursus-famine": {
-   "dx": -270,
-   "dy": 146
-  },
-  "42cursus-pestilence": {
-   "dx": -109,
+   "dx": -91,
    "dy": 192
   },
+  "42cursus-ft_ssl_md5": {
+   "dx": -93,
+   "dy": 178
+  },
+  "42cursus-ft_ssl_rsa": {
+   "dx": -91,
+   "dy": 202
+  },
+  "42cursus-dr-quine": {
+   "dx": -67,
+   "dy": 237
+  },
+  "42cursus-famine": {
+   "dx": -87,
+   "dy": 120
+  },
+  "42cursus-pestilence": {
+   "dx": 74,
+   "dy": 166
+  },
   "42cursus-war": {
-   "dx": -43,
-   "dy": 137
+   "dx": 140,
+   "dy": 111
   },
   "42cursus-death": {
-   "dx": -373,
-   "dy": 183
+   "dx": -190,
+   "dy": 157
   },
   "inception-of-context": {
    "dx": -33,
@@ -3149,16 +3149,36 @@
    "dy": 132
   },
   "ecomesh": {
-   "dx": 39,
-   "dy": 233
+   "dx": 46,
+   "dy": 254
   },
   "activediscovery": {
-   "dx": -5,
-   "dy": -53
+   "dx": -43,
+   "dy": 190
   },
   "automaticdirectory": {
-   "dx": -10,
-   "dy": -39
+   "dx": 46,
+   "dy": 116
+  },
+  "accessibledirectory": {
+   "dx": -66,
+   "dy": 132
+  },
+  "activetechtales": {
+   "dx": -139,
+   "dy": 223
+  },
+  "activeconnect": {
+   "dx": 38,
+   "dy": 99
+  },
+  "microforensx": {
+   "dx": -9,
+   "dy": 247
+  },
+  "administrativedirectory": {
+   "dx": -123,
+   "dy": 196
   }
  },
  "links": {
@@ -3581,8 +3601,8 @@
      "node": "tinky-winkey"
     },
     "to": {
-     "x": 108,
-     "y": -774
+     "x": 152,
+     "y": -769
     }
    },
    {
@@ -3591,8 +3611,8 @@
      "node": "42cursus-42sh"
     },
     "to": {
-     "x": 213,
-     "y": -750
+     "x": 230,
+     "y": -747
     }
    },
    {
@@ -3601,8 +3621,8 @@
      "node": "42cursus-woody-woodpacker"
     },
     "to": {
-     "x": -98,
-     "y": -772
+     "x": 78,
+     "y": -780
     }
    },
    {
@@ -3674,7 +3694,92 @@
      "x": -386,
      "y": -681
     }
+   },
+   {
+    "id": "l47",
+    "from": {
+     "node": "ft_lex"
+    },
+    "to": {
+     "x": 475,
+     "y": -618
+    }
+   },
+   {
+    "id": "l48",
+    "from": {
+     "node": "libasm"
+    },
+    "to": {
+     "x": 542,
+     "y": -559
+    }
+   },
+   {
+    "id": "l49",
+    "from": {
+     "node": "cybersecurity"
+    },
+    "to": {
+     "x": 337,
+     "y": -703
+    }
+   },
+   {
+    "id": "l50",
+    "from": {
+     "node": "42cursus-taskmaster"
+    },
+    "to": {
+     "x": 778,
+     "y": -22
+    }
+   },
+   {
+    "id": "l51",
+    "from": {
+     "node": "42cursus-ft_ping"
+    },
+    "to": {
+     "x": -88,
+     "y": -774
+    }
+   },
+   {
+    "id": "l52",
+    "from": {
+     "node": "bgp-at-doors-of-autonomous-systems-is-simple"
+    },
+    "to": {
+     "x": -217,
+     "y": -750
+    }
+   },
+   {
+    "id": "l53",
+    "from": {
+     "node": "ft_malcolm"
+    },
+    "to": {
+     "x": -137,
+     "y": -770
+    }
+   },
+   {
+    "id": "l54",
+    "from": {
+     "node": "activediscovery"
+    },
+    "to": {
+     "x": -299,
+     "y": -722
+    }
    }
   ]
+ },
+ "layout": {
+  "ring_fill": 0,
+  "ring_dr_1": 0,
+  "ring_dr_7": 0
  }
 }

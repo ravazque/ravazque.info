@@ -212,3 +212,35 @@ func TestExtractNow(t *testing.T) {
 		t.Fatalf("staff: err %v after %d requests", err, c.Requests())
 	}
 }
+
+// Your kickoff twice (owner, 2026-12-14): everyone who started that week, and only who is still in (alive), the latter
+// only when someone is out; the figures of all stay as they were.
+func TestPromoStillIn(t *testing.T) {
+	d := readJSON(t, "../core/testdata/api/mid.json")
+	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
+	uid := int(d["user"].(map[string]any)["id"].(float64))
+	report, err := Extract(context.Background(), c, uid, func(float64) {}, func() time.Time { return goldenNow })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.Obj("promo").Has("alive") {
+		t.Fatal("nobody out: no alive figures")
+	}
+	rows := d["promo"].([]any)
+	for i, r := range rows[:30] {
+		r := r.(map[string]any)
+		r["end_at"] = "2026-09-01T00:00:00.000Z"
+		if i == 0 {
+			r["grade"] = "Transcender" // still in
+		}
+	}
+	c, _ = newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
+	report, err = Extract(context.Background(), c, uid, func(float64) {}, func() time.Time { return goldenNow })
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := report.Obj("promo")
+	if p.I("size") != len(rows) || p.Obj("alive").I("size") != len(rows)-29 {
+		t.Fatalf("all %v, alive %v of %d", p.V("size"), p.Obj("alive").V("size"), len(rows))
+	}
+}

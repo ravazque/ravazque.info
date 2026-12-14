@@ -1086,7 +1086,7 @@
  "holy.zoom_in": "Zoom in",
  "holy.zoom_out": "Zoom out",
  "holy.zoom_fit": "Whole graph",
- "holy.hint": "Drag to move it, Ctrl and the wheel or two fingers to zoom; a project opens its panel, a click keeps it open.",
+ "holy.hint": "Drag to move it, the wheel or two fingers to zoom; a click on a project opens its panel.",
  "holy.by_project": "By [[project]]",
  "holy.p.mark": "Mark",
  "holy.p.validated": "Validated on",
@@ -1524,5 +1524,11 @@
  "holy.why_of": "{n} of {total}",
  "holy.why_clear": "None",
  "holy.h_shown": "Of all",
- "domains.transcript_btn": "Transcript"
+ "domains.transcript_btn": "Transcript",
+ "standing.promo_lede_alive": "{rank} of {size} by level among the students who started the Cursus in Madrid the same week and are still in (no black hole): above {pct}% of them.",
+ "profile.promo_line_alive": "Above {pct}% of your kickoff still in",
+ "standing.kick_short": "Alive",
+ "standing.kick_tip": "Only who is still in your kickoff (without those whose Cursus ended: black hole)",
+ "holy.p.passed_pct": "{n}% passed",
+ "holy.p.intra": "See it on the intra"
 }

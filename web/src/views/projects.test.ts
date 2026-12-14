@@ -231,6 +231,7 @@ test("Pace for a transcender: how long the Common Core took, and how far the alu
   expect(pace({ due: "paused" })).toContain(f.t("profile.paused"));
   expect(pace({ due: "2027-03-23", alumnized: "2026-11-01" })).not.toContain(f.t("pace.alumni_in")); // alumni already
   expect(pace({ quests: [] })).not.toContain(f.t("pace.transcended")); // not a transcender
+  expect(pace({ quests: [{ name: "Exam Rank 06", validated: "2026-04-30T11:32:00" }] })).not.toContain(f.t("pace.transcended")); // the exam is no transcender (owner, 2026-12-14)
   expect(pace({ period: "piscine" })).not.toContain(f.t("pace.transcended"));
 });
 
@@ -351,4 +352,31 @@ test("Projects and retries' attempt timeline is gone, in make dev too: the two c
   expect(t.nav).toBe("Retries and validated, cumulative");
   expect(t.html).toContain('data-panel="cum-retries"');
   expect(t.html).toContain('data-panel="cum-validated"');
+});
+
+test("your kickoff counts everyone or only who is still in (owner, 2026-12-14): a small switch by the title, only when the report has both", () => {
+  const f = new Fmt("en");
+  const alive = { rank: 2, size: 300, percentile: 99.7, median: 9.9, mine: 17.29, histogram: [{ level: 17, count: 1 }] };
+  expect(profile(cardPage())[0].html).not.toContain('role="switch"');
+  const pg = (kick?: string) => new Page(new Fmt("en"), { ...cardPage().v, promo: { ...cardPage().v.promo, alive } } as any, "home", kick ? { kick } : {});
+  const tab = (html: string) => /data-module="promo"><h3 class="tab">(.*?)<\/h3>/s.exec(html)![1];
+  expect(tab(profile(pg())[0].html)).toMatch(/role="switch" aria-checked="false"[^>]*href="[^"]*kick=alive/); // in the title's line, off
+  expect(tab(profile(pg("alive"))[0].html)).toMatch(/role="switch" aria-checked="true"[^>]*href="(?![^"]*kick=)[^"]*"/); // off again: no kick in the address
+  expect(profile(pg())[0].html).not.toContain('class="seg'); // nothing under the figure
+  expect(cardLines(pg())[1]).toBe(f.t("profile.promo_line", { pct: "99.5" }));
+  expect(cardLines(pg("alive"))[1]).toBe(f.t("profile.promo_line_alive", { pct: "99.7" }));
+  expect(profile(pg("alive"))[0].html).toContain("/ 300</small>");
+  expect(tab(profile(pg("nope"))[0].html)).toContain('aria-checked="false"'); // an unknown value is everyone
+});
+
+test("the path so far marks Transcender at the Common Core's Rank 06 quest, never at the exam of that name (owner, 2026-12-14)", () => {
+  const f = new Fmt("en");
+  const path = (quests: any[]) => profile(new Page(f, { period: "student", report: { generated: "2026-11-23T10:00:00",
+    profile: { login: "peer01" }, extras: { ...extras, titles: [], cursus: [{ name: "42cursus", level: 9.98, grade: "Cadet", begin: "2025-03-17T08:00:00" }], quests },
+    summary: { validated: 0, projects: 0, attempts: 0, retries: 0, received: 0, given: 0 }, logtime: { total_seconds: 0, days_present: 0 }, projects: [] }, all_projects: [] } as any, "home", {}))
+    .find((s) => s.id === "path")?.html || "";
+  const exam = path([{ name: "Common Core Rank 05", validated: "2026-03-13T23:27:00" }, { name: "Exam Rank 06", validated: "2026-04-30T11:32:00" }]);
+  expect(exam).not.toContain(f.t("profile.transcender"));
+  expect(exam).not.toContain("phase oc");
+  expect(path([{ name: "Common Core Rank 06", validated: "2026-04-30T11:32:00" }])).toContain(f.t("profile.transcender"));
 });

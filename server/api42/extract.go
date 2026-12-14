@@ -569,13 +569,19 @@ func standingOf(ctx context.Context, c *Client, d raw, now time.Time) (*core.OMa
 		if err != nil {
 			return nil, err
 		}
-		var levels []float64
+		var levels, alive []float64
 		for _, r := range objs(rows) {
 			if lv, ok := r["level"].(float64); ok {
 				levels = append(levels, lv)
+				if core.StillIn(r, now) {
+					alive = append(alive, lv)
+				}
 			}
 		}
 		promo = core.PromoStanding(levels, core.Num(main, "level"))
+		if p, ok := promo.(*core.OMap); ok && len(alive) > 0 && len(alive) < len(levels) {
+			p.Set("alive", core.PromoStanding(alive, core.Num(main, "level"))) // only who is still in (owner, 2026-12-14)
+		}
 	}
 	bloc, err := c.Bloc(ctx, now)
 	if err != nil {

@@ -125,7 +125,7 @@ func TestCampusFetchesTheThreeListsFiltered(t *testing.T) {
 		switch r.URL.Path {
 		case "/v2/cursus/21/cursus_users":
 			pagedList(w, r, 6, func(id int) map[string]any {
-				return map[string]any{"begin_at": "2024-09-02T08:00:00Z", "grade": "Cadet", "blackholed_at": "2099-01-01T00:00:00Z",
+				return map[string]any{"begin_at": "2024-09-02T08:00:00Z", "grade": "Cadet", "end_at": nil,
 					"user": map[string]any{"id": float64(900000 + id), "login": "peer0" + strconv.Itoa(id), "active?": true}}
 			})
 		case "/v2/projects_users":

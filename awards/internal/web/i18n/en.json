@@ -94,7 +94,7 @@
  "kind.staff": "Staff",
  "kind.pisciner": "Piscine",
  "kind.unknown": "Unknown",
- "kind.": "Anonymised",
+ "kind.": "Anonymized",
  "pol.title": "Privacy policy",
  "pol.version": "Version %d, %s",
  "pol.who.t": "Who is responsible",
@@ -351,7 +351,7 @@
  "me.photo": "Intra photo",
  "me.photo_yes": "Kept, taken on %s",
  "me.photo_no": "None kept",
- "phase.draft": "Draft",
+ "phase.draft": "Hidden",
  "adm.draft": "Draft: only the admins see it (no list, page, vote or result) until you untick this",
  "adm.voted_by": "Voted by",
  "res.vote1": "1 vote",
@@ -360,5 +360,12 @@
  "dev.sc_soon": "Before opening",
  "dev.sc_mid": "Mid-vote",
  "dev.sc_pending": "Closed, results pending",
- "dev.sc_results": "Results out"
+ "dev.sc_results": "Results out",
+ "adm.hide_cat": "Hide",
+ "adm.show_cat": "Show",
+ "adm.hide_sec": "Hide the section",
+ "adm.show_sec": "Show the section",
+ "adm.hidden": "Hidden",
+ "adm.hide_collab": "Hide from the landing",
+ "adm.show_collab": "Show on the landing"
 }

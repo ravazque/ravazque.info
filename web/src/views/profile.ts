@@ -1,7 +1,7 @@
 // Profile (the home page): who you are, three figures of your history, the path so far, and the sections of other pages
 // kept as widgets (in this browser; Contribution, Rhythm and the bonus to begin with; Activity is one of them).
 import { badge, esc, initials, safeColor } from "../lib/h";
-import { HOLY, MADRID, Page, type PageKey, type Section, aboveShare, block, cols, info, myRank, myTrack, section } from "./page";
+import { HOLY, MADRID, Page, type PageKey, type Section, aboveShare, block, cols, info, myRank, myTrack, section, transcendQuest } from "./page";
 import { projects } from "./projects";
 import { evaluations } from "./evaluations";
 import { coalition } from "./coalition";
@@ -22,7 +22,7 @@ function card(pg: Page): string {
   const f = pg.f, D = pg.D, P = D.profile;
   const cursus = new Map<string, any>((pg.v.all_cursus || D.extras.cursus || []).map((c: any) => [c.name, c]));
   const main = cursus.get("42cursus");
-  const coal = P.coalition, promo = pg.v.promo, rank = myRank(D.extras), track = myTrack(D.extras);
+  const coal = P.coalition, promo = pg.promo, rank = myRank(D.extras), track = myTrack(D.extras);
   const has = (v: any) => v !== null && v !== undefined;
   const title = (D.extras.titles || []).find((t: any) => t.selected)?.name;
   // the campus its own part: when the line doesn't fit it goes first, then the type shrinks (Dashboard fitCard)
@@ -57,15 +57,16 @@ function card(pg: Page): string {
   // spent, so that the line adds up to the figure (the historics' sums do; their running totals don't)
   const carried = CP && has(P.correction_point) ? P.correction_point - (CP.earned || 0) + (CP.spent || 0) : 0;
   const points = !CP ? "" : esc(f.t("profile.points_line", { earned: f.num((CP.earned || 0) + Math.max(carried, 0)), spent: f.num((CP.spent || 0) + Math.max(-carried, 0)) }));
+  const kick = pg.kickSwitch("profile"); // in place of the campus by "My promo" (the kickoff is Madrid's either way)
   const figures = `<div class="modules pf-modules">` + ([
     ["level", main && M ? `<span class="tab-t">${esc(f.t("home.k_level"))}${info(f.t("profile.madrid_tip", { n: f.num(M.size) }))}</span>` : esc(f.t("home.k_level")),
       main?.grade || "Cursus", main ? num(f, main.level, 2) : "–", level],
     ["promo", esc(f.t("standing.promo")), P.campus_current || "", promo && !unranked ? `#${num(f, promo.rank)}<small> / ${esc(f.num(promo.size))}</small>` : "–",
       !promo ? "" : unranked ? waiting : promo.size > 1 && promo.tied === promo.size - 1 ? esc(f.t("profile.promo_tied")) // the whole kickoff at your level
-        : esc(f.t("profile.promo_line", { pct: f.num(aboveShare(promo, promo.percentile), 1) }))],
+        : esc(f.t(pg.kick === "alive" ? "profile.promo_line_alive" : "profile.promo_line", { pct: f.num(aboveShare(promo, promo.percentile), 1) }))],
     ["wallet", esc(f.t("head.wallet")), "", has(P.wallet) ? num(f, P.wallet, 0, " ₳") : "–", has(P.wallet) ? esc(f.t("profile.wallet_line")) : ""],
     ["points", esc(f.t("head.points")), "", has(P.correction_point) ? num(f, P.correction_point) : "–", points]] as [string, string, string, string, string][])
-    .map(([k, t, aside, v, line]) => `<article class="module" data-module="${k}"><h3 class="tab">${t}${aside ? `<span>${esc(aside)}</span>` : ""}</h3><p class="figure">${v}</p>`
+    .map(([k, t, aside, v, line]) => `<article class="module" data-module="${k}"><h3 class="tab">${t}${k === "promo" && kick ? kick : aside ? `<span>${esc(aside)}</span>` : ""}</h3><p class="figure">${v}</p>`
       + (line ? `<p class="line">${line}</p>` : "") + "</article>").join("") + "</div>";
   return `<section id="profile" class="pf" aria-label="${esc(f.t("profile.title"))}"><h2 class="visually-hidden">${esc(P.name || P.login)}</h2>` // its figures' h3 under an h2
     + `<div class="pf-head"><div class="avatar-lg pf-photo"><span aria-hidden="true">${esc(initials(P.name || P.login))}</span>${P.image ? `<img src="${esc(P.image)}" alt="">` : ""}</div>`
@@ -99,7 +100,7 @@ function path(pg: Page): string {
     if (home && c.last && home.last && home.joined <= c.joined && home.last > c.last)
       stops.push({ k: f.t("profile.back", { campus: home.name }), d: f.day(c.last), t: ms(c.last), cls: "move" });
   });
-  const q6 = (D.extras.quests || []).find((q: any) => /rank 06/i.test(q.name || "") && q.validated);
+  const q6 = transcendQuest(D.extras.quests);
   const transcend = q6 ? ms(q6.validated) : NaN, alumnized = P.alumnized ? ms(P.alumnized) : NaN;
   if (q6) stops.push({ k: f.t("profile.transcender"), d: f.day(q6.validated), t: transcend, cls: "key" });
   if (P.alumnized) stops.push({ k: f.t("profile.alumnized"), d: f.day(P.alumnized), t: alumnized, cls: "key" });

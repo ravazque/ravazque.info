@@ -39,7 +39,7 @@ type campusFold struct {
 }
 
 type campusPerson struct {
-	state, cohort, login, bh string // bh: blackholed_at
+	state, cohort, login, end string // end: the Cursus's end_at (never blackholed_at: states only, owner 2026-12-14)
 	erased, active           bool   // an erased account's anonymous login; the account still open
 	level                    float64
 	begin                    time.Time // the 42cursus start: retention counts from it
@@ -118,14 +118,14 @@ func (c *CampusCount) People(batch []any) {
 			continue
 		}
 		grade := Str(cu, "grade")
-		bh := Str(cu, "blackholed_at")
+		end := Str(cu, "end_at")
 		state := "active"
 		switch {
 		case grade == "Alumni" || Bool(u, "alumni?"):
 			state = "alumni"
 		case grade == "Transcender":
 			state = "transcender"
-		case bh != "" && TS(bh).Before(c.now):
+		case end != "" && TS(end).Before(c.now): // the Cursus ended without finishing it: black hole, as the access rule (ProfileKind)
 			state = "blackholed"
 		case !Bool(u, "active?"):
 			state = "inactive"
@@ -134,7 +134,7 @@ func (c *CampusCount) People(batch []any) {
 		if len(cohort) >= 7 {
 			cohort = cohort[:7]
 		}
-		c.people[intOf(u["id"])] = &campusPerson{state, cohort, login, bh, strings.HasPrefix(login, "3b3-"), Bool(u, "active?"), Num(cu, "level"), TS(Str(cu, "begin_at"))}
+		c.people[intOf(u["id"])] = &campusPerson{state, cohort, login, end, strings.HasPrefix(login, "3b3-"), Bool(u, "active?"), Num(cu, "level"), TS(Str(cu, "begin_at"))}
 	}
 }
 
@@ -482,7 +482,7 @@ func (c *CampusCount) Result() map[string]any {
 		if who.active && (who.state == "active" || who.state == "transcender") {
 			students++
 		}
-		if k := c.weekOf(who.bh); k >= 0 && who.state == "blackholed" {
+		if k := c.weekOf(who.end); k >= 0 && who.state == "blackholed" {
 			weeks[k].bh++
 		}
 		byState[who.state]++
@@ -501,8 +501,8 @@ func (c *CampusCount) Result() map[string]any {
 			newest[who.cohort] = who.begin
 		}
 		for _, m := range retentionMonths {
-			// lost: black-holed within m months of their own start (a Transcender or Alumni may carry a past date: not lost)
-			if who.state != "blackholed" || !TS(who.bh).Before(who.begin.AddDate(0, m, 0)) {
+			// lost: their Cursus ended (black hole) within m months of their own start (a Transcender or Alumni may carry a past end: not lost)
+			if who.state != "blackholed" || !TS(who.end).Before(who.begin.AddDate(0, m, 0)) {
 				kept[who.cohort][m]++
 			}
 		}

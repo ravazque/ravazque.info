@@ -89,7 +89,7 @@
  "kind.student": "Estudiante",
  "kind.transcender": "Outer Core",
  "kind.alumni": "Alumni",
- "kind.blackholed": "Black hole",
+ "kind.blackholed": "Agujero negro",
  "kind.frozen": "Congelado",
  "kind.staff": "Staff",
  "kind.pisciner": "Piscina",
@@ -351,7 +351,7 @@
  "me.photo": "Foto de la intra",
  "me.photo_yes": "Guardada, tomada el %s",
  "me.photo_no": "Ninguna guardada",
- "phase.draft": "Borrador",
+ "phase.draft": "Oculta",
  "adm.draft": "Borrador: solo la ven los admins (ni lista, ni página, ni votos, ni resultados) hasta que lo desmarques",
  "adm.voted_by": "Votado por",
  "res.vote1": "1 voto",
@@ -360,5 +360,12 @@
  "dev.sc_soon": "Antes de abrir",
  "dev.sc_mid": "A mitad de votación",
  "dev.sc_pending": "Cerrado, resultados pendientes",
- "dev.sc_results": "Resultados publicados"
+ "dev.sc_results": "Resultados publicados",
+ "adm.hide_cat": "Ocultar",
+ "adm.show_cat": "Mostrar",
+ "adm.hide_sec": "Ocultar la sección",
+ "adm.show_sec": "Mostrar la sección",
+ "adm.hidden": "Oculto",
+ "adm.hide_collab": "Ocultar de la portada",
+ "adm.show_collab": "Mostrar en la portada"
 }

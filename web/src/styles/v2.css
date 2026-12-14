@@ -550,6 +550,8 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 /* the Holy graph page: the graph over the whole window under the band, no frame; the switch and the key over its top, the
    zoom at its corner (owner, 2026-11-26) */
 :where(body:not(.site)) main.holy-full { max-width: none; padding: 0; }
+/* the holy graph's page fits the window (installHoly sizes the stage): no scrollbar nor its kept room (owner, 2026-12-14) */
+html:has(main.holy-full) { scrollbar-gutter: auto; overflow: hidden; }
 :where(body:not(.site)) .hg-full { position: relative; }
 :where(body:not(.site)) main.holy-full .hg-full { padding: 0; margin: 0; } /* no section spacing over the stage */
 :where(body:not(.site)) .hg-full .hg-stage { height: calc(100dvh - var(--c-topbar-height)); border: 0; background: var(--ground); }
@@ -610,6 +612,8 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .hg-key i.st-other { border-style: dashed; }
 /* a node's panel: floating beside it (behave.ts floatAt), kept open by a click */
 :where(body:not(.site)) .hg-panel { width: min(380px, calc(100vw - 16px)); white-space: normal; }
+/* only shown by hovering: it lets the pointer through, so a panel over its node can't hide and show it again and again */
+:where(body:not(.site)) .hg-panel:not(.pinned) { pointer-events: none; }
 :where(body:not(.site)) .hg-panel .hg-p-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; font-size: 17px; }
 :where(body:not(.site)) .hg-panel .hg-p-st { font-size: 13px; padding: 2px 8px; border: 2px solid var(--rule); white-space: nowrap; }
 :where(body:not(.site)) .hg-panel .hg-p-st:is(.st-done, .st-bonus) { background: var(--done); border-color: var(--done); color: var(--on-done); }
@@ -628,6 +632,8 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .hg-key .info { margin-left: 2px; }
 :where(body:not(.site)) .hg-source { max-width: 80ch; }
 :where(body:not(.site)) .hg-panel .hg-p-why { margin: 0 0 8px; color: var(--text-2); }
+:where(body:not(.site)) .hg-panel .hg-p-go { margin: 12px 0 0; }
+:where(body:not(.site)) .hg-panel .hg-p-go .btn { width: 100%; justify-content: center; }
 :where(body:not(.site)) .hg-panel .neg { display: block; color: var(--critical); font-size: 13px; font-weight: 600; }
 /* the campus figures: rings that fill to the share who got that far, a donut per project, 100% bars (campusviz.ts) */
 :where(body:not(.site)) .hg-funnel { display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: 40px; align-items: center; }
@@ -1223,3 +1229,16 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
 /* ready: the band's own button, its arrows turning once a minute the other way round (owner, 2026-12-12) */
 @media (prefers-reduced-motion: no-preference) { :where(body:not(.site)) .topbar .refresh.ready svg { animation: refresh-ready 60s cubic-bezier(.4, 0, .2, 1) 3s infinite; } }
 @keyframes refresh-ready { 0%, 98% { transform: rotate(0deg); } 100% { transform: rotate(-360deg); } }
+/* your kickoff's switch (owner, 2026-12-14): the house switch, small, in a title's line, one short word beside it
+   (its title and aria-label say the whole of it) */
+:where(body:not(.site)) .switch.mini { --c-switch-track-width: var(--c-switch-mini-track-width); --c-switch-track-height: var(--c-switch-mini-track-height);
+  --c-switch-knob-size: var(--c-switch-mini-knob-size); gap: var(--c-switch-mini-gap); font-size: var(--c-switch-mini-font-size); padding: 0;
+  font-weight: 600; color: var(--text-2); text-decoration: none; white-space: nowrap; flex: none; }
+:where(body:not(.site)) .switch.mini[aria-checked="true"] { color: var(--ink); }
+:where(body:not(.site)) .switch.mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+:where(body:not(.site)) .block-head > .kick-sw { align-self: center; margin-left: 12px; }
+:where(body:not(.site)) .module h3.tab > .kick-sw { margin-left: auto; }
+/* the figure too narrow for title, switch and word on one line (under ~153px of content: 375px phones, two columns at 768): the word
+   goes, the track stays (its title and aria-label say it) */
+:where(body:not(.site)) .pf-modules > .module[data-module="promo"] { container: kick / inline-size; }
+@container kick (max-width: 153px) { :where(body:not(.site)) .kick-sw .sw-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

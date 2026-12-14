@@ -89,8 +89,13 @@ export const closePops = () => $$<HTMLDetailsElement>("details.pop[open]").forEa
 /** Where a floating panel opens: under its opener (left-aligned), above it when there is no room below, kept on screen. */
 export function floatAt(r: DOMRect, w: number, h: number, vw = innerWidth, vh = innerHeight) {
   const gap = 6, edge = 8, below = r.bottom + gap, above = r.top - gap - h;
-  const top = below + h <= vh - edge ? below : above >= edge ? above : Math.max(edge, Math.min(below, vh - h - edge));
-  return { left: Math.max(edge, Math.min(r.left, vw - w - edge)), top };
+  if (below + h <= vh - edge) return { left: Math.max(edge, Math.min(r.left, vw - w - edge)), top: below };
+  if (above >= edge) return { left: Math.max(edge, Math.min(r.left, vw - w - edge)), top: above };
+  // too tall for either: beside it, right or left, never over it (it would take the pointer from it)
+  const top = Math.max(edge, Math.min(r.top + r.height / 2 - h / 2, vh - h - edge));
+  if (r.right + gap + w <= vw - edge) return { left: r.right + gap, top };
+  if (r.left - gap - w >= edge) return { left: r.left - gap - w, top };
+  return { left: Math.max(edge, Math.min(r.left, vw - w - edge)), top: Math.max(edge, Math.min(below, vh - h - edge)) };
 }
 
 // a details.pop[data-float] shows its panel in one floating element on the page: inside a table the scroll box would

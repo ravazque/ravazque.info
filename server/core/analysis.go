@@ -1372,7 +1372,7 @@ func (r *report) extrasSection() *OMap {
 	}
 	for _, c := range cus {
 		cursus = append(cursus, M("name", Obj(c, "cursus")["name"], "level", c["level"], "grade", c["grade"],
-			"begin", fmtT(tsAny(c["begin_at"])), "blackholed", fmtT(tsAny(c["blackholed_at"]))))
+			"begin", fmtT(tsAny(c["begin_at"])))) // never the black hole date (owner, 2026-12-14)
 	}
 	return M("achievements", list(achievements), "titles", titles, "events", list(events), "event_kinds", kinds.obj(asInt),
 		"quests", list(quests), "expertises", expertises, "skills", skills, "cursus", cursus)

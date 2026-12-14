@@ -394,6 +394,16 @@ func become(data map[string]any, login, name, grade, python string) map[string]a
 
 func asFloat(v any) float64 { f, _ := v.(float64); return f }
 
+// blackholes: one in three of the kickoff under level 4 with the Cursus ended two months before the dataset's day, so the kickoff's
+// Everyone | Still in switch has something to show (the fixtures keep only levels).
+func blackholes(data map[string]any) {
+	for i, r := range asList(data["promo"]) {
+		if r := r.(map[string]any); i%3 == 0 && asFloat(r["level"]) < 4 {
+			r["end_at"] = datasetNow.AddDate(0, -2, 0).Format("2006-01-02T15:04:05.000Z")
+		}
+	}
+}
+
 func main() {
 	loadEnv("../.env") // make runs this from server/
 	if len(os.Args) < 3 {
@@ -503,6 +513,7 @@ func makeProfiles(dir string) error {
 			return err
 		}
 		data = become(data, p.login, p.name, p.grade, p.python)
+		blackholes(data)
 		if f := fill[p.key]; f != nil {
 			f(data)
 		}

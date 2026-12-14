@@ -4,7 +4,7 @@ import { radar, radarTop, type Skill } from "../lib/graphs";
 import { ARROW, badge, esc, tipAttr } from "../lib/h";
 import { pyRound } from "../fmt";
 import { csv, facts, table } from "../lib/table";
-import { MADRID, Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select } from "./page";
+import { MADRID, Page, Section, aboveShare, block, cols, filters, headBlock, info, redMark, search, section, select, transcendQuest } from "./page";
 import { workExperience } from "./evaluations";
 import projectSkills from "@data/project_skills.json";
 import tracks from "@data/tracks.json";
@@ -170,7 +170,7 @@ export function projects(pg: Page, stats: any = null): Section[] {
   }
   // transcenders (owner, 2026-11-23): how long the Common Core took (42cursus kickoff → the Rank 06 quest) and how far the
   // alumni estimate is (Profile's path has the dates); not in the Piscine's view
-  const q6 = (X.quests || []).find((q: any) => /rank 06/i.test(q.name || "") && q.validated);
+  const q6 = transcendQuest(X.quests);
   const kick = (pg.v.all_cursus || X.cursus || []).find((c: any) => c.name === "42cursus")?.begin;
   if (q6 && pg.period !== "piscine") {
     const day = (s: string) => Date.parse(String(s).slice(0, 10)), month = 30.44 * 864e5;
@@ -182,15 +182,15 @@ export function projects(pg: Page, stats: any = null): Section[] {
         : left < 31 * 864e5 ? f.plural(Math.round(left / 864e5), "pace.days_left") : `≈ ${f.plural(Math.round(left / month), "pace.months")}`)]);
     }
   }
-  const months = pc?.months || [], promo = pg.v.promo;
+  const months = pc?.months || [], promo = pg.promo;
   const xpLabels = months.map((m: any) => f.monthLabel(m.month));
   // the month's XP in bars, the running total in each tip (owner's pick 2026-11-23); four even steps, as Your promo beside it
   const xpChart = vbars(f, xpLabels, [[f.t("pace.xp"), months.map((m: any) => m.xp), S1]], { label: f.t("pace.xp_title"), four: true, colTips: true, fmt: (v) => f.num(v),
     tips: months.map((m: any, i: number) => `${xpLabels[i]}\n${f.t("pace.xp")}: ${f.num(m.xp)}\n${f.t("pace.cumulative")}: ${f.num(m.cumulative)}`), emptyText: f.t("empty.period") });
   out.push({ id: "pace", nav: f.t("nav.pace"), html: section("pace", f.t("pace.title"), `<dl class="facts">${facts(lvl)}</dl>` + cols(headBlock("pace-xp", f.t("pace.xp_title"), "", xpChart),
     // the same shape as XP per month beside it: title and key on one line, then the plot (its sentence is the title's ⓘ)
-    promo ? `<div class="block" data-panel="promo"><div class="block-head"><h3>${esc(f.t("standing.promo"))} ${info(f.t("standing.promo_lede", { rank: f.num(promo.rank), size: f.num(promo.size), pct: f.num(aboveShare(promo, promo.percentile), 1) })
-      + (promo.tied ? " " + f.plural(promo.tied, "standing.promo_tied") : ""))}</h3>`
+    promo ? `<div class="block" data-panel="promo"><div class="block-head"><h3>${esc(f.t("standing.promo"))} ${info(f.t(pg.kick === "alive" ? "standing.promo_lede_alive" : "standing.promo_lede", { rank: f.num(promo.rank), size: f.num(promo.size), pct: f.num(aboveShare(promo, promo.percentile), 1) })
+      + (promo.tied ? " " + f.plural(promo.tied, "standing.promo_tied") : ""))}</h3>` + pg.kickSwitch("pace")
       + legend([[f.t("standing.below_you"), S2], [f.t("standing.your_level"), S1], [f.t("standing.above_you"), ABOVE]])
       + "</div>" + promoChart(pg, promo) + "</div>" : "")) });
 

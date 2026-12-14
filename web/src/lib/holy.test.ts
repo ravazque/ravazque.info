@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import data from "@data/holygraph.json";
-import { cursusGraph, fitLabel, piscineGraph, type HolyData, type Look } from "./holy";
+import { cursusGraph, fitLabel, installHoly, piscineGraph, type HolyData, type Look } from "./holy";
 
 // the layout's own rules: the structure without the owner's editor drawing (nodes, links, groups) the built-in file carries
 const { nodes: _n, links: _l, layout: _y, ...bare } = data as any;
@@ -132,16 +132,20 @@ test("a ring's own radius moves it and every ring outside it, the projects on th
   expect(shapes(after).find((s) => s.slug === "42cursus-libft")).toEqual(shapes(before).find((s) => s.slug === "42cursus-libft")); // the middle stays
 });
 
-test("the bands between the rings fill with the accent, fading outwards, only when asked", () => {
+test("the bands between the rings fill with the accent: one smooth fade up to the circle closing the Common Core, still there at it, never strong enough to hide a line (owner, 2026-12-14)", () => {
   expect(cursusGraph(G, "c", look(), "C")).not.toContain("radialGradient");
-  const svg = cursusGraph({ ...G, layout: { ring_fill: 0.5 } } as HolyData, "c", look(), "C");
-  const id = svg.match(/<radialGradient id="([^"]+)"/)![1];
-  const stops = [...svg.matchAll(/<stop offset="([\d.]+)" style="stop-color:var\(--accent\);stop-opacity:([\d.]+)"\/>/g)].map((m) => [+m[1], +m[2]]);
-  expect(stops.length).toBe(radii(svg).length + 1);
-  expect(stops[0][1]).toBe(0.5);
-  expect(stops.at(-1)).toEqual([1, 0]);
-  stops.slice(1).forEach(([o, op], i) => { expect(o).toBeGreaterThan(stops[i][0]); expect(op).toBeLessThan(stops[i][1]); });
-  const close = svg.match(/<circle class="hg-ring cc" cx="0" cy="0" r="([\d.]+)"/)![1]; // up to the circle closing the Common Core
+  const stopsOf = (v: number) => {
+    const svg = cursusGraph({ ...G, layout: { ring_fill: v } } as HolyData, "c", look(), "C");
+    return { svg, id: svg.match(/<radialGradient id="([^"]+)"/)![1], stops: [...svg.matchAll(/<stop offset="([\d.]+)" style="stop-color:var\(--accent\);stop-opacity:([\d.]+)"\/>/g)].map((m) => [+m[1], +m[2]]) };
+  };
+  const { svg, id, stops } = stopsOf(1);
+  expect(stops.length).toBeGreaterThanOrEqual(8); // a curve, not a step at each ring
+  expect(stops[0]).toEqual([0, 0.35]); // the most it gets: a line or a validated project still reads on it
+  expect(stops.at(-1)![0]).toBe(1);
+  expect(stops.at(-1)![1]).toBeGreaterThan(0.1); // it reaches the close
+  stops.slice(1).forEach(([o, op], i) => { expect(o).toBeGreaterThan(stops[i][0]); expect(op).toBeLessThanOrEqual(stops[i][1]); });
+  expect(stopsOf(0.5).stops[0]).toEqual([0, 0.175]);
+  const close = svg.match(/<circle class="hg-ring cc" cx="0" cy="0" r="([\d.]+)"/)![1]; // up to the circle closing the Common Core, and no further
   expect(svg).toContain(`<circle class="hg-fill" cx="0" cy="0" r="${close}" fill="url(#${id})"/>`);
 });
 
@@ -153,4 +157,19 @@ test("a line drawn solid or dashed as the owner says, a second parent's too", ()
   const cls = (id: string) => styled.match(new RegExp(`<line class="([^"]+)"[^>]*data-link="${id.replace(/>/g, "&gt;")}"`))![1];
   expect(cls(second)).toMatch(/\bsolid\b/);
   expect(cls(plain)).toMatch(/\bdashed\b/);
+});
+
+test("the full page (owner, 2026-12-14): a click opens the project's panel, the wheel alone zooms", () => {
+  document.body.innerHTML = `<section class="hg-full"><div class="hg-stage"><svg viewBox="0 0 100 100" data-whole="0 0 100 100">`
+    + `<g data-hg="libft" aria-label="Libft"></g></svg></div><template data-hg-panel="libft"><p>Libft panel</p></template></section>`;
+  installHoly(document);
+  document.querySelector("[data-hg]")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  const panel = document.querySelector<HTMLElement>("#hg-panel")!;
+  expect(panel.hidden).toBe(false);
+  expect(panel.textContent).toContain("Libft panel");
+  const svg = document.querySelector("svg")!, before = svg.getAttribute("viewBox");
+  const e = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+  svg.dispatchEvent(e);
+  expect(e.defaultPrevented).toBe(true);
+  expect(svg.getAttribute("viewBox")).not.toBe(before);
 });

@@ -25,6 +25,13 @@ func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	if ev.HideCredits {
 		collab = nil
 	}
+	shown := collab[:0]
+	for _, c := range collab {
+		if !c.Hidden {
+			shown = append(shown, c)
+		}
+	}
+	collab = shown
 	// the countdown: to the opening, then to the end of voting, then none
 	var until time.Time
 	if ev.HideCountdown {

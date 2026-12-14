@@ -177,7 +177,14 @@
    "font-size": "15px",
    "on-bg": "@accent-data",
    "off-bg": "@control",
-   "knob": "@surface"
+   "knob": "@surface",
+   "mini": {
+    "track-width": "30px",
+    "track-height": "16px",
+    "knob-size": "10px",
+    "gap": "6px",
+    "font-size": "13px"
+   }
   },
   "input": {
    "height": "48px",
