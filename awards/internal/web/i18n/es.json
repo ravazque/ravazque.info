@@ -57,7 +57,7 @@
  "cat.err.locked": "Ya votaste aquí y en esta categoría no se puede cambiar el voto.",
  "cat.err.nominee": "Esa persona no es candidata aquí. Elige a alguien de la lista.",
  "cat.can_change": "Puedes cambiar tu voto hasta que cierre la votación.",
- "cat.locked": "Tu voto es definitivo.",
+ "cat.locked": "Tu voto es definitivo, pero si necesitas hacer un cambio, escribe a ravazque.",
  "cat.search": "Busca un candidato",
  "cat.search_ph": "Login o nombre",
  "cat.nominees": "Candidatos",
@@ -377,5 +377,6 @@
  "own.state": "Estado",
  "own.when": "Cuándo",
  "own.none": "Aún no ha entrado nadie.",
- "pol.what.5": "Cada entrada: tu login, tu estado y cuándo, para que la organización sepa quién ha entrado."
+ "pol.what.5": "Cada entrada: tu login, tu estado y cuándo, para que la organización sepa quién ha entrado.",
+ "vote.no_vote": "Sin voto"
 }

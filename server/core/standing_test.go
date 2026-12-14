@@ -28,6 +28,8 @@ func TestStillIn(t *testing.T) {
 	row := func(grade, bh, login string, alumni bool) map[string]any {
 		return map[string]any{"grade": grade, "end_at": bh, "user": map[string]any{"login": login, "alumni?": alumni, "active?": false}}
 	}
+	ended := row("Learner", "2026-11-01T00:00:00.000Z", "ana", false)
+	ended["user"].(map[string]any)["active?"] = true
 	for _, c := range []struct {
 		name string
 		r    map[string]any
@@ -40,6 +42,7 @@ func TestStillIn(t *testing.T) {
 		{"alumni past", row("Learner", "2026-11-01T00:00:00.000Z", "ana", true), true},
 		{"erased", row("Learner", "", "3b3-123456", false), false},
 		{"no user", map[string]any{"grade": "Learner"}, true},
+		{"ended but still active (owner, 2026-12-15)", ended, true},
 	} {
 		if got := StillIn(c.r, now); got != c.want {
 			t.Errorf("%s: %v", c.name, got)

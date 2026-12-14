@@ -624,7 +624,10 @@ html:has(main.holy-full) { scrollbar-gutter: auto; overflow: hidden; }
 :where(body:not(.site)) .hg-panel .hg-p-facts dt { color: var(--muted); }
 :where(body:not(.site)) .hg-panel .hg-p-facts dd { margin: 0; }
 :where(body:not(.site)) .hg-panel .hg-p-sub { margin: 8px 0 2px; color: var(--muted); font-size: 13px; }
-:where(body:not(.site)) .hg-panel .hg-p-list { margin: 0; padding-left: 0; list-style: none; max-height: 30vh; overflow: auto; }
+/* a tall panel shrinks its attempts list (that list alone scrolls), never the whole panel (owner, 2026-12-15) */
+:where(body:not(.site)) .hg-panel:not([hidden]) { display: flex; flex-direction: column; }
+:where(body:not(.site)) .hg-panel > * { flex: none; }
+:where(body:not(.site)) .hg-panel .hg-p-list { flex: 0 1 auto; min-height: 4.5em; margin: 0; padding-left: 0; list-style: none; overflow: auto; }
 :where(body:not(.site)) .hg-panel .hg-p-list li { padding: 4px 0; border-bottom: var(--list-line) solid var(--rule); white-space: normal; }
 :where(body:not(.site)) .hg-panel .sub { display: block; color: var(--text-2); font-size: 13px; white-space: normal; overflow: visible; text-overflow: clip; }
 :where(body:not(.site)) .hg-panel .hg-p-campus { margin: 10px 0 0; padding-top: 8px; border-top: 2px solid var(--ink); }
@@ -1184,8 +1187,8 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
   display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .awards-when { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 12px; font-size: 13px; color: var(--text-2); }
 .awards-when b { font-size: 22px; font-weight: 900; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
-.awards-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; background: var(--awards); color: var(--on-awards); font-weight: 700; text-decoration: none; border: 2px solid var(--awards); }
-.awards-go:hover, .awards-go:focus-visible { background: transparent; color: var(--ink); }
+.awards-notice .awards-go { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; background: var(--awards); color: var(--on-awards); font-weight: 700; text-decoration: none; border: 2px solid var(--awards); }
+.awards-notice .awards-go:is(:hover, :focus-visible) { background: transparent; color: var(--ink); }
 .awards-go svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 .awards-x { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px -8px -6px 0; padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
 .awards-x:hover { color: var(--ink); background: color-mix(in oklab, var(--ink) 8%, transparent); }
@@ -1211,7 +1214,8 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
 .awards-notice.inline .awards-when b { font-size: 22px; line-height: 1.1; }
 .awards-notice.inline .awards-go { grid-area: go; min-height: 40px; padding: 0 14px; font-size: 14px; white-space: nowrap; }
 @media (max-width: 560px) {
-  .awards-notice.inline .awards-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head head" "text text" "when go"; gap: 6px 12px; }
+  /* a phone: the time left on its own line, the button under it at full width, so neither covers the other */
+  .awards-notice.inline .awards-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "text" "when" "go"; gap: 6px; }
   .awards-notice.inline .awards-when { flex-direction: row; align-items: baseline; gap: 8px; white-space: nowrap; }
   .awards-notice.inline .awards-go { padding: 0 12px; }
 }

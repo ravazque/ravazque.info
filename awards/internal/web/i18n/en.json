@@ -57,7 +57,7 @@
  "cat.err.locked": "You already voted here, and votes cannot be changed in this category.",
  "cat.err.nominee": "That person is not a nominee here. Pick someone from the list.",
  "cat.can_change": "You can change your vote until voting closes.",
- "cat.locked": "Your vote is final.",
+ "cat.locked": "Your vote is final, but if you need to change it, write to ravazque.",
  "cat.search": "Find a nominee",
  "cat.search_ph": "Login or name",
  "cat.nominees": "Nominees",
@@ -377,5 +377,6 @@
  "own.state": "State",
  "own.when": "When",
  "own.none": "Nobody has signed in yet.",
- "pol.what.5": "Each sign-in: your login, your state and when, so the organizer can see who has come in."
+ "pol.what.5": "Each sign-in: your login, your state and when, so the organizer can see who has come in.",
+ "vote.no_vote": "No vote"
 }

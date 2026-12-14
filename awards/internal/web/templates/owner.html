@@ -9,7 +9,7 @@
 <h2 id="votes-t">{{.T "own.votes"}}</h2>
 {{range .D.Cats}}{{$oc := .}}
 <div class="own-cat">
-  <h3 class="title2"><a href="/admin/categories/{{.C.ID}}">{{template "title2" (title2 $ .C.TitleEN .C.TitleES)}}</a></h3>
+  <h3><a href="/admin/categories/{{.C.ID}}">{{$.Pick .C.TitleEN .C.TitleES}}</a></h3>
   <p class="muted">{{if eq .Total 1}}{{$.T "res.vote1"}}{{else}}{{$.T "res.votes" .Total}}{{end}}{{if .C.Draft}} · <span class="tag draft">{{$.T "phase.draft"}}</span>{{end}}</p>
   {{if .Rows}}<div class="scroll"><table>
     <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{$.T "me.name"}}</th><th scope="col" class="num">{{$.T "adm.votes"}}</th><th scope="col">{{$.T "adm.voted_by"}}</th></tr>

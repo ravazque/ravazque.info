@@ -771,22 +771,30 @@ func TestVotedFrameAndReleaseAll(t *testing.T) {
 }
 
 // A category's title in both languages, the chosen one on top, the other under it, each one line (owner, 2026-12-14).
-func TestTitlesInBothLanguages(t *testing.T) {
+func TestTitleInItsLanguage(t *testing.T) {
 	e := setup(t)
 	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
 	ana, _ := e.signIn(t, "ana")
+	e.signIn(t, "bob")
 	e.db.SaveSection(&store.Section{TitleEN: "S"})
 	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "The biggest drunk", TitleES: "El más borracho", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
 	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Only English", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
-	es := `<span class="t1" data-fit>El más borracho</span><span class="t2" data-fit lang="en">The biggest drunk</span>`
-	en := `<span class="t1" data-fit>The biggest drunk</span><span class="t2" data-fit lang="es">El más borracho</span>`
 	get(t, ana, e.ts.URL+"/lang/es")
-	if _, body := get(t, ana, e.ts.URL+"/vote"); !contains(body, es) || contains(body, `lang="es">Only English`) || contains(body, `lang="en">Only English`) {
-		t.Fatal("Spanish on top; one language only when there is one", body)
+	if _, body := get(t, ana, e.ts.URL+"/vote"); !contains(body, ">El más borracho</a>") || contains(body, "The biggest drunk") || !contains(body, ">Only English</a>") {
+		t.Fatal("Spanish alone, English when there is nothing else", body)
+	}
+	if _, body := get(t, ana, e.ts.URL+"/vote"); !contains(body, "Sin voto") || contains(body, "Cualquiera") {
+		t.Fatal("a category not voted says so", body)
 	}
 	get(t, ana, e.ts.URL+"/lang/en")
-	if _, body := get(t, ana, e.ts.URL+"/vote/1"); !contains(body, en) {
+	if _, body := get(t, ana, e.ts.URL+"/vote/1"); !contains(body, "<h1>The biggest drunk</h1>") || contains(body, "El más borracho") {
 		t.Fatal("the category's page too", body)
+	}
+	if err := e.db.Vote(1, "ana", "student", "bob", t0); err != nil {
+		t.Fatal(err)
+	}
+	if _, body := get(t, ana, e.ts.URL+"/vote/1"); !contains(body, `<p class="choice mine">bob</p>`) || !contains(body, "write to ravazque") {
+		t.Fatal("your vote in gold, and who to write to for a change", body)
 	}
 }
 

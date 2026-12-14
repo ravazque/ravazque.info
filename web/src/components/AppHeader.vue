@@ -106,7 +106,7 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
           <button class="btn on-band refresh" :class="refreshState" type="button" :disabled="refreshState !== 'ready'" :title="syncWait || undefined" :style="busy ? { '--p': pct + '%' } : undefined" @click="refresh">
             <i v-if="busy" class="fill" aria-hidden="true"></i>
             <svg v-if="refreshState === 'wait'" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3 2" /></svg>
-            <svg v-else viewBox="0 0 24 24" aria-hidden="true" :class="{ spin: busy }"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" /></svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true" :class="{ spin: busy }"><path d="M4 11a8 8 0 0 1 14.3-4.9L20 8M20 4v4h-4M20 13a8 8 0 0 1-14.3 4.9L4 16M4 20v-4h4" /><!-- arrows clockwise, as it spins --></svg>
             <span v-if="refreshState === 'wait'" class="t">{{ waitText(status.next_refresh_in) }}<span class="visually-hidden"> · {{ syncWait }}</span></span>
             <span v-else-if="busy" class="t">{{ pct }}%</span>
             <span v-else class="t">{{ f.t("refresh.button") }}</span>

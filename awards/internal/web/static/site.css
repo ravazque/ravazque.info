@@ -368,6 +368,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .vote-bar b { font-size: 1.25rem; font-weight: 800; }
 .vote-bar .vb-note { flex-basis: 100%; font-size: .875rem; }
 .choice { font-size: clamp(1.5rem, 4vw, 2.5rem); font-weight: 800; letter-spacing: -.02em; margin: .5rem 0 1rem; }
+.choice.mine { color: var(--brass); font-size: clamp(2rem, 6vw, 3.25rem); font-weight: 900; } /* who you voted for, in gold */
 
 /* results: the ranking's numerals carry the page */
 .ranking { list-style: none; margin: 0 0 2rem; padding: 0; border-top: 1px solid var(--rule); }
@@ -510,7 +511,7 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 .cd-line.big { margin-top: .75rem; font-size: 1rem; color: var(--ink); }
 .cd-line.big .cd-l { display: block; margin-bottom: .35rem; }
 .cd-line.big .cd-u b { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 900; line-height: .9; letter-spacing: -.04em; }
-.cd-line.big .cd-u i { margin-right: .55em; }
+.cd-line.big .cd-u i { margin-left: 2px; margin-right: .55em; } /* a figure and its unit apart (owner, 2026-12-15) */
 @media (min-width: 900px) { .cat-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; } } /* the description never past half the page */
 /* results: a category not out yet, one ruled line */
 .pend { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding: .9rem 0; border-bottom: 1px solid var(--hair); }
@@ -668,9 +669,6 @@ details.collab > .hide-form { margin: .75rem 0; }
 .release-all { margin-bottom: 1.5rem; }
 /* a title in both languages: the chosen one on top, the other under it, each on one line (app.js shrinks a line that
    doesn't fit, never wraps it; owner, 2026-12-14) */
-.t1, .t2 { display: block; white-space: nowrap; overflow: hidden; }
-.card .card-t { text-wrap: nowrap; overflow-wrap: normal; }
-h1.title2 { overflow-wrap: normal; }
 /* the owner's page: a category after another, a staff sign-in stands out */
 .own-cat { margin: 0 0 2rem; }
 .own-cat h3 { margin-bottom: .25rem; }

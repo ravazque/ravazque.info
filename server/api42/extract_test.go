@@ -93,6 +93,7 @@ func TestBlackholedIsRefusedUnlessAnyAccount(t *testing.T) {
 			cu["end_at"] = "2026-01-01T00:00:00.000Z"
 		}
 	}
+	d["user"].(map[string]any)["active?"] = false // a black hole: ended and closed (owner, 2026-12-15)
 	uid := int(d["user"].(map[string]any)["id"].(float64))
 	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
 	var refused core.AccessRefused
@@ -240,6 +241,12 @@ func TestPromoStillIn(t *testing.T) {
 	for i, r := range rows[:30] {
 		r := r.(map[string]any)
 		r["end_at"] = "2026-09-01T00:00:00.000Z"
+		u, _ := r["user"].(map[string]any)
+		if u == nil {
+			u = map[string]any{}
+			r["user"] = u
+		}
+		u["active?"] = i == 1 // closed: a black hole; #1 ended but still active: in
 		if i == 0 {
 			r["grade"] = "Transcender" // still in
 		}
@@ -250,7 +257,7 @@ func TestPromoStillIn(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := report.Obj("promo")
-	if p.I("size") != len(rows) || p.Obj("alive").I("size") != len(rows)-29 {
+	if p.I("size") != len(rows) || p.Obj("alive").I("size") != len(rows)-28 {
 		t.Fatalf("all %v, alive %v of %d", p.V("size"), p.Obj("alive").V("size"), len(rows))
 	}
 }

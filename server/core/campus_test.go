@@ -428,12 +428,12 @@ func TestCampusOutstandingsAndFailedAttempts(t *testing.T) {
 func TestCampusOpenAttemptByWhoHasIt(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	var people []any
-	people = append(people, many(900001, 5, "", "2024-09-01T08:00:00Z", "", true)...)                     // students
-	people = append(people, many(900011, 5, "Transcender", "2023-09-01T08:00:00Z", "", true)...)          // transcenders
-	people = append(people, many(900021, 5, "Transcender", "2023-09-01T08:00:00Z", "", false)...)         // transcenders, account closed
-	people = append(people, many(900031, 5, "Alumni", "2021-09-01T08:00:00Z", "", true)...)               // alumni
-	people = append(people, many(900041, 5, "", "2024-09-01T08:00:00Z", "", false)...)                    // frozen or gone
-	people = append(people, many(900051, 5, "", "2023-09-01T08:00:00Z", "2025-01-01T00:00:00Z", true)...) // black hole
+	people = append(people, many(900001, 5, "", "2024-09-01T08:00:00Z", "", true)...)                      // students
+	people = append(people, many(900011, 5, "Transcender", "2023-09-01T08:00:00Z", "", true)...)           // transcenders
+	people = append(people, many(900021, 5, "Transcender", "2023-09-01T08:00:00Z", "", false)...)          // transcenders, account closed
+	people = append(people, many(900031, 5, "Alumni", "2021-09-01T08:00:00Z", "", true)...)                // alumni
+	people = append(people, many(900041, 5, "", "2024-09-01T08:00:00Z", "", false)...)                     // frozen or gone
+	people = append(people, many(900051, 5, "", "2023-09-01T08:00:00Z", "2025-01-01T00:00:00Z", false)...) // black hole (ended and closed)
 	c.People(people)
 	var pus []any
 	for _, from := range []int{900001, 900011, 900021, 900031, 900041, 900051} {
@@ -459,10 +459,11 @@ func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
 	var people []any
 	people = append(people, many(900001, 5, "", "2025-09-01T08:00:00Z", "", true)...)
 	people = append(people, many(900011, 6, "", "2025-09-01T08:00:00Z", "", false)...)
-	people = append(people, many(900021, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...)
+	people = append(people, many(900021, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", false)...) // black hole: ended and closed
+	people = append(people, many(900031, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...)  // ended, still active: on it (owner, 2026-12-15)
 	c.People(people)
 	var pus []any
-	for _, from := range []int{900001, 900011, 900021} {
+	for _, from := range []int{900001, 900011, 900021, 900031} {
 		n := 5
 		if from == 900011 {
 			n = 6
@@ -475,7 +476,7 @@ func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
 	}
 	c.Attempts(pus)
 	p := projectRow(t, campusResult(t, c), "42cursus-libft")
-	if p["in_progress"] != 5.0 || p["frozen"] != 6.0 || p["lost_blackhole"] != 5.0 || p["closed"] != 0.0 || p["in_progress_alumni"] != 0.0 {
+	if p["in_progress"] != 10.0 || p["frozen"] != 6.0 || p["lost_blackhole"] != 5.0 || p["closed"] != 0.0 || p["in_progress_alumni"] != 0.0 {
 		t.Fatalf("row %v", p)
 	}
 }
@@ -863,13 +864,13 @@ func TestCampusMedianDaysLeaveOutMarkedBeforeCreated(t *testing.T) {
 func TestCampusSignedUpOnlyStandsApart(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	var people []any
-	people = append(people, many(900001, 3, "", "2025-09-01T08:00:00Z", "", true)...)                     // open, nothing handed in
-	people = append(people, many(900011, 2, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...) // black hole, nothing handed in
-	people = append(people, many(900021, 1, "", "2025-09-01T08:00:00Z", "", false)...)                    // frozen, nothing handed in
-	people = append(people, many(900031, 1, "", "2025-09-01T08:00:00Z", "", true)...)                     // closed without a mark
-	people = append(people, many(900041, 1, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...) // failed, open again, black hole
-	people = append(people, many(900051, 2, "", "2025-09-01T08:00:00Z", "", true)...)                     // failed, open again
-	people = append(people, many(900061, 1, "", "2025-09-01T08:00:00Z", "", true)...)                     // passed
+	people = append(people, many(900001, 3, "", "2025-09-01T08:00:00Z", "", true)...)                      // open, nothing handed in
+	people = append(people, many(900011, 2, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", false)...) // black hole, nothing handed in
+	people = append(people, many(900021, 1, "", "2025-09-01T08:00:00Z", "", false)...)                     // frozen, nothing handed in
+	people = append(people, many(900031, 1, "", "2025-09-01T08:00:00Z", "", true)...)                      // closed without a mark
+	people = append(people, many(900041, 1, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", false)...) // failed, open again, black hole
+	people = append(people, many(900051, 2, "", "2025-09-01T08:00:00Z", "", true)...)                      // failed, open again
+	people = append(people, many(900061, 1, "", "2025-09-01T08:00:00Z", "", true)...)                      // passed
 	c.People(people)
 	all := slices.Concat(uidRange(900001, 3), uidRange(900011, 2), uidRange(900021, 1), uidRange(900031, 1), uidRange(900041, 1), uidRange(900051, 2), uidRange(900061, 1))
 	pus := handedIn(all...)

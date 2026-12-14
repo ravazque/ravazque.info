@@ -125,7 +125,7 @@ func (c *CampusCount) People(batch []any) {
 			state = "alumni"
 		case grade == "Transcender":
 			state = "transcender"
-		case end != "" && TS(end).Before(c.now): // the Cursus ended without finishing it: black hole, as the access rule (ProfileKind)
+		case Ended(cu, u["active?"], c.now): // the Cursus ended without finishing it and the account closed: black hole (ProfileKind)
 			state = "blackholed"
 		case !Bool(u, "active?"):
 			state = "inactive"

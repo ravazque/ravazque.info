@@ -47,13 +47,13 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 			}
 			json.NewEncoder(w).Encode(map[string]any{"login": l, "displayname": l + " Name", "image": img})
 		case "/v2/cursus/21/cursus_users":
-			// every voter asked for is now blackholed
+			// every voter asked for is now blackholed: the Cursus ended and the account closed
 			var out []any
 			for _, id := range strings.Split(r.URL.Query().Get("filter[user_id]"), ",") {
 				for _, u := range me {
 					if fmtID(u["id"]) == id {
 						out = append(out, map[string]any{"cursus_id": 21, "begin_at": "2024-10-01T08:00:00.000Z", "end_at": "2026-12-01T00:00:00.000Z",
-							"grade": "Learner", "user": map[string]any{"id": u["id"], "login": u["login"], "staff?": false, "alumni?": false, "active?": true}})
+							"grade": "Learner", "user": map[string]any{"id": u["id"], "login": u["login"], "staff?": false, "alumni?": false, "active?": false}})
 					}
 				}
 			}

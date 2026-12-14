@@ -298,8 +298,7 @@ func StillIn(cu map[string]any, now time.Time) bool {
 	case strings.HasPrefix(Str(u, "login"), "3b3-"):
 		return false
 	}
-	end := Str(cu, "end_at")
-	return end == "" || !TS(end).Before(now)
+	return !Ended(cu, u["active?"], now)
 }
 
 // CoalitionStandings ranks the campus coalitions by score, with yours marked, each with its logo and banner when the
