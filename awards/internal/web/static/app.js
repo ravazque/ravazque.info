@@ -107,10 +107,12 @@ if (cd) {
 }
 
 // The ticker: repeats the phrases until one copy is wider than the window, adds a second copy for a seamless loop and
-// runs at ~60 px/s. Left still (the CSS wraps it) for reduced motion.
+// runs at ~60 px/s. Left still (the CSS wraps it) for reduced motion. Measured only after load (stylesheet and font in):
+// Safari can run this deferred script before site.css applies, when the list is a column, never wider: it cloned 50 times
+// and ran 70-170 times too fast.
 // shortcut: filled once for the window's width at load; a much wider window later shows a gap until a reload.
 const track = document.querySelector(".ticker-track");
-if (track && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+const startTicker = () => {
   const ul = track.querySelector("ul");
   const items = [...ul.children];
   for (let n = 0; ul.scrollWidth < innerWidth && n < 50; n++) {
@@ -125,6 +127,10 @@ if (track && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   track.append(copy);
   track.style.setProperty("--dur", Math.max(10, ul.scrollWidth / 60) + "s");
   track.classList.add("run");
+};
+if (track && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const go = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(startTicker);
+  if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
 }
 
 // A form sends once: a second click while the first request is under way does nothing (no double vote, no double

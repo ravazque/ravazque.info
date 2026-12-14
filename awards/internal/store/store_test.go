@@ -443,3 +443,30 @@ func TestDeleteCategoryDropsVetoes(t *testing.T) {
 		t.Fatal("inherited through the section", m.ID, n.ID, v)
 	}
 }
+
+// A deploy restarts the server on the same file: Open again (schema and added columns) keeps everyone signed up, the
+// added nominees and the categories, even with users of an older policy version.
+func TestReopenKeepsPeople(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "a.db")
+	s, err := Open(path)
+	must(t, err)
+	must(t, s.SaveUser(User{ID: 900001, Login: "ana", Name: "Ana", Kind: "student", ConsentVersion: 1, ConsentAt: now, FirstSeen: now}))
+	sec := &Section{TitleEN: "S", TitleES: "S"}
+	must(t, s.SaveSection(sec))
+	c := &Category{SectionID: sec.ID, TitleEN: "C", TitleES: "C", From: now.Add(-time.Hour), To: now.Add(time.Hour)}
+	must(t, s.SaveCategory(c))
+	must(t, s.AddNominee(c.ID, Person{"zoe", "Zoe"}))
+	must(t, s.DropSessions(99, now))
+	must(t, s.Close())
+	s, err = Open(path)
+	must(t, err)
+	defer s.Close()
+	if u, err := s.User("ana"); err != nil || u.FirstSeen.Unix() != now.Unix() {
+		t.Fatal("ana kept", u, err)
+	}
+	ps, err := s.Candidates(*c, "")
+	must(t, err)
+	if got := logins(ps); len(got) != 2 || got[0] != "ana" || got[1] != "zoe" {
+		t.Fatalf("both candidates kept: %v", got)
+	}
+}

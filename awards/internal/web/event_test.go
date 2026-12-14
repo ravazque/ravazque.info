@@ -661,3 +661,22 @@ func TestWinnerVotesAndShare(t *testing.T) {
 		t.Fatal("plural of one, or a runner-up shown", body)
 	}
 }
+
+// Light or dark beside the language: a cookie set by /mode/{light|dark}, html[data-mode]; without it the system decides.
+func TestModeSwitch(t *testing.T) {
+	e := setup(t)
+	c := e.client()
+	if _, body := get(t, c, e.ts.URL+"/"); contains(body, "data-mode=") || !contains(body, `href="/mode/dark?back=%2f"`) || !contains(body, `href="/mode/light?back=%2f"`) {
+		t.Fatal("no mode until one is picked, both links offered", body)
+	}
+	if _, body := get(t, c, e.ts.URL+"/mode/dark?back=/privacy"); !contains(body, `data-mode="dark"`) {
+		t.Fatal("dark kept and back to the page", body)
+	}
+	get(t, c, e.ts.URL+"/mode/nope")
+	if _, body := get(t, c, e.ts.URL+"/"); !contains(body, `data-mode="dark"`) {
+		t.Fatal("an unknown mode changes nothing")
+	}
+	if _, body := get(t, c, e.ts.URL+"/mode/light"); !contains(body, `data-mode="light"`) {
+		t.Fatal("light")
+	}
+}

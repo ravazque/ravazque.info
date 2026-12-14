@@ -35,6 +35,7 @@ const (
 const (
 	sessionCookie = "__Host-session"
 	langCookie    = "__Host-lang"
+	modeCookie    = "__Host-mode"
 	sessionTTL    = 7 * 24 * time.Hour
 	csp           = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self' https://*.42.fr"
 )
@@ -132,6 +133,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /admin/view", s.admin(s.adminView))
 	m.HandleFunc("GET /refused", s.refused)
 	m.HandleFunc("GET /lang/{l}", s.setLang)
+	m.HandleFunc("GET /mode/{m}", s.setMode)
 	m.HandleFunc("GET /auth/login", s.login)
 	m.HandleFunc("GET /auth/callback", s.callback)
 	m.HandleFunc("POST /auth/logout", s.user(s.logout))

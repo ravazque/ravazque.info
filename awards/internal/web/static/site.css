@@ -32,7 +32,7 @@
   --gut: clamp(1rem, 3vw, 2.5rem);
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-mode="light"]) {
     --paper: #0b0b0f;
     --ink: #f4f3ef;
     --ink-2: #a9a9b1;
@@ -49,6 +49,24 @@
     --cd-num: var(--brass);
     --bad: #f08a75;
   }
+}
+/* dark when picked (/mode/dark), whatever the system: the same values as above */
+html[data-mode="dark"] {
+    --paper: #0b0b0f;
+    --ink: #f4f3ef;
+    --ink-2: #a9a9b1;
+    --rule: #f4f3ef;
+    --hair: #2a2a31;
+    --brass: #f0c24b;
+    --brass-fill: #f0c24b;
+    --brass-tint: #2a2312;
+    --focus: #f0c24b;
+    --band: #000000;
+    --on-band: #f5f4f0;
+    --on-band-2: #a3a3ab;
+    --band-accent: #f0c24b;
+    --cd-num: var(--brass);
+    --bad: #f08a75;
 }
 html[data-theme="noche"] {
   --paper: #f6f5f1;
@@ -81,7 +99,7 @@ html[data-theme="grafito"] {
   --band-accent: #f5c518;
 }
 @media (prefers-color-scheme: dark) {
-  html[data-theme="noche"] {
+  html[data-theme="noche"]:not([data-mode="light"]) {
     --paper: #0a1220;
     --ink: #eef1f6;
     --ink-2: #a3adbd;
@@ -96,7 +114,7 @@ html[data-theme="grafito"] {
     --on-band-2: #9aa6b8;
     --band-accent: #e8c565;
   }
-  html[data-theme="grafito"] {
+  html[data-theme="grafito"]:not([data-mode="light"]) {
     --paper: #09090b;
     --ink: #fafafa;
     --ink-2: #a1a1aa;
@@ -112,6 +130,38 @@ html[data-theme="grafito"] {
     --band-accent: #facc15;
   }
 }
+html[data-theme="noche"][data-mode="dark"] {
+    --paper: #0a1220;
+    --ink: #eef1f6;
+    --ink-2: #a3adbd;
+    --rule: #eef1f6;
+    --hair: #24304a;
+    --brass: #e8c565;
+    --brass-fill: #e8c565;
+    --brass-tint: #222a35;
+    --focus: #e8c565;
+    --band: #060c17;
+    --on-band: #eef1f6;
+    --on-band-2: #9aa6b8;
+    --band-accent: #e8c565;
+}
+html[data-theme="grafito"][data-mode="dark"] {
+    --paper: #09090b;
+    --ink: #fafafa;
+    --ink-2: #a1a1aa;
+    --rule: #fafafa;
+    --hair: #27272a;
+    --brass: #facc15;
+    --brass-fill: #facc15;
+    --brass-tint: #2a2510;
+    --focus: #facc15;
+    --band: #000000;
+    --on-band: #fafafa;
+    --on-band-2: #a1a1aa;
+    --band-accent: #facc15;
+}
+html[data-mode="light"] { color-scheme: light; }
+html[data-mode="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -140,6 +190,14 @@ a:hover { text-decoration-thickness: 2px; }
 .nb:hover { background: color-mix(in srgb, var(--on-band) 12%, transparent); }
 .nb[aria-current="page"] { background: var(--band-accent); color: var(--band); }
 .nb.who:not([aria-current]) { color: var(--on-band-2); }
+/* light/dark: the link to the other mode only */
+.navbar .mode span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the band: the icon alone (its title names it); the phone's menu keeps the word */
+.nb.to-light, html[data-mode="dark"] .nb.to-dark { display: none; }
+html[data-mode="dark"] .nb.to-light { display: inline-flex; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-mode="light"]) .nb.to-dark { display: none; }
+  html:not([data-mode="light"]) .nb.to-light { display: inline-flex; }
+}
 /* the admins' panel, apart from voting: its own outline in the band's gold */
 .nb.adm { color: var(--band-accent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--band-accent) 55%, transparent); }
 .nb.adm:hover { box-shadow: inset 0 0 0 2px var(--band-accent); }
@@ -161,6 +219,7 @@ a:hover { text-decoration-thickness: 2px; }
     background: var(--band); border-bottom: 6px solid var(--band-accent); box-shadow: 0 12px 24px -12px rgb(0 0 0 / .5); }
   .navpanel .nb { width: 100%; justify-content: flex-start; padding: .75rem .9rem; font-size: 1.0625rem; }
   .navpanel .nav-sep { width: 100%; height: 1px; margin: .25rem 0; }
+  .navbar { flex-wrap: nowrap; flex: none; }
 }
 .linkbtn { background: none; border: 0; padding: .25rem 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .linkbtn:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -335,7 +394,6 @@ td.num, th.num { text-align: right; }
 td.voters { min-width: 12rem; font-size: .875rem; color: var(--ink-2); overflow-wrap: anywhere; } /* who voted for them: the admins' alone */
 .scroll { overflow-x: auto; }
 .facts th[scope=row] { border-bottom: 1px solid var(--hair); width: 1%; white-space: nowrap; padding-right: 1.5rem; }
-.sub { display: block; margin-top: .15rem; font-size: .875rem; color: var(--ink-2); }
 .nw { white-space: nowrap; }
 .admin-sec { border-top: 4px solid var(--rule); margin-top: 3rem; padding-top: 1rem; }
 .admin-sec > h2 { border: 0; margin-top: 0; }
@@ -372,7 +430,7 @@ summary { cursor: pointer; font-weight: 700; }
 .cd-units { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; max-width: none; }
 .cd-units span { display: flex; flex-direction: column; gap: .5rem; padding: 0 clamp(.5rem, 2vw, 1.5rem) clamp(.5rem, 1.5vh, 1.25rem); border-left: 1px solid var(--hair); border-bottom: 6px solid var(--brass-fill); color: var(--ink-2); font-weight: 600; }
 .cd-units span:first-child { border-left: 0; padding-left: 0; }
-.cd-units em { font-style: normal; }
+.cd-units em { font-style: normal; overflow-wrap: normal; font-size: clamp(.8125rem, 3.6vw, 1rem); } /* a unit's name never split ("segundos" at 390 px) */
 .cd-units b { font-size: clamp(2.5rem, min(11vw, 13vh), 8.5rem); font-weight: 900; line-height: .85; letter-spacing: -.04em; color: var(--cd-num); font-variant-numeric: tabular-nums; }
 .credits h2 { font-size: 1.125rem; border-bottom-width: 1px; margin: clamp(1.25rem, 4vh, 2.5rem) 0 1rem; }
 .credits ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 1.25rem 2.5rem; }

@@ -59,6 +59,7 @@ func lang(r *http.Request) string {
 // page is what every template gets: the language, who is signed in, and the page's own data in D.
 type page struct {
 	L, Other   string
+	Mode       string // light or dark when picked (/mode), else empty: the system decides
 	Name, Path string
 	User       *store.User
 	Admin      bool // any role: the panel
@@ -86,8 +87,12 @@ type page struct {
 func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
 	ev := s.event()
+	var mode string
+	if c, err := r.Cookie(modeCookie); err == nil && (c.Value == "light" || c.Value == "dark") {
+		mode = c.Value
+	}
 	p := page{L: l, Other: map[string]string{"en": "es", "es": "en"}[l], Name: s.C.Name, Path: r.URL.Path, User: wh.user,
-		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, Live: s.C.Live, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme, now: s.now()}
+		Controller: s.C.ControllerName, Contact: s.C.ContactEmail, Policy: PolicyVersion, PolicyDate: PolicyUpdated, Dev: s.C.Dev, Live: s.C.Live, D: d, texts: s.texts[l], V: s.assetV, Theme: ev.Theme, Mode: mode, now: s.now()}
 	if n := p.Pick(ev.NameEN, ev.NameES); n != "" {
 		p.Name = n
 	}
@@ -280,6 +285,18 @@ func (s *Server) setLang(w http.ResponseWriter, r *http.Request) {
 	if l == "en" || l == "es" {
 		s.setCookie(w, langCookie, l, 365*24*3600)
 	}
+	goBack(w, r)
+}
+
+func (s *Server) setMode(w http.ResponseWriter, r *http.Request) {
+	if m := r.PathValue("m"); m == "light" || m == "dark" {
+		s.setCookie(w, modeCookie, m, 365*24*3600)
+	}
+	goBack(w, r)
+}
+
+// goBack returns to ?back= when it is a path of this site, else to the landing.
+func goBack(w http.ResponseWriter, r *http.Request) {
 	back := r.URL.Query().Get("back")
 	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") {
 		back = "/"
