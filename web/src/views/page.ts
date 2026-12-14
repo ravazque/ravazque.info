@@ -99,13 +99,14 @@ export class Page {
   get asOf(): string { return this.period === "piscine" ? "" : (this.D.generated || "").slice(0, 10); }
   get seats() { return this.v.seat_days; }
   get allProjects(): any[] { return this.v.all_projects || this.D.projects; }
-  /** Your kickoff: everyone who started the Cursus that week, or (?kick=alive) only who is still in, when the report has
-   * both (the server sends the second only when someone is out; owner, 2026-12-14). */
-  get kick(): "all" | "alive" { return this.v.promo?.alive ? (this.q("kick", "all", ["all", "alive"]) as "all" | "alive") : "all"; }
-  get promo(): any { return this.kick === "alive" ? this.v.promo.alive : this.v.promo; }
+  /** Your kickoff: everyone who started the Cursus that week, or (?kick=alive) only who is still in (owner, 2026-12-14).
+   * A report read before that day has no alive: everyone's figures meanwhile, and kickStale says to read it again. */
+  get kick(): "all" | "alive" { return this.v.promo ? (this.q("kick", "all", ["all", "alive"]) as "all" | "alive") : "all"; }
+  get kickStale(): boolean { return this.kick === "alive" && !this.v.promo?.alive; }
+  get promo(): any { return this.kick === "alive" && this.v.promo?.alive ? this.v.promo.alive : this.v.promo; }
   /** The small on/off switch by a kickoff's title (owner, 2026-12-14): on = only who is still in. */
   kickSwitch(target: string): string {
-    if (!this.v.promo?.alive) return "";
+    if (!this.v.promo) return "";
     const on = this.kick === "alive", tip = esc(this.f.t("standing.kick_tip"));
     return `<a class="switch mini kick-sw" role="switch" aria-checked="${on}" aria-label="${tip}" title="${tip}" data-keep`
       + ` href="${esc(this.url(undefined, { kick: on ? "" : "alive" }))}#${target}"><span class="track"><span class="knob"></span></span>`

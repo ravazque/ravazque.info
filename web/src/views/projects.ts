@@ -189,7 +189,7 @@ export function projects(pg: Page, stats: any = null): Section[] {
     tips: months.map((m: any, i: number) => `${xpLabels[i]}\n${f.t("pace.xp")}: ${f.num(m.xp)}\n${f.t("pace.cumulative")}: ${f.num(m.cumulative)}`), emptyText: f.t("empty.period") });
   out.push({ id: "pace", nav: f.t("nav.pace"), html: section("pace", f.t("pace.title"), `<dl class="facts">${facts(lvl)}</dl>` + cols(headBlock("pace-xp", f.t("pace.xp_title"), "", xpChart),
     // the same shape as XP per month beside it: title and key on one line, then the plot (its sentence is the title's ⓘ)
-    promo ? `<div class="block" data-panel="promo"><div class="block-head"><h3>${esc(f.t("standing.promo"))} ${info(f.t(pg.kick === "alive" ? "standing.promo_lede_alive" : "standing.promo_lede", { rank: f.num(promo.rank), size: f.num(promo.size), pct: f.num(aboveShare(promo, promo.percentile), 1) })
+    promo ? `<div class="block" data-panel="promo"><div class="block-head"><h3>${esc(f.t("standing.promo"))} ${info((pg.kickStale ? f.t("standing.kick_refresh") + " " : "") + f.t(pg.kick === "alive" && !pg.kickStale ? "standing.promo_lede_alive" : "standing.promo_lede", { rank: f.num(promo.rank), size: f.num(promo.size), pct: f.num(aboveShare(promo, promo.percentile), 1) })
       + (promo.tied ? " " + f.plural(promo.tied, "standing.promo_tied") : ""))}</h3>` + pg.kickSwitch("pace")
       + legend([[f.t("standing.below_you"), S2], [f.t("standing.your_level"), S1], [f.t("standing.above_you"), ABOVE]])
       + "</div>" + promoChart(pg, promo) + "</div>" : "")) });

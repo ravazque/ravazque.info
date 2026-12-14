@@ -33,7 +33,7 @@ func TestStillIn(t *testing.T) {
 		r    map[string]any
 		want bool
 	}{
-		{"no black hole", row("Learner", "", "ana", false), true},
+		{"frozen: no end, not active (mcaro-ro's case)", row("Learner", "", "ana", false), true},
 		{"black hole ahead", row("Learner", "2027-01-01T00:00:00.000Z", "ana", false), true},
 		{"black hole past", row("Learner", "2026-11-01T00:00:00.000Z", "ana", false), false},
 		{"transcender past", row("Transcender", "2026-11-01T00:00:00.000Z", "ana", false), true},

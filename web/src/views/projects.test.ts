@@ -357,7 +357,12 @@ test("Projects and retries' attempt timeline is gone, in make dev too: the two c
 test("your kickoff counts everyone or only who is still in (owner, 2026-12-14): a small switch by the title, only when the report has both", () => {
   const f = new Fmt("en");
   const alive = { rank: 2, size: 300, percentile: 99.7, median: 9.9, mine: 17.29, histogram: [{ level: 17, count: 1 }] };
-  expect(profile(cardPage())[0].html).not.toContain('role="switch"');
+  // a report read before 2026-12-14 has no alive: the switch is there, and on it says to read your history again
+  const old = (kick?: string) => new Page(new Fmt("en"), cardPage().v as any, "home", kick ? { kick } : {});
+  expect(profile(old())[0].html).toContain('role="switch"');
+  expect(cardLines(old("alive"))[1]).toBe(f.t("standing.kick_refresh"));
+  expect(profile(old("alive"))[0].html).toContain("/ 424</small>"); // everyone's figures meanwhile
+  expect(profile(new Page(new Fmt("en"), { ...cardPage().v, promo: undefined } as any, "home", {}))[0].html).not.toContain('role="switch"'); // no kickoff, no switch
   const pg = (kick?: string) => new Page(new Fmt("en"), { ...cardPage().v, promo: { ...cardPage().v.promo, alive } } as any, "home", kick ? { kick } : {});
   const tab = (html: string) => /data-module="promo"><h3 class="tab">(.*?)<\/h3>/s.exec(html)![1];
   expect(tab(profile(pg())[0].html)).toMatch(/role="switch" aria-checked="false"[^>]*href="[^"]*kick=alive/); // in the title's line, off

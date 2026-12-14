@@ -737,3 +737,107 @@ func TestQuickHide(t *testing.T) {
 		t.Fatal("shown again", body)
 	}
 }
+
+// A category you voted in has its own frame on the list (owner, 2026-12-14); one button publishes every result at once
+// (only what has closed) and the form no longer offers a date: nothing goes out until an admin presses it.
+func TestVotedFrameAndReleaseAll(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	boss, _ := e.signIn(t, "boss")
+	e.signIn(t, "bob")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveSection(&store.Section{TitleEN: "T"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "One", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 2, TitleEN: "Two", From: t0.Add(-2 * time.Hour), To: t0.Add(-time.Hour)})
+	e.db.Vote(1, "ana", "student", "bob", t0)
+	_, body := get(t, ana, e.ts.URL+"/vote")
+	if !contains(body, `<li class="card live voted">`) || strings.Count(body, " voted\"") != 1 {
+		t.Fatal("the voted card framed, the other not", body)
+	}
+	_, body = get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(body)[1]
+	if !contains(body, `action="/admin/release"`) || contains(body, `name="at"`) {
+		t.Fatal("one button for all, no date to schedule", body)
+	}
+	if r := postForm(t, boss, e.ts.URL+"/admin/release", url.Values{"csrf": {csrf}, "released": {"1"}}); r.Request.URL.RawQuery != "msg=not_closed" {
+		t.Fatal("published what closed, said what didn't", r.Request.URL)
+	}
+	one, _ := e.db.Category(1)
+	two, _ := e.db.Category(2)
+	if one.Released || !two.Released {
+		t.Fatal("only the closed one out", one.Released, two.Released)
+	}
+}
+
+// A category's title in both languages, the chosen one on top, the other under it, each one line (owner, 2026-12-14).
+func TestTitlesInBothLanguages(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "The biggest drunk", TitleES: "El más borracho", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Only English", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	es := `<span class="t1" data-fit>El más borracho</span><span class="t2" data-fit lang="en">The biggest drunk</span>`
+	en := `<span class="t1" data-fit>The biggest drunk</span><span class="t2" data-fit lang="es">El más borracho</span>`
+	get(t, ana, e.ts.URL+"/lang/es")
+	if _, body := get(t, ana, e.ts.URL+"/vote"); !contains(body, es) || contains(body, `lang="es">Only English`) || contains(body, `lang="en">Only English`) {
+		t.Fatal("Spanish on top; one language only when there is one", body)
+	}
+	get(t, ana, e.ts.URL+"/lang/en")
+	if _, body := get(t, ana, e.ts.URL+"/vote/1"); !contains(body, en) {
+		t.Fatal("the category's page too", body)
+	}
+}
+
+// The owner's own page (owner, 2026-12-14): every category's votes with who cast them, and who has signed in, staff
+// included; only the owner sees it, and Delete my data takes a person's sign-ins too.
+func TestOwnerLedger(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	ana, _ := e.signIn(t, "ana")
+	e.db.SetAdmin("bob", "admin")
+	bob, _ := e.signIn(t, "bob")
+	e.signIn(t, "sam") // staff: only to look
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Drunk", TitleES: "Borracho", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.Vote(1, "ana", "student", "bob", t0)
+	e.db.Vote(1, "bob", "student", "ana", t0)
+	code, body := get(t, boss, e.ts.URL+"/admin/owner")
+	if code != 200 || !contains(body, "Drunk") || !contains(body, `<td class="voters">ana</td>`) || !contains(body, `<td class="voters">bob</td>`) || !contains(body, `2 votes`) {
+		t.Fatal("every vote and who cast it", code, body)
+	}
+	if !contains(body, `<td class="nw">sam</td>`) || !contains(body, `class="tag staff"`) || !contains(body, `<td class="nw">ana</td>`) {
+		t.Fatal("the sign-ins, staff marked", body)
+	}
+	if _, panel := get(t, boss, e.ts.URL+"/admin"); !contains(panel, `href="/admin/owner"`) {
+		t.Fatal("linked from the panel", panel)
+	}
+	if code, _ := get(t, bob, e.ts.URL+"/admin/owner"); code == 200 {
+		t.Fatal("an admin is not the owner", code)
+	}
+	if _, body := get(t, bob, e.ts.URL+"/admin"); contains(body, `href="/admin/owner"`) {
+		t.Fatal("no link for an admin")
+	}
+	if n, _ := e.db.SignIns(100); len(n) != 4 {
+		t.Fatal("four sign-ins", len(n))
+	}
+	_, me := get(t, ana, e.ts.URL+"/me")
+	postForm(t, ana, e.ts.URL+"/me/delete", url.Values{"csrf": {csrfField.FindStringSubmatch(me)[1]}, "confirm": {"1"}})
+	for _, s := range must(e.db.SignIns(100)) {
+		if s.Login == "ana" {
+			t.Fatal("Delete my data takes her sign-ins")
+		}
+	}
+	if _, body := get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, "Each sign-in") {
+		t.Fatal("the policy says it")
+	}
+}
+
+func must[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}

@@ -2,6 +2,7 @@ package web
 
 import (
 	"crypto/subtle"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"time"
@@ -73,6 +74,9 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		Kind: string(kind), ConsentVersion: PolicyVersion, ConsentAt: now, FirstSeen: now}); err != nil {
 		s.oops(w, r, who{}, err)
 		return
+	}
+	if err := s.DB.RecordSignIn(login, string(kind), now); err != nil {
+		slog.Warn("sign-in log", "err", err) // the log is for the owner's eyes: never a reason to keep someone out
 	}
 	s.takePhoto(me, login, now)
 	sid, err := s.DB.CreateSession(login, sessionTTL, now)

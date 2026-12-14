@@ -93,3 +93,10 @@ CREATE TABLE IF NOT EXISTS images (
   data BLOB NOT NULL,
   at INTEGER NOT NULL
 );
+-- every sign-in let in (owner, 2026-12-14): who came in and when, staff too; Delete my data and the purge take it
+CREATE TABLE IF NOT EXISTS signins (
+  login TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS signins_at ON signins (at);

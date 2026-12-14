@@ -1530,5 +1530,6 @@
  "standing.kick_short": "Vivos",
  "standing.kick_tip": "Solo quienes siguen en tu kickoff (sin quienes terminaron el Cursus en agujero negro)",
  "holy.p.passed_pct": "{n}% aprobados",
- "holy.p.intra": "Verlo en la intra"
+ "holy.p.intra": "Verlo en la intra",
+ "standing.kick_refresh": "Pulsa Actualizar para ver solo quién sigue dentro; hasta entonces, todos."
 }

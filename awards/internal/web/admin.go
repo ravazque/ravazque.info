@@ -454,6 +454,45 @@ func (s *Server) adminDeleteCollaborator(w http.ResponseWriter, r *http.Request,
 	back(w, r, "/admin", "deleted")
 }
 
+// ownerCat: a category on the owner's page, with its tally and who voted for whom.
+type ownerCat struct {
+	C      store.Category
+	Rows   []store.Tally
+	Voters map[string][]string
+	Total  int
+}
+
+// adminOwner (the owner only): every category's votes with who cast them, in one place, and the latest sign-ins.
+func (s *Server) adminOwner(w http.ResponseWriter, r *http.Request, wh who) {
+	secs, err := s.DB.Sections()
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	var cats []ownerCat
+	for _, x := range secs {
+		for _, c := range x.Categories {
+			rows, total, err := s.DB.Result(c.ID)
+			if err != nil {
+				s.oops(w, r, wh, err)
+				return
+			}
+			voters, err := s.DB.VotesBy(c.ID)
+			if err != nil {
+				s.oops(w, r, wh, err)
+				return
+			}
+			cats = append(cats, ownerCat{c, rows, voters, total})
+		}
+	}
+	ins, err := s.DB.SignIns(1000)
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	s.render(w, r, wh, "owner", http.StatusOK, map[string]any{"Cats": cats, "SignIns": ins})
+}
+
 // adminHideCollaborator: on=1 takes a collaborator off the landing, on=0 puts them back.
 func (s *Server) adminHideCollaborator(w http.ResponseWriter, r *http.Request, wh who) {
 	if err := s.DB.SetCollaboratorHidden(pathID(r), r.PostFormValue("on") == "1"); err != nil {
@@ -582,9 +621,11 @@ func (s *Server) adminDeleteCategory(w http.ResponseWriter, r *http.Request, wh 
 func (s *Server) adminRelease(w http.ResponseWriter, r *http.Request, wh who) {
 	var cat, sec int64
 	to := "/admin"
-	if strings.HasPrefix(r.URL.Path, "/admin/sections/") {
+	switch {
+	case r.URL.Path == "/admin/release": // every section's
+	case strings.HasPrefix(r.URL.Path, "/admin/sections/"):
 		sec = pathID(r)
-	} else {
+	default:
 		cat = pathID(r)
 		to = "/admin/categories/" + r.PathValue("id")
 	}
@@ -599,10 +640,26 @@ func (s *Server) adminRelease(w http.ResponseWriter, r *http.Request, wh who) {
 		top = 0
 	}
 	rv := store.Reveal{Top: top, Pct: f("pct") == "1", Votes: f("votes") == "1", Names: f("names") == "1", At: at}
-	held, err := s.DB.Release(cat, sec, f("released") == "1", rv, s.now())
-	if err != nil {
-		s.oops(w, r, wh, err)
-		return
+	secs := []int64{sec}
+	if cat == 0 && sec == 0 {
+		all, err := s.DB.Sections()
+		if err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		secs = secs[:0]
+		for _, x := range all {
+			secs = append(secs, x.ID)
+		}
+	}
+	held := 0
+	for _, sec := range secs {
+		n, err := s.DB.Release(cat, sec, f("released") == "1", rv, s.now())
+		if err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		held += n
 	}
 	switch {
 	case !at.IsZero() && held > 0:

@@ -579,8 +579,9 @@ func standingOf(ctx context.Context, c *Client, d raw, now time.Time) (*core.OMa
 			}
 		}
 		promo = core.PromoStanding(levels, core.Num(main, "level"))
-		if p, ok := promo.(*core.OMap); ok && len(alive) > 0 && len(alive) < len(levels) {
-			p.Set("alive", core.PromoStanding(alive, core.Num(main, "level"))) // only who is still in (owner, 2026-12-14)
+		if p, ok := promo.(*core.OMap); ok && len(alive) > 0 {
+			// only who is still in (owner, 2026-12-14); always set, so a report without it is one read before
+			p.Set("alive", core.PromoStanding(alive, core.Num(main, "level")))
 		}
 	}
 	bloc, err := c.Bloc(ctx, now)

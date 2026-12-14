@@ -288,8 +288,7 @@
  "adm.rel_names": "Display names beside the logins",
  "adm.rel_pct": "Percentages",
  "adm.rel_votes": "Votes and the total",
- "adm.rel_at": "Publish at (Madrid time)",
- "adm.rel_at_help": "Empty = now. Only categories whose voting has closed show.",
+ "adm.rel_at_help": "Only categories whose voting has closed go out, the moment you press it.",
  "adm.rel_go": "Publish",
  "adm.rel_out": "Published",
  "adm.rel_on": "Publishes",
@@ -367,5 +366,16 @@
  "adm.show_sec": "Show the section",
  "adm.hidden": "Hidden",
  "adm.hide_collab": "Hide from the landing",
- "adm.show_collab": "Show on the landing"
+ "adm.show_collab": "Show on the landing",
+ "adm.publish_all": "Publish every result",
+ "adm.publish_all_help": "Every section at once. Results go out only for the categories whose voting has closed.",
+ "own.title": "Everything",
+ "own.lead": "Only you see this page: every category's votes with who cast them, and everyone who has signed in.",
+ "own.votes": "Votes",
+ "own.signins": "Sign-ins",
+ "own.signins_help": "Everyone let in, newest first (the latest 1,000). Staff can come in to look, never vote: they stand out.",
+ "own.state": "State",
+ "own.when": "When",
+ "own.none": "Nobody has signed in yet.",
+ "pol.what.5": "Each sign-in: your login, your state and when, so the organizer can see who has come in."
 }

@@ -30,6 +30,7 @@ func (s *Server) devLogin(w http.ResponseWriter, r *http.Request) {
 		s.oops(w, r, who{}, err)
 		return
 	}
+	s.DB.RecordSignIn(u.Login, u.Kind, now) // as a real sign-in does: the owner's page shows it in dev too
 	sid, err := s.DB.CreateSession(u.Login, sessionTTL, now)
 	if err != nil {
 		s.oops(w, r, who{}, err)

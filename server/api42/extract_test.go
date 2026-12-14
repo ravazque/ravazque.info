@@ -54,6 +54,16 @@ func TestExtractMatchesV1(t *testing.T) {
 			if got := strconv.Itoa(c.Requests()); got != strings.TrimSpace(string(wantReq)) {
 				t.Errorf("requests %s, v1 made %s", got, strings.TrimSpace(string(wantReq)))
 			}
+			if p := report.Obj("promo"); p != nil { // without alive: v2's own (TestPromoStillIn checks it)
+				v1 := core.NewOMap()
+				for _, k := range p.Keys() {
+					if k != "alive" {
+						v, _ := p.Get(k)
+						v1.Set(k, v)
+					}
+				}
+				report.Set("promo", v1)
+			}
 			gb, _ := json.Marshal(report)
 			g, _ := core.ParseOrdered(gb)
 			wb, _ := os.ReadFile("../core/testdata/golden/" + key + ".report.json")
@@ -214,7 +224,7 @@ func TestExtractNow(t *testing.T) {
 }
 
 // Your kickoff twice (owner, 2026-12-14): everyone who started that week, and only who is still in (alive), the latter
-// only when someone is out; the figures of all stay as they were.
+// always there once read, so the page can tell a report read before it (owner, 2026-12-14); the figures of all stay.
 func TestPromoStillIn(t *testing.T) {
 	d := readJSON(t, "../core/testdata/api/mid.json")
 	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
@@ -223,8 +233,8 @@ func TestPromoStillIn(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Obj("promo").Has("alive") {
-		t.Fatal("nobody out: no alive figures")
+	if a := report.Obj("promo").Obj("alive"); a == nil || a.I("size") != report.Obj("promo").I("size") {
+		t.Fatal("nobody out: alive is everyone")
 	}
 	rows := d["promo"].([]any)
 	for i, r := range rows[:30] {

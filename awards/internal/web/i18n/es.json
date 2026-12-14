@@ -288,8 +288,7 @@
  "adm.rel_names": "Nombres visibles junto a los logins",
  "adm.rel_pct": "Porcentajes",
  "adm.rel_votes": "Votos y el total",
- "adm.rel_at": "Publicar el (hora de Madrid)",
- "adm.rel_at_help": "Vacío = ahora. Solo salen las categorías cuya votación ya cerró.",
+ "adm.rel_at_help": "Solo salen las categorías cuya votación ya cerró, en el momento en que lo pulsas.",
  "adm.rel_go": "Publicar",
  "adm.rel_out": "Publicados",
  "adm.rel_on": "Se publican el",
@@ -367,5 +366,16 @@
  "adm.show_sec": "Mostrar la sección",
  "adm.hidden": "Oculto",
  "adm.hide_collab": "Ocultar de la portada",
- "adm.show_collab": "Mostrar en la portada"
+ "adm.show_collab": "Mostrar en la portada",
+ "adm.publish_all": "Publicar todos los resultados",
+ "adm.publish_all_help": "Todas las secciones a la vez. Solo salen las categorías cuya votación ya cerró.",
+ "own.title": "Todo",
+ "own.lead": "Solo tú ves esta página: los votos de cada categoría con quién los emitió, y todos los que han entrado.",
+ "own.votes": "Votos",
+ "own.signins": "Entradas",
+ "own.signins_help": "Todos los que han entrado, los más recientes primero (los últimos 1.000). El staff puede entrar a mirar, nunca votar: se destaca.",
+ "own.state": "Estado",
+ "own.when": "Cuándo",
+ "own.none": "Aún no ha entrado nadie.",
+ "pol.what.5": "Cada entrada: tu login, tu estado y cuándo, para que la organización sepa quién ha entrado."
 }

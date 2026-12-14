@@ -148,6 +148,24 @@ func (p page) Pick(en, es string) string {
 	return en
 }
 
+// Alt is the other language's text, when there is one and it differs; AltLang names that language.
+func (p page) Alt(en, es string) string {
+	if en == "" || es == "" || en == es {
+		return ""
+	}
+	if p.L == "es" {
+		return en
+	}
+	return es
+}
+
+func (p page) AltLang() string {
+	if p.L == "es" {
+		return "en"
+	}
+	return "es"
+}
+
 // Date in Madrid's time; empty for an unset one.
 func (p page) Date(t time.Time) string {
 	if t.IsZero() {
@@ -239,9 +257,11 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 		"credits": func(p page, c any) map[string]any { return map[string]any{"P": p, "C": c} },
 		"cd":      func(n *next, big bool) map[string]any { return map[string]any{"N": n, "Big": big} },
 		"lines":   lines,
-		"releaseForm": func(p page, action string, r store.Reveal) map[string]any {
-			return map[string]any{"P": p, "Action": action, "R": r}
+		"releaseForm": func(p page, action string, r any) map[string]any {
+			rv, _ := r.(store.Reveal) // nil: the defaults
+			return map[string]any{"P": p, "Action": action, "R": rv}
 		},
+		"title2":    func(p page, en, es string) map[string]any { return map[string]any{"P": p, "EN": en, "ES": es} },
 		"hasPrefix": strings.HasPrefix,
 		"unix":      func(n int64) time.Time { return time.Unix(n, 0) },
 		"withPage":  func(p page, d any) map[string]any { return map[string]any{"P": p, "D": d} },

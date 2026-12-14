@@ -90,7 +90,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	s.Visitors.Saw(core.Str(me, "login"), s.now())
 	s.Store.ClearRefusal(uid)
 	app.RecordConsent(s.Store, uid, s.now()) // the landing's checkbox
-	if s.Store.LoadRaw(uid) == nil { // main (owner, 2026-12-03): no simple profile, the first sign-in reads the whole history
+	if s.Store.LoadRaw(uid) == nil {         // main (owner, 2026-12-03): no simple profile, the first sign-in reads the whole history
 		app.EnqueueExtraction(s.Store, s.Jobs, uid, s.Lim)
 	}
 	s.setCookie(w, app.SessionCookie, sid, s.S.SessionS)
@@ -152,4 +152,3 @@ func madridCoalitions(bloc core.Raw) []map[string]string {
 	}
 	return out
 }
-

@@ -116,7 +116,10 @@ func TestDevScenarios(t *testing.T) {
 		if goes := count(body, `<span class="go" aria-hidden="true">Vote`); name == "mid" && goes != 10 {
 			t.Fatal("a card already voted (no changes) says See, not Vote", goes)
 		}
-		if count(body, want) != 16 {
+		if name == "mid" && count(body, `card live voted"`) != 6 {
+			t.Fatal("the cards voted in, framed", count(body, `card live voted"`))
+		}
+		if count(body, want)+count(body, `card live voted"`)*boolInt(name == "mid") != 16 {
 			t.Fatal(name, "every category", want, count(body, want))
 		}
 		_, res := get(t, st, e.ts.URL+"/results?lang=en")
@@ -137,4 +140,11 @@ func TestDevScenarios(t *testing.T) {
 	if code, _ := get(t, st, e.ts.URL+"/dev/scenario?name=nope"); code != 404 {
 		t.Fatal("unknown scenario", code)
 	}
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

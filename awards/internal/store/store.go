@@ -689,6 +689,7 @@ func (s *Store) DeleteUser(login string, now time.Time) error {
 		`DELETE FROM nominees WHERE login = ?1`,
 		`DELETE FROM sessions WHERE login = ?1`,
 		`DELETE FROM voter_checks WHERE login = ?1`,
+		`DELETE FROM signins WHERE login = ?1`,
 		`DELETE FROM users WHERE login = ?1`,
 		`DELETE FROM images WHERE key IN (SELECT 'collab:' || id FROM collaborators WHERE login = ?1) OR key = 'user:' || ?1`,
 		`DELETE FROM collaborators WHERE login = ?1`,
@@ -722,7 +723,7 @@ func (s *Store) Purge(days int, now time.Time) (bool, error) {
 	defer tx.Rollback()
 	for _, q := range []string{
 		`UPDATE votes SET voter_login = 'anon-' || rowid, voter_kind = '' WHERE voter_login NOT LIKE 'anon-%'`,
-		`DELETE FROM voter_checks`, `DELETE FROM sessions`, `DELETE FROM users`, `DELETE FROM images WHERE key LIKE 'user:%'`,
+		`DELETE FROM voter_checks`, `DELETE FROM signins`, `DELETE FROM sessions`, `DELETE FROM users`, `DELETE FROM images WHERE key LIKE 'user:%'`,
 	} {
 		if _, err := tx.Exec(q); err != nil {
 			return false, fmt.Errorf("purge: %w", err)
@@ -742,6 +743,40 @@ func (s *Store) Setting(key string) string {
 func (s *Store) SetSetting(key, value string) error {
 	_, err := s.db.Exec(`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`, key, value)
 	return err
+}
+
+// ---- sign-ins
+
+// SignIn is one sign-in let in: its login, the name they had then (empty once they are gone), their state and when.
+type SignIn struct {
+	Login, Name, Kind string
+	At                time.Time
+}
+
+func (s *Store) RecordSignIn(login, kind string, now time.Time) error {
+	_, err := s.db.Exec(`INSERT INTO signins (login, kind, at) VALUES (?, ?, ?)`, login, kind, now.Unix())
+	return err
+}
+
+// SignIns: the latest limit, newest first.
+func (s *Store) SignIns(limit int) ([]SignIn, error) {
+	rows, err := s.db.Query(`SELECT s.login, coalesce(u.display_name, ''), s.kind, s.at FROM signins s LEFT JOIN users u ON u.login = s.login
+		ORDER BY s.at DESC, s.rowid DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []SignIn{}
+	for rows.Next() {
+		var x SignIn
+		var at int64
+		if err := rows.Scan(&x.Login, &x.Name, &x.Kind, &at); err != nil {
+			return nil, err
+		}
+		x.At = time.Unix(at, 0)
+		out = append(out, x)
+	}
+	return out, rows.Err()
 }
 
 // ---- collaborators

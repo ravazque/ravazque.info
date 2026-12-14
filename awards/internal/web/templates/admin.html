@@ -1,7 +1,8 @@
 {{define "title"}}{{.T "nav.admin"}} · {{.Name}}{{end}}
 {{define "content"}}
 <div class="admin-head"><h1>{{.T "adm.title"}}</h1>
-<form method="post" action="/admin/view"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="as" value="user"><button class="btn small ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>{{.T "adm.view_user"}}</button></form></div>
+<div class="admin-acts">{{if .Owner}}<a class="btn small ghost" href="/admin/owner">{{.T "own.title"}}</a>{{end}}
+<form method="post" action="/admin/view"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="as" value="user"><button class="btn small ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>{{.T "adm.view_user"}}</button></form></div></div>
 {{with .D.Msg}}<p class="note{{if or (eq . "saved") (eq . "deleted") (eq . "checked")}} ok{{else}} bad{{end}}" role="status">{{$.T (print "adm.msg." .)}}</p>{{end}}
 <nav class="tabs" aria-label="{{.T "adm.title"}}">
   <a href="#event">{{.T "adm.tab_event"}}</a>{{if .Manager}}<a href="#landing">{{.T "adm.tab_landing"}}</a>{{end}}<a href="#categories">{{.T "adm.tab_categories"}}</a><a href="#people">{{.T "adm.tab_people"}}</a><a href="#voters">{{.T "adm.tab_voters"}}</a>
@@ -102,6 +103,10 @@
 
 <section class="admin-sec" id="categories" aria-labelledby="categories-t">
 <h2 id="categories-t">{{.T "adm.sections"}}</h2>
+{{if .D.Sections}}<details class="release release-all"><summary>{{.T "adm.publish_all"}}</summary>
+<p class="muted">{{.T "adm.publish_all_help"}}</p>
+{{template "releaseform" (releaseForm $ "/admin/release" nil)}}
+</details>{{end}}
 {{range $sec := .D.Sections}}
 <div class="adm-group">
   <div class="adm-group-head">
@@ -114,7 +119,7 @@
   {{if .Cats}}<ul class="cards">
     {{range .Cats}}<li class="card{{if eq .Phase "open"}} live{{end}}">
       <p class="card-top"><span class="label">{{if eq .Mode "list"}}{{$.T "vote.mode_list"}}{{else}}{{$.T "vote.mode_open"}}{{end}}</span>{{if .Draft}}<span class="tag draft">{{$.T "phase.draft"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
-      <h4 class="card-t"><a href="/admin/categories/{{.ID}}">{{.TitleEN}} / {{.TitleES}}</a></h4>
+      <h4 class="card-t"><a href="/admin/categories/{{.ID}}">{{template "title2" (title2 $ .TitleEN .TitleES)}}</a></h4>
       <p class="card-meta"><span>{{if not .From.IsZero}}<span class="nw">{{$.Date .From}}</span> – {{end}}{{if .To.IsZero}}{{$.T "vote.no_dates"}}{{else}}<span class="nw">{{$.Date .To}}</span>{{end}}</span></p>
       <div class="card-foot"><span class="muted">{{template "relstate" (relState $ .)}}</span><span class="go" aria-hidden="true">{{$.T "adm.open"}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></div>
       <div class="card-act"><form class="hide-form" method="post" action="/admin/categories/{{.ID}}/draft"><input type="hidden" name="csrf" value="{{$.CSRF}}">{{if .Draft}}<input type="hidden" name="on" value="0"><button class="btn small ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>{{$.T "adm.show_cat"}}</button>{{else}}<input type="hidden" name="on" value="1"><button class="btn small ghost"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a10 10 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>{{$.T "adm.hide_cat"}}</button>{{end}}</form></div>

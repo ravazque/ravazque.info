@@ -63,6 +63,7 @@ function card(pg: Page): string {
       main?.grade || "Cursus", main ? num(f, main.level, 2) : "–", level],
     ["promo", esc(f.t("standing.promo")), P.campus_current || "", promo && !unranked ? `#${num(f, promo.rank)}<small> / ${esc(f.num(promo.size))}</small>` : "–",
       !promo ? "" : unranked ? waiting : promo.size > 1 && promo.tied === promo.size - 1 ? esc(f.t("profile.promo_tied")) // the whole kickoff at your level
+        : pg.kickStale ? esc(f.t("standing.kick_refresh"))
         : esc(f.t(pg.kick === "alive" ? "profile.promo_line_alive" : "profile.promo_line", { pct: f.num(aboveShare(promo, promo.percentile), 1) }))],
     ["wallet", esc(f.t("head.wallet")), "", has(P.wallet) ? num(f, P.wallet, 0, " ₳") : "–", has(P.wallet) ? esc(f.t("profile.wallet_line")) : ""],
     ["points", esc(f.t("head.points")), "", has(P.correction_point) ? num(f, P.correction_point) : "–", points]] as [string, string, string, string, string][])

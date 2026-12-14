@@ -167,3 +167,24 @@ if (hero) {
   addEventListener("resize", fit);
   document.fonts?.ready.then(fit);
 }
+
+// A title's two lines (each language) shrink together until both fit (never under 40 %), never wrap, so they keep one
+// size (owner, 2026-12-14).
+const fitEls = document.querySelectorAll("[data-fit]");
+if (fitEls.length) {
+  const titles = new Set([...fitEls].map((el) => el.parentElement));
+  const fitLines = () => {
+    for (const t of titles) {
+      const lines = t.querySelectorAll(":scope > [data-fit]");
+      lines.forEach((el) => { el.style.fontSize = ""; });
+      const size = parseFloat(getComputedStyle(lines[0]).fontSize);
+      const ratio = Math.min(...[...lines].map((el) => el.clientWidth / el.scrollWidth));
+      if (ratio >= 1) continue;
+      const px = `${Math.max(size * 0.4, Math.floor(size * ratio * 10) / 10)}px`;
+      lines.forEach((el) => { el.style.fontSize = px; });
+    }
+  };
+  fitLines();
+  addEventListener("resize", fitLines);
+  document.fonts?.ready.then(fitLines);
+}

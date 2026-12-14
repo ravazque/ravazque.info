@@ -25,11 +25,12 @@ import (
 
 // PolicyVersion: raise it when the privacy policy changes. PolicySessions: sessions of users who accepted an older one
 // end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
-// at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way).
+// at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way;
+// v6 logs each sign-in, also only at a sign-in).
 const (
-	PolicyVersion  = 5
+	PolicyVersion  = 6
 	PolicySessions = 3
-	PolicyUpdated  = "2026-12-12"
+	PolicyUpdated  = "2026-12-14"
 )
 
 const (
@@ -154,6 +155,7 @@ func (s *Server) routes() {
 
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
+	m.HandleFunc("GET /admin/owner", s.owner(s.adminOwner))
 	m.HandleFunc("POST /admin/settings", s.manager(s.adminSettings))
 	m.HandleFunc("POST /admin/collaborators", s.manager(s.adminSaveCollaborator))
 	m.HandleFunc("POST /admin/collaborators/{id}", s.manager(s.adminSaveCollaborator))
@@ -167,6 +169,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /admin/sections/{id}", s.admin(s.adminSaveSection))
 	m.HandleFunc("POST /admin/sections/{id}/delete", s.admin(s.adminDeleteSection))
 	m.HandleFunc("POST /admin/sections/{id}/release", s.admin(s.adminRelease))
+	m.HandleFunc("POST /admin/release", s.admin(s.adminRelease))
 	m.HandleFunc("POST /admin/sections/{id}/draft", s.admin(s.adminDraft))
 	m.HandleFunc("POST /admin/categories", s.admin(s.adminSaveCategory))
 	m.HandleFunc("GET /admin/categories/{id}", s.admin(s.adminCategory))

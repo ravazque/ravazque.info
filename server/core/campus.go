@@ -40,9 +40,9 @@ type campusFold struct {
 
 type campusPerson struct {
 	state, cohort, login, end string // end: the Cursus's end_at (never blackholed_at: states only, owner 2026-12-14)
-	erased, active           bool   // an erased account's anonymous login; the account still open
-	level                    float64
-	begin                    time.Time // the 42cursus start: retention counts from it
+	erased, active            bool   // an erased account's anonymous login; the account still open
+	level                     float64
+	begin                     time.Time // the 42cursus start: retention counts from it
 }
 
 type campusTeam struct {
