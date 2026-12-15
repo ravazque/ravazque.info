@@ -12,7 +12,7 @@ La página pública con el CV del autor (https://ravazque.github.io) y una pági
 publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en su propio repositorio,
 [ravazque.github.io](https://github.com/ravazque/ravazque.github.io).
 
-*<p align="left"> <c>Selector de idioma del README.md ➜</c> <b>Español</b> · <a href="../README.md">English</a></p>*
+*<p align="left"> <sub>Selector de idioma del README.md ➜</sub> <b>Español</b> · <a href="../README.md">English</a></p>*
 
 ## Qué ves
 
@@ -171,12 +171,16 @@ make dev-live        # dev-real más edición en vivo: abre en Chrome la app del
 make dev-logs        # sigue los logs de dev
                      # cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el código, los ajustes o el nivel; make dev-down baja de nivel
 make dev-down        # para dev (los informes guardados se quedan)
+make dev-fclean      # dev-down más la imagen, los volúmenes y los informes guardados de dev (web/preview): dev-build empieza de cero
+make branches        # el dev de otra rama al lado de esta: dev-build-<rama>, dev-real-<rama>, dev-live-<rama>, dev-down-<rama>
 make test            # tests de Go, comprobación de tipos, Vitest y tests de tools/update.sh
 make holygraph       # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
 make update          # actualiza imágenes base, paquetes npm y Actions (parches y menores) y pasa make test; cada nivel de dev lista lo desactualizado
 make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare; avisa si falta el recuento de 42 Madrid
 make production-down # para producción (el registro de aceptación se queda en su volumen)
 make logs            # sigue los logs de producción
+make production-recount # vuelve a contar 42 Madrid ahora en producción (~1.800 peticiones; el sitio se cierra a todos salvo al dueño hasta una hora)
+make preview         # web/preview/data.json a partir de una extracción real, para make snapshot (UID=<id de 42>, ~120 peticiones)
 make snapshot        # data/42.json del sitio a partir del informe guardado: lo que enviaría el botón de publicar
 make site-sync       # ui.css y fonts.css del sitio a partir del aspecto de la app (el sitio clonado en ../ravazque.github.io)
 make clean           # dev-down y los ficheros generados
@@ -381,3 +385,5 @@ Los datos de prueba están anonimizados o son sintéticos.
 
 [AGPL-3.0](../LICENSE). Si ofreces una versión modificada como servicio en red, debes ofrecer su código a sus
 usuarios.
+
+Fuente: Schibsted Grotesk, SIL Open Font License 1.1 ([docs/licenses/OFL-SchibstedGrotesk.txt](licenses/OFL-SchibstedGrotesk.txt)).

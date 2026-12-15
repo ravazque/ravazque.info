@@ -11,7 +11,7 @@ The owner's public CV page (https://ravazque.github.io) and a page with a small 
 (https://ravazque.github.io/ravazque/) live in their own repository,
 [ravazque.github.io](https://github.com/ravazque/ravazque.github.io).
 
-*<p align="left"> <c>Language selector for README.md ➜</c> <a href="docs/README.es.md">Español</a> · <b>English</b></p>*
+*<p align="left"> <sub>Language selector for README.md ➜</sub> <a href="docs/README.es.md">Español</a> · <b>English</b></p>*
 
 ## What you see
 
@@ -158,12 +158,16 @@ make dev-live        # dev-real plus editing live: opens the browser app from we
 make dev-logs        # follow dev's logs
                      # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
 make dev-down        # stop dev (saved reports stay)
+make dev-fclean      # dev-down plus dev's image, volumes and saved reports (web/preview): dev-build starts from scratch
+make branches        # another branch's dev beside this one: dev-build-<branch>, dev-real-<branch>, dev-live-<branch>, dev-down-<branch>
 make test            # Go tests, type check, Vitest and tools/update.sh's tests
 make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
 make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
 make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
 make production-down # stop production (the consent log stays in its volume)
 make logs            # follow production's logs
+make production-recount # count 42 Madrid again now in production (~1,800 requests; the site is closed to all but the owner up to an hour)
+make preview         # web/preview/data.json from a real extraction, for make snapshot (UID=<42 user id>, ~120 requests)
 make snapshot        # the site's data/42.json from the saved report: what the publish button would send
 make site-sync       # the site's ui.css and fonts.css from this app's look (the site checked out in ../ravazque.github.io)
 make clean           # dev-down and generated files
@@ -337,9 +341,9 @@ The web app itself is not deployed by CI: production runs on one machine (today 
 - the browser app's tests in `web/src/` (Vitest), which also check that every text key exists in both languages;
 - `tools/update.sh selftest`, the update script's own checks.
 
-Fixtures are anonymised or synthetic.
+Fixtures are anonymized or synthetic.
 
-## Customising
+## Customizing
 
 - `server/core/data/colors.json`: the site's colors, light and dark. First the ones changed one at a time by a plain
   name (piscine, common-core, outer-core, alumni, frozen, black-hole, ok, outstanding, fail), each saying who or what it
@@ -360,3 +364,5 @@ Fixtures are anonymised or synthetic.
 ## License
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users.
+
+Font: Schibsted Grotesk, SIL Open Font License 1.1 ([docs/licenses/OFL-SchibstedGrotesk.txt](docs/licenses/OFL-SchibstedGrotesk.txt)).
