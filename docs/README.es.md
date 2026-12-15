@@ -302,10 +302,11 @@ política de privacidad (su página Privacidad). Entran con 42 estudiantes, tran
 política y te hace candidato (el staff nunca). El admin crea secciones y categorías, cada una con su ventana de voto,
 todos o unos candidatos elegidos, y personas fuera; un voto por categoría (cambiable mientras está abierta si la
 categoría lo permite), nunca a ti mismo; el staff puede mirar pero no votar. El admin publica los resultados por
-categoría o sección, solo el ranking o con porcentajes, y solo cuando la votación de esa categoría ha cerrado. Los votos
+categoría o sección, el ganador, el podio o todo el ranking, con
+porcentajes, recuentos de votos y nombres si se elige, y solo cuando la votación de esa categoría ha cerrado. Los votos
 no son secretos para el admin, que además puede comparar el estado de los votantes entonces y ahora con la API de 42
-(solo recuentos). `AWARDS_RETENTION_DAYS` (90) días después de la última publicación, los votantes se anonimizan y las
-cuentas se borran.
+(solo recuentos). `AWARDS_RETENTION_DAYS` (90) días después de la última publicación, una vez publicadas todas las categorías que
+no son borrador, los votantes se anonimizan y las cuentas se borran.
 
 Los admins de `AWARDS_ADMINS` también fijan, desde el panel, el nombre y el anuncio del evento en los dos idiomas, cuándo
 abre y termina (la portada cuenta atrás hasta uno u otro) y los colaboradores que aparecen en la portada; un colaborador
@@ -316,6 +317,7 @@ minutos (`AWARDS_URL`).
 ```
 make awards-dev        # http://localhost:8090 en modo dev: dev-admin, dev-student y dev-staff entran sin 42 (datos sintéticos)
 make awards-dev-reset  # borra la base de datos de dev y empieza de nuevo
+make awards-dev-live   # http://localhost:8091 compilado desde el árbol, se rehace con cada cambio guardado; las páginas se recargan solas
 make awards-test       # go vet y go test -race de awards/
 make awards-production # https://awards.ravazque.info por su propio túnel (AWARDS_TUNNEL_TOKEN)
 make awards-down       # para dev y producción (los votos se quedan en el volumen awards)

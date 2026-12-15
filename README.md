@@ -285,10 +285,10 @@ https://awards.ravazque.info, with its own Compose project, Cloudflare tunnel an
 Students, transcenders and alumni sign in with 42; signing in accepts that policy and makes you a nominee (staff never).
 The admin sets sections and categories, each with its own voting window, everyone or chosen nominees, and people left
 out; one vote per category (changeable while it is open if the category allows it), never for yourself; staff can look
-but not vote. The admin releases results per category or section, ranking alone or with percentages, and only once
-that category's voting has closed. Votes are not secret from the admin, who can also compare voters' states then and now
-through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, voters are made anonymous
-and accounts deleted.
+but not vote. The admin releases results per category or section, the winner, the podium or the whole ranking, with
+percentages, vote counts and display names if chosen, and only once that category's voting has closed. Votes are not secret from the admin, who can also compare voters' states then and now
+through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, once every category that is not a
+draft has been released, voters are made anonymous and accounts deleted.
 
 The admins in `AWARDS_ADMINS` also set, from the panel, the event's name and announcement in both languages, when it
 opens and ends (the landing counts down to either), and the collaborators credited on the landing; a collaborator with a
@@ -298,6 +298,7 @@ countdown while the admin has it on: its server reads the awards' public `/annou
 ```
 make awards-dev        # http://localhost:8090 in dev mode: dev-admin, dev-student and dev-staff enter without 42 (synthetic data)
 make awards-dev-reset  # drop the dev database and start again
+make awards-dev-live   # http://localhost:8091 built from the tree, rebuilt on every saved change; pages reload by themselves
 make awards-test       # go vet and go test -race of awards/
 make awards-production # https://awards.ravazque.info through its own tunnel (AWARDS_TUNNEL_TOKEN)
 make awards-down       # stop dev and production (the votes stay in the awards volume)
