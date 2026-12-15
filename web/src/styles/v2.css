@@ -1218,6 +1218,8 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
   .awards-notice.inline .awards-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "text" "when" "go"; gap: 6px; }
   .awards-notice.inline .awards-when { flex-direction: row; align-items: baseline; gap: 8px; white-space: nowrap; }
   .awards-notice.inline .awards-go { padding: 0 12px; }
+  /* a phone, on the landing and inside: a 1 px grey line between the time left and the button (owner, 2026-12-15) */
+  .awards-notice .awards-when { padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); }
 }
 
 /* the refresh button: filled when a refresh can go, dashed with the time left while it can't, the reading's progress
