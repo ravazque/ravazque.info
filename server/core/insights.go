@@ -172,7 +172,7 @@ func pace(projects []*OMap, cursus *OMap, now time.Time) *OMap {
 			months = append(months, M("month", k, "xp", int(m.xp), "validated", int(m.validated), "cumulative", int(total)))
 		}
 	}
-	var since, blackhole, xpPerMonth any
+	var since, xpPerMonth any
 	if b := cursus.S("begin"); b != "" {
 		start, _ := time.Parse("2006-01-02 15:04", b)
 		today := now.In(Madrid)
@@ -185,11 +185,7 @@ func pace(projects []*OMap, cursus *OMap, now time.Time) *OMap {
 			xpPerMonth = pyRoundInt(total / float64(n))
 		}
 	}
-	if b := cursus.S("blackholed"); b != "" {
-		end, _ := time.ParseInLocation("2006-01-02 15:04", b, Madrid)
-		blackhole = max(int(math.Floor(end.Sub(now).Hours()/24)), 0)
-	}
-	return M("months", months, "months_since_kickoff", since, "blackhole_days", blackhole, "xp_per_month", xpPerMonth)
+	return M("months", months, "months_since_kickoff", since, "xp_per_month", xpPerMonth)
 }
 
 func evaluationDepth(received, given []*OMap) *OMap {
@@ -289,6 +285,20 @@ func PromoStanding(levels []float64, mine float64) any {
 	// percentile (v1's) counts ties as below you; below and tied (the others at your level, you are in levels) do not
 	return M("size", len(levels), "rank", 1+above, "percentile", pyRound(100*float64(atOrBelow)/float64(len(levels)), 1),
 		"median", pyRound(median(levels), 2), "mine", mine, "histogram", h, "below", below, "tied", max(0, atOrBelow-below-1))
+}
+
+// StillIn: a 42cursus row whose student is still in, by state as the access rule (ProfileKind), never the black hole
+// date: a Cursus already ended puts them out unless they are Alumni or Transcender, and so does an erased account (its
+// 3b3- login); frozen is still in.
+func StillIn(cu map[string]any, now time.Time) bool {
+	u := Obj(cu, "user")
+	switch {
+	case Str(cu, "grade") == "Alumni" || Str(cu, "grade") == "Transcender" || Bool(u, "alumni?"):
+		return true
+	case strings.HasPrefix(Str(u, "login"), "3b3-"):
+		return false
+	}
+	return !Ended(cu, u["active?"], now)
 }
 
 // CoalitionStandings ranks the campus coalitions by score, with yours marked, each with its logo and banner when the

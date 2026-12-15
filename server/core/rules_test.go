@@ -77,7 +77,7 @@ func q(login, name string, validated any) Raw {
 }
 
 func cu(login string, grade, end any) Raw {
-	return Raw{"user": Raw{"login": login}, "cursus_id": 21.0, "grade": grade, "end_at": end}
+	return Raw{"user": Raw{"login": login, "active?": false}, "cursus_id": 21.0, "grade": grade, "end_at": end}
 }
 
 var rulesNow = time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
@@ -85,7 +85,11 @@ var rulesNow = time.Date(2026, 10, 18, 12, 0, 0, 0, time.UTC)
 func TestRankGroupsBlackholed(t *testing.T) {
 	g := RankGroups([]Raw{cu("bh", nil, "2025-03-01T00:00:00Z"), cu("later", nil, "2999-01-01T00:00:00Z"),
 		cu("tr", "Transcender", "2025-03-01T00:00:00Z")}, nil, rulesNow)
-	want := map[string]string{"bh": "blackholed", "later": "rank-00", "tr": "outer-core"}
+	live := cu("live", nil, "2025-03-01T00:00:00Z")
+	live["user"] = Raw{"login": "live", "active?": true} // ended but still active: not a black hole
+	g = RankGroups([]Raw{cu("bh", nil, "2025-03-01T00:00:00Z"), cu("later", nil, "2999-01-01T00:00:00Z"),
+		cu("tr", "Transcender", "2025-03-01T00:00:00Z"), live}, nil, rulesNow)
+	want := map[string]string{"bh": "blackholed", "later": "rank-00", "tr": "outer-core", "live": "rank-00"}
 	if !maps.Equal(g, want) {
 		t.Fatalf("got %v", g)
 	}
@@ -146,7 +150,8 @@ func TestProfileKindOrder(t *testing.T) {
 	}{
 		{userOpt{staff: true, alumni: true}, Staff}, {userOpt{grade: "Alumni"}, Alumni}, {userOpt{alumni: true}, Alumni},
 		{userOpt{noMain: true}, Pisciner}, {userOpt{begin: "2027-01-01T00:00:00Z"}, Pisciner}, {userOpt{begin: "none"}, Pisciner},
-		{userOpt{end: "2026-10-01T00:00:00Z"}, Blackholed}, {userOpt{inactive: true}, Frozen}, {userOpt{grade: "Transcender"}, Transcender},
+		{userOpt{end: "2026-10-01T00:00:00Z", inactive: true}, Blackholed}, {userOpt{inactive: true}, Frozen}, {userOpt{grade: "Transcender"}, Transcender},
+		{userOpt{end: "2026-10-01T00:00:00Z"}, Student}, // ended but still active: not a black hole (owner, 2026-12-15)
 		{userOpt{}, Student}, {userOpt{end: "2027-03-01T00:00:00Z"}, Student},
 	} {
 		if got := ProfileKind(mkUser(c.o), rulesNow); got != c.want {
@@ -163,7 +168,7 @@ func TestAccess(t *testing.T) {
 	}{
 		{userOpt{}, true, "ok"}, {userOpt{grade: "Transcender"}, true, "ok"}, {userOpt{grade: "Alumni"}, true, "ok"},
 		{userOpt{campus: [][2]any{{1.0, true}}}, false, "campus"}, {userOpt{staff: true}, false, "staff"},
-		{userOpt{noMain: true}, false, "piscine"}, {userOpt{end: "2026-10-01T00:00:00Z"}, false, "blackholed"},
+		{userOpt{noMain: true}, false, "piscine"}, {userOpt{end: "2026-10-01T00:00:00Z", inactive: true}, false, "blackholed"},
 		{userOpt{inactive: true}, false, "frozen"}, {userOpt{campus: [][2]any{{1.0, true}, {22.0, false}}}, false, "campus"},
 		{userOpt{campus: [][2]any{}}, false, "campus"},
 	} {

@@ -66,6 +66,14 @@ var Groups = []string{"rank-00", "rank-01", "rank-02", "rank-03", "rank-04", "ra
 
 var rankQuest = regexp.MustCompile(`^Common Core Rank (\d\d)$`)
 
+// Ended says a 42cursus row is a black hole: its end_at set and past, and the account no longer active (owner,
+// 2026-12-15; never the black hole date). active is the user's "active?"; an unknown one is not taken as gone.
+func Ended(cu Raw, active any, now time.Time) bool {
+	end := TS(Str(cu, "end_at"))
+	a, ok := active.(bool)
+	return !end.IsZero() && !end.After(now) && ok && !a
+}
+
 // RankGroups maps login → group. "Rank N" is the rank being worked on: the highest validated rank quest plus one.
 // A 42cursus already ended puts a student who has not finished the Common Core in "blackholed".
 func RankGroups(cursusUsers, questsUsers []Raw, now time.Time) map[string]string {
@@ -73,7 +81,7 @@ func RankGroups(cursusUsers, questsUsers []Raw, now time.Time) map[string]string
 	for _, c := range cursusUsers {
 		login := Str(Obj(c, "user"), "login")
 		grade[login] = c["grade"]
-		if end := TS(Str(c, "end_at")); !end.IsZero() && end.Before(now) {
+		if Ended(c, Obj(c, "user")["active?"], now) {
 			gone[login] = true
 		}
 	}
@@ -160,7 +168,7 @@ func ProfileKind(user Raw, now time.Time) Kind {
 	if main == nil || kickoff.IsZero() || kickoff.After(now) {
 		return Pisciner
 	}
-	if end := TS(Str(main, "end_at")); !end.IsZero() && !end.After(now) {
+	if Ended(main, user["active?"], now) {
 		return Blackholed
 	}
 	if active, ok := user["active?"].(bool); ok && !active {

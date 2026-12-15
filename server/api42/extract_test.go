@@ -54,6 +54,16 @@ func TestExtractMatchesV1(t *testing.T) {
 			if got := strconv.Itoa(c.Requests()); got != strings.TrimSpace(string(wantReq)) {
 				t.Errorf("requests %s, v1 made %s", got, strings.TrimSpace(string(wantReq)))
 			}
+			if p := report.Obj("promo"); p != nil { // without alive: v2's own (TestPromoStillIn checks it)
+				v1 := core.NewOMap()
+				for _, k := range p.Keys() {
+					if k != "alive" {
+						v, _ := p.Get(k)
+						v1.Set(k, v)
+					}
+				}
+				report.Set("promo", v1)
+			}
 			gb, _ := json.Marshal(report)
 			g, _ := core.ParseOrdered(gb)
 			wb, _ := os.ReadFile("../core/testdata/golden/" + key + ".report.json")
@@ -83,6 +93,7 @@ func TestBlackholedIsRefusedUnlessAnyAccount(t *testing.T) {
 			cu["end_at"] = "2026-01-01T00:00:00.000Z"
 		}
 	}
+	d["user"].(map[string]any)["active?"] = false // a black hole: ended and closed (owner, 2026-12-15)
 	uid := int(d["user"].(map[string]any)["id"].(float64))
 	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
 	var refused core.AccessRefused
@@ -210,5 +221,43 @@ func TestExtractNow(t *testing.T) {
 	var refused core.AccessRefused
 	if _, err := ExtractNow(context.Background(), c, int(d["user"].(map[string]any)["id"].(float64)), goldenNow); !errorsAs(err, &refused) || c.Requests() != 1 {
 		t.Fatalf("staff: err %v after %d requests", err, c.Requests())
+	}
+}
+
+// Your kickoff twice (owner, 2026-12-14): everyone who started that week, and only who is still in (alive), the latter
+// always there once read, so the page can tell a report read before it (owner, 2026-12-14); the figures of all stay.
+func TestPromoStillIn(t *testing.T) {
+	d := readJSON(t, "../core/testdata/api/mid.json")
+	c, _ := newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
+	uid := int(d["user"].(map[string]any)["id"].(float64))
+	report, err := Extract(context.Background(), c, uid, func(float64) {}, func() time.Time { return goldenNow })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := report.Obj("promo").Obj("alive"); a == nil || a.I("size") != report.Obj("promo").I("size") {
+		t.Fatal("nobody out: alive is everyone")
+	}
+	rows := d["promo"].([]any)
+	for i, r := range rows[:30] {
+		r := r.(map[string]any)
+		r["end_at"] = "2026-09-01T00:00:00.000Z"
+		u, _ := r["user"].(map[string]any)
+		if u == nil {
+			u = map[string]any{}
+			r["user"] = u
+		}
+		u["active?"] = i == 1 // closed: a black hole; #1 ended but still active: in
+		if i == 0 {
+			r["grade"] = "Transcender" // still in
+		}
+	}
+	c, _ = newTestClient(t, fake42.Handler(d, func(p string) { t.Errorf("unexpected request %s", p) }))
+	report, err = Extract(context.Background(), c, uid, func(float64) {}, func() time.Time { return goldenNow })
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := report.Obj("promo")
+	if p.I("size") != len(rows) || p.Obj("alive").I("size") != len(rows)-28 {
+		t.Fatalf("all %v, alive %v of %d", p.V("size"), p.Obj("alive").V("size"), len(rows))
 	}
 }

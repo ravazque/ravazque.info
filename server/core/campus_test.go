@@ -21,7 +21,7 @@ func cursusUser(uid int, login, grade, begin, blackhole string, active, staff bo
 	if grade != "" {
 		g = grade
 	}
-	return map[string]any{"id": float64(uid + 50000), "begin_at": begin, "grade": g, "blackholed_at": bh,
+	return map[string]any{"id": float64(uid + 50000), "begin_at": begin, "grade": g, "end_at": bh,
 		"user": map[string]any{"id": float64(uid), "login": login, "staff?": staff, "active?": active, "alumni?": grade == "Alumni"}}
 }
 
@@ -426,12 +426,12 @@ func TestCampusOutstandingsAndFailedAttempts(t *testing.T) {
 func TestCampusOpenAttemptByWhoHasIt(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	var people []any
-	people = append(people, many(900001, 5, "", "2024-09-01T08:00:00Z", "", true)...)                     // students
-	people = append(people, many(900011, 5, "Transcender", "2023-09-01T08:00:00Z", "", true)...)          // transcenders
-	people = append(people, many(900021, 5, "Transcender", "2023-09-01T08:00:00Z", "", false)...)         // transcenders, account closed
-	people = append(people, many(900031, 5, "Alumni", "2021-09-01T08:00:00Z", "", true)...)               // alumni
-	people = append(people, many(900041, 5, "", "2024-09-01T08:00:00Z", "", false)...)                    // frozen or gone
-	people = append(people, many(900051, 5, "", "2023-09-01T08:00:00Z", "2025-01-01T00:00:00Z", true)...) // black hole
+	people = append(people, many(900001, 5, "", "2024-09-01T08:00:00Z", "", true)...)                      // students
+	people = append(people, many(900011, 5, "Transcender", "2023-09-01T08:00:00Z", "", true)...)           // transcenders
+	people = append(people, many(900021, 5, "Transcender", "2023-09-01T08:00:00Z", "", false)...)          // transcenders, account closed
+	people = append(people, many(900031, 5, "Alumni", "2021-09-01T08:00:00Z", "", true)...)                // alumni
+	people = append(people, many(900041, 5, "", "2024-09-01T08:00:00Z", "", false)...)                     // frozen or gone
+	people = append(people, many(900051, 5, "", "2023-09-01T08:00:00Z", "2025-01-01T00:00:00Z", false)...) // black hole (ended and closed)
 	c.People(people)
 	var pus []any
 	for _, from := range []int{900001, 900011, 900021, 900031, 900041, 900051} {
@@ -456,10 +456,11 @@ func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
 	var people []any
 	people = append(people, many(900001, 5, "", "2025-09-01T08:00:00Z", "", true)...)
 	people = append(people, many(900011, 6, "", "2025-09-01T08:00:00Z", "", false)...)
-	people = append(people, many(900021, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...)
+	people = append(people, many(900021, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", false)...) // black hole: ended and closed
+	people = append(people, many(900031, 5, "", "2025-09-01T08:00:00Z", "2026-01-01T00:00:00Z", true)...)  // ended, still active: on it (owner, 2026-12-15)
 	c.People(people)
 	var pus []any
-	for _, from := range []int{900001, 900011, 900021} {
+	for _, from := range []int{900001, 900011, 900021, 900031} {
 		n := 5
 		if from == 900011 {
 			n = 6
@@ -471,7 +472,7 @@ func TestCampusOpenCommonCoreAttemptIsOnItFrozenOrLost(t *testing.T) {
 	}
 	c.Attempts(pus)
 	p := projectRow(t, campusResult(t, c), "42cursus-libft")
-	if p["in_progress"] != 5.0 || p["frozen"] != 6.0 || p["lost_blackhole"] != 5.0 || p["closed"] != 0.0 || p["in_progress_alumni"] != 0.0 {
+	if p["in_progress"] != 10.0 || p["frozen"] != 6.0 || p["lost_blackhole"] != 5.0 || p["closed"] != 0.0 || p["in_progress_alumni"] != 0.0 {
 		t.Fatalf("row %v", p)
 	}
 }
@@ -712,7 +713,7 @@ func TestCampusCohortRetentionAndLevel(t *testing.T) {
 	}
 }
 
-// Review (2026-12-02): a Transcender or Alumni may carry a past blackholed_at: not lost. The owner (2026-12-04): a
+// Review (2026-12-02): a Transcender or Alumni may carry a past end_at: not lost. The owner (2026-12-04): a
 // kickoff month of 5 or more shows its exact share even when 1 to 4 were lost (or kept): a figure of the cohort.
 func TestCampusRetentionKeepsFinishersAndShowsExactShares(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
