@@ -305,7 +305,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
   .credits li { align-items: flex-start; gap: .6rem; }
   .credits .face { width: 3rem; height: 3rem; }
 }
-.hero-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 3rem; margin-top: clamp(1rem, 3.5vh, 2.25rem); }
+.hero-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 1rem 3rem; margin-top: clamp(1rem, 3.5vh, 2.25rem); }
 .cta { margin: 0; }
 .cta .btn { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.125rem; padding: .8rem 1.75rem; }
 .cta .btn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; }
@@ -318,7 +318,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .dates div { padding: 1rem 0; border-bottom: 1px solid var(--hair); }
 .dates b { display: block; font-size: 1.5rem; font-weight: 800; }
 .signin { display: grid; gap: .75rem; max-width: 62ch; margin: 0; }
-@media (min-width: 761px) { .signin, .signin .check { max-width: none; } .hero-foot .facts { margin-left: auto; } } /* the consent on one line on a computer */
+@media (min-width: 761px) { .signin, .signin .check { max-width: none; } .hero-foot:has(.signin) .facts { margin-left: auto; } } /* the consent on one line on a computer */
 
 /* lists of categories */
 .cats { list-style: none; margin: 0; padding: 0; }
@@ -516,6 +516,7 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 /* results: a category not out yet, one ruled line */
 .pend { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1.5rem; padding: .9rem 0; border-bottom: 1px solid var(--hair); }
 .pend h3 { margin: 0; }
+@media (max-width: 480px) { .pend { flex-direction: column; align-items: flex-start; } } /* every row stacked the same */
 .pend p { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-size: .875rem; max-width: none; }
 .card-meta svg, .go svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; vertical-align: -.2em; margin-right: .35rem; }
 .card-foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 1rem; border-top: 1px solid var(--hair); padding-block: .75rem; font-size: .875rem; }
