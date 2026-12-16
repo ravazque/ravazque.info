@@ -459,7 +459,11 @@ type querier interface {
 	Query(string, ...any) (*sql.Rows, error)
 }
 
-// candidates: 'open' = everyone who signed in (staff excepted) + the admin's nominees; 'list' = the admin's only;
+// StaffConsent: the first policy naming staff among the nominees (owner, 2026-12-16); staff who accepted only an older
+// one are left out until they sign in again.
+const StaffConsent = 7
+
+// candidates: 'open' = everyone who signed in (staff once they accepted StaffConsent) + the admin's nominees; 'list' = the admin's only;
 // never the vetoed nor `except` (the voter).
 func candidates(q querier, c Category, except string) ([]Person, error) {
 	return people(q, c, except, "NOT IN")
@@ -473,7 +477,7 @@ func (s *Store) Vetoed(c Category, except string) ([]Person, error) {
 func people(q querier, c Category, except, vetoed string) ([]Person, error) {
 	pool := `SELECT login, display_name FROM nominees WHERE category_id = ?1`
 	if c.Mode == "open" {
-		pool += ` UNION SELECT login, display_name FROM users WHERE kind != 'staff' AND login NOT IN (SELECT login FROM nominees WHERE category_id = ?1)`
+		pool += ` UNION SELECT login, display_name FROM users WHERE (kind != 'staff' OR consent_version >= ` + strconv.Itoa(StaffConsent) + `) AND login NOT IN (SELECT login FROM nominees WHERE category_id = ?1)`
 	}
 	rows, err := q.Query(`SELECT login, display_name FROM (`+pool+`)
 		WHERE login != ?2 AND login `+vetoed+` (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)

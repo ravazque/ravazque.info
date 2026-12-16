@@ -286,10 +286,9 @@ Setup:
 
 Peer-voted awards for 42 Madrid: a separate small app in `awards/` (Go, SQLite, pages rendered on the server) at
 https://awards.ravazque.info, with its own Compose project, Cloudflare tunnel and privacy policy (its Privacy page).
-Students, transcenders and alumni sign in with 42; signing in accepts that policy and makes you a nominee (staff never).
+Students, transcenders, alumni and staff sign in with 42; signing in accepts that policy and makes you a nominee.
 The admin sets sections and categories, each with its own voting window, everyone or chosen nominees, and people left
-out; one vote per category (changeable while it is open if the category allows it), never for yourself; staff can look
-but not vote. The admin releases results per category or section, the winner, the podium or the whole ranking, with
+out; one vote per category (changeable while it is open if the category allows it), never for yourself. The admin releases results per category or section, the winner, the podium or the whole ranking, with
 percentages, vote counts and display names if chosen, and only once that category's voting has closed. Votes are not secret from the admin, who can also compare voters' states then and now
 through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the last release, once every category that is not a
 draft has been released, voters are made anonymous and accounts deleted.

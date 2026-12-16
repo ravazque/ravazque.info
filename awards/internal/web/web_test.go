@@ -255,8 +255,8 @@ func TestVoteFlow(t *testing.T) {
 	sam, _ := e.signIn(t, "sam")
 
 	code, body := get(t, ana, e.ts.URL+"/vote/1")
-	if code != 200 || !strings.Contains(body, `value="bob"`) || strings.Contains(body, `value="ana"`) || strings.Contains(body, `value="sam"`) {
-		t.Fatalf("picker: bob only (not herself, not staff): %d", code)
+	if code != 200 || !strings.Contains(body, `value="bob"`) || strings.Contains(body, `value="ana"`) || !strings.Contains(body, `value="sam"`) {
+		t.Fatalf("picker: bob and sam (staff too), not herself: %d", code)
 	}
 	csrf := csrfField.FindStringSubmatch(body)[1]
 	post := func(c *http.Client, path string, v url.Values) *http.Response {
@@ -283,8 +283,8 @@ func TestVoteFlow(t *testing.T) {
 	}
 	_, body = get(t, sam, e.ts.URL+"/vote/1")
 	samCSRF := csrfField.FindStringSubmatch(body)[1]
-	if r := post(sam, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {samCSRF}}); r.StatusCode != 403 {
-		t.Fatal("staff cannot vote", r.StatusCode)
+	if r := post(sam, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {samCSRF}}); r.Request.URL.Path != "/vote" {
+		t.Fatal("staff vote too", r.StatusCode, r.Request.URL)
 	}
 	// results hidden until released; admin pages hidden from non-admins
 	if _, body := get(t, ana, e.ts.URL+"/results"); strings.Contains(body, "bob Name") {
@@ -324,7 +324,7 @@ func TestVoteFlow(t *testing.T) {
 		t.Fatal("check", r.Request.URL)
 	}
 	rows, _ := e.db.VoterStates(0)
-	if len(rows) != 1 || rows[0].Then != "student" || rows[0].Now != "blackholed" {
+	if len(rows) != 2 || rows[1].Then != "student" || rows[1].Now != "blackholed" || rows[0].Then != "staff" { // sam votes too
 		t.Fatalf("states %+v", rows)
 	}
 	// every admin page renders
@@ -355,7 +355,7 @@ func TestTemplateKeys(t *testing.T) {
 	for _, k := range []string{"phase.soon", "phase.open", "phase.closed", "kind.student", "kind.transcender", "kind.alumni",
 		"kind.blackholed", "kind.frozen", "kind.staff", "kind.unknown", "kind.", "landing.err.consent", "landing.err.signin",
 		"landing.err.soon", "refused.campus.title", "refused.piscine.body", "refused.other.title", "err.internal.body",
-		"err.notfound.title", "vote.staff.title", "cat.err.closed", "cat.err.self", "cat.err.locked", "cat.err.nominee", "link.github", "link.linkedin", "link.instagram", "link.x", "link.42", "link.web"} {
+		"err.notfound.title", "cat.err.closed", "cat.err.self", "cat.err.locked", "cat.err.nominee", "link.github", "link.linkedin", "link.instagram", "link.x", "link.42", "link.web"} {
 		if _, ok := texts["en"][k]; !ok {
 			t.Errorf("missing text %q", k)
 		}

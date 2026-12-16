@@ -19,8 +19,7 @@
   <p class="choice mine">{{$c.Mine}}</p>
   {{if and .D.CanVote $c.AllowChange}}<p class="muted">{{.T "cat.can_change"}}</p>{{else if eq $c.Phase "open"}}<p class="muted">{{.T "cat.locked"}}</p>{{end}}
 {{end}}
-{{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
-{{if or .D.CanVote .D.Staff .D.Preview}}
+{{if or .D.CanVote .D.Preview}}
 <form method="post" action="/vote/{{$c.ID}}">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
   <div class="field pick-search"><label for="q">{{.T "cat.search"}}</label>

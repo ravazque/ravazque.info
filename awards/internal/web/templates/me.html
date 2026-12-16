@@ -36,7 +36,7 @@
   <div><dt>{{.T "me.kind"}}</dt><dd>{{.T (print "kind." .User.Kind)}}</dd></div>
   <div><dt>{{.T "me.photo"}}</dt><dd>{{if .D.Photo}}{{.T "me.photo_yes" (.Date (unix .D.Photo))}}{{else}}{{.T "me.photo_no"}}{{end}}</dd></div>
   <div><dt>{{.T "me.consent"}}</dt><dd>{{.T "me.consent_v" .User.ConsentVersion}} · {{.Date .User.ConsentAt}}</dd></div>
-  <div><dt>{{.T "me.nominee"}}</dt><dd>{{if eq .User.Kind "staff"}}{{.T "me.nominee_no"}}{{else}}{{.T "me.nominee_yes"}}{{end}}</dd></div>
+  <div><dt>{{.T "me.nominee"}}</dt><dd>{{if and (eq .User.Kind "staff") (lt .User.ConsentVersion 7)}}{{/* 7 = store.StaffConsent */}}{{.T "me.nominee_no"}}{{else}}{{.T "me.nominee_yes"}}{{end}}</dd></div>
 </dl>
 
 <section class="danger-zone">

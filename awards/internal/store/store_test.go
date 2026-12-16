@@ -57,8 +57,13 @@ func TestCandidates(t *testing.T) {
 	ps, err := s.Candidates(*c, "ana")
 	must(t, err)
 	if got := logins(ps); len(got) != 2 || got[0] != "bob" || got[1] != "cai" {
-		t.Fatalf("open pool without self and staff: %v", got)
+		t.Fatalf("open pool without self and staff who accepted no policy naming them: %v", got)
 	}
+	must(t, s.SaveUser(User{ID: 900004, Login: "sam", Name: "sam name", Kind: "staff", ConsentVersion: StaffConsent, ConsentAt: now, FirstSeen: now}))
+	if ps, _ := s.Candidates(*c, "ana"); len(ps) != 3 || ps[2].Login != "sam" {
+		t.Fatalf("staff who accepted the policy that names them are nominees: %v", logins(ps))
+	}
+	must(t, s.SaveUser(User{ID: 900004, Login: "sam", Name: "sam name", Kind: "staff", ConsentVersion: 1, ConsentAt: now, FirstSeen: now}))
 	must(t, s.Veto(0, "cai"))
 	must(t, s.AddNominee(c.ID, Person{"zoe", "Zoe"}))
 	ps, _ = s.Candidates(*c, "ana")
@@ -84,7 +89,7 @@ func TestVote(t *testing.T) {
 		t.Error("self vote:", err)
 	}
 	if err := s.Vote(c.ID, "ana", "student", "sam", now); !errors.Is(err, ErrNotCandidate) {
-		t.Error("staff is no nominee:", err)
+		t.Error("staff under an older policy is no nominee:", err)
 	}
 	if err := s.Vote(c.ID, "ana", "student", "bob", now.Add(2*time.Hour)); !errors.Is(err, ErrNotOpen) {
 		t.Error("after the window:", err)

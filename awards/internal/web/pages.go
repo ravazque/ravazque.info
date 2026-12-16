@@ -210,7 +210,7 @@ func (s *Server) voteIndex(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	s.render(w, r, wh, "vote", http.StatusOK, map[string]any{"Sections": secs, "Staff": wh.user.Kind == "staff",
+	s.render(w, r, wh, "vote", http.StatusOK, map[string]any{"Sections": secs,
 		"Banners": bannerURLs(s.DB.ImagesAt("banner:")), "OK": r.URL.Query().Has("ok")})
 }
 
@@ -242,13 +242,12 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 		return
 	}
 	v := catView{*c, c.Phase(s.now()), mine[c.ID], c.Visible(s.now())}
-	staff := wh.user.Kind == "staff"
-	canVote := !staff && v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
+	canVote := v.Phase == rules.Open && (v.Mine == "" || c.AllowChange)
 	preview := v.Phase == rules.Soon // who could be voted for, before it opens
 	var pool, vetoed []store.Person
 	var self *store.Person // you, when you are a nominee: shown, never votable
 	var photos map[string]int64
-	if canVote || staff || preview {
+	if canVote || preview {
 		if pool, err = s.DB.Candidates(*c, ""); err == nil && c.StrikeVetoed {
 			vetoed, err = s.DB.Vetoed(*c, wh.user.Login)
 		}
@@ -265,7 +264,7 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.render(w, r, wh, "category", http.StatusOK, map[string]any{
 		"C": v, "Pool": pool, "Self": self, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
-		"Staff": staff, "Preview": preview, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
+		"Preview": preview, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
 	})
 }
 
@@ -274,10 +273,6 @@ var voteErrors = map[error]string{store.ErrNotOpen: "closed", store.ErrSelf: "se
 
 func (s *Server) castVote(w http.ResponseWriter, r *http.Request, wh who) {
 	id := r.PathValue("id")
-	if wh.user.Kind == "staff" {
-		s.fail(w, r, wh, http.StatusForbidden, "vote.staff")
-		return
-	}
 	cid, _ := strconv.ParseInt(id, 10, 64)
 	err := s.DB.Vote(cid, wh.user.Login, wh.user.Kind, r.PostFormValue("nominee"), s.now())
 	if err == nil {

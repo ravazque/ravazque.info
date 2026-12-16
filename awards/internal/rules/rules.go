@@ -11,12 +11,11 @@ type Role int
 
 const (
 	Refused Role = iota
-	Viewer       // staff: sees the site, never votes nor is nominated
-	Voter
+	Voter        // staff too since 2026-12-16 (owner)
 )
 
 // Who decides the role of a /v2/me (or /v2/users/:id) object: 42 Madrid as primary campus; pisciners refused;
-// students, transcenders, alumni, frozen and blackholed vote.
+// students, transcenders, alumni, frozen, blackholed and staff vote.
 func Who(user core.Raw, now time.Time) (Role, core.Kind, string) {
 	var primary core.Raw
 	for _, c := range core.Objs(user, "campus_users") {
@@ -31,8 +30,6 @@ func Who(user core.Raw, now time.Time) (Role, core.Kind, string) {
 	switch k := core.ProfileKind(user, now); k {
 	case core.Pisciner:
 		return Refused, k, "piscine"
-	case core.Staff:
-		return Viewer, k, ""
 	default:
 		return Voter, k, ""
 	}

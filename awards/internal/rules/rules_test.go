@@ -29,7 +29,7 @@ func TestWho(t *testing.T) {
 		{"student", user(22, nil), Voter, ""},
 		{"other campus", user(1, nil), Refused, "campus"},
 		{"pisciner", user(22, func(u, cu core.Raw) { u["cursus_users"] = []any{} }), Refused, "piscine"},
-		{"staff", user(22, func(u, cu core.Raw) { u["staff?"] = true }), Viewer, ""},
+		{"staff", user(22, func(u, cu core.Raw) { u["staff?"] = true }), Voter, ""},
 		{"blackholed", user(22, func(u, cu core.Raw) { cu["end_at"] = "2025-01-01T00:00:00.000Z" }), Voter, ""},
 		{"frozen", user(22, func(u, cu core.Raw) { u["active?"] = false }), Voter, ""},
 		{"alumni", user(22, func(u, cu core.Raw) { u["alumni?"] = true }), Voter, ""},

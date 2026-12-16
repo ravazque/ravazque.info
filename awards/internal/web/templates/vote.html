@@ -2,7 +2,6 @@
 {{define "content"}}
 <h1>{{.T "vote.title"}}</h1>
 {{if .D.OK}}<p class="note ok flash" role="status">{{.T "cat.ok"}}</p>{{end}}
-{{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
 {{if .D.Sections}}
 <ul class="cards">
   {{range $sec := .D.Sections}}{{range .Cats}}
@@ -19,7 +18,7 @@
     {{with $.Next .}}{{template "cdline" (cd . false)}}{{end}}
     <div class="card-foot">
       <span class="muted">{{if .Mine}}{{$.T "vote.your_vote"}}: <b>{{.Mine}}</b>{{else}}{{$.T "vote.no_vote"}}{{end}}</span>
-      {{$can := and (eq .Phase "open") (not $.D.Staff) (or (not .Mine) .AllowChange)}}<span class="go{{if not $can}} quiet{{end}}" aria-hidden="true">{{if $can}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+      {{$can := and (eq .Phase "open") (or (not .Mine) .AllowChange)}}<span class="go{{if not $can}} quiet{{end}}" aria-hidden="true">{{if $can}}{{$.T "vote.go"}}{{else}}{{$.T "vote.see"}}{{end}}<svg viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
     </div>
   </li>
   {{end}}{{end}}

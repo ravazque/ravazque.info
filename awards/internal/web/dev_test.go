@@ -54,8 +54,8 @@ func TestAddNomineeSignedInOnly(t *testing.T) {
 		t.Fatal("a login that never signed in", q)
 	}
 	get(t, e.client(), e.ts.URL+"/dev/login?as=dev-staff")
-	if q := add("dev-staff"); q != "msg=not_eligible" {
-		t.Fatal("staff are never nominees", q)
+	if q := add("dev-staff"); q != "msg=saved" {
+		t.Fatal("staff who signed in under the current policy can be nominees", q)
 	}
 	if q := add("peer01"); q != "msg=saved" {
 		t.Fatal("a peer who signed in", q)

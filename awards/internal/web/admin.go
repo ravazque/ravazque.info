@@ -694,7 +694,7 @@ func (s *Server) adminNominee(w http.ResponseWriter, r *http.Request, wh who) {
 		back(w, r, to, "not_signed_in")
 		return
 	}
-	if u.Kind == "staff" {
+	if u.Kind == "staff" && u.ConsentVersion < store.StaffConsent {
 		back(w, r, to, "not_eligible")
 		return
 	}
