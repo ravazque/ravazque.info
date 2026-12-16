@@ -241,6 +241,10 @@ p, li { max-width: 62ch; }
 .muted { color: var(--ink-2); }
 .note { border: 2px solid var(--rule); padding: .75rem 1rem; margin: 0 0 1.5rem; max-width: 62ch; }
 .note.ok { border-color: var(--brass); background: var(--brass-tint); }
+/* "Your vote is saved" fades after 3 s; app.js removes it once gone */
+.flash { animation: fade .6s ease-in 3s forwards; }
+@keyframes fade { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation-duration: .01s; } }
 .note.bad { border-color: var(--bad); color: var(--bad); }
 
 /* controls */
@@ -492,6 +496,7 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 .more > summary { position: relative; z-index: 1; display: flex; align-items: center; min-height: 2.75rem; list-style: none;
   font-size: .875rem; font-weight: 700; color: var(--brass); cursor: pointer; }
 .more > summary::-webkit-details-marker { display: none; }
+.more[open] .m-more, .more:not([open]) .m-less { display: none; } /* "Less" while the panel is open */
 .more > summary:hover, .more[open] > summary { text-decoration: underline; text-underline-offset: .2em; }
 /* the whole description over the card, under its button, as ravazque.info's "+N" panels */
 .more-panel { position: absolute; left: .75rem; right: .75rem; z-index: 5; padding: 1rem 1.25rem; background: var(--paper); color: var(--ink);

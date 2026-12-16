@@ -45,6 +45,12 @@ for (const m of document.querySelectorAll(".card > .more")) {
   addEventListener("resize", fit);
 }
 
+// "Your vote is saved" goes once faded, and a reload doesn't bring it back.
+for (const f of document.querySelectorAll(".flash")) {
+  f.addEventListener("animationend", () => f.remove());
+  history.replaceState(null, "", location.pathname + location.hash);
+}
+
 // The vote bar names whoever is picked.
 const picked = document.getElementById("picked");
 if (picked) {

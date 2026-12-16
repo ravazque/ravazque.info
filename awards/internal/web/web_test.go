@@ -248,7 +248,7 @@ func TestVoteFlow(t *testing.T) {
 	e.db.SetSetting("open_at", t0.Add(-time.Hour).Format(time.RFC3339))
 	sec := &store.Section{TitleEN: "Main", TitleES: "Principal"}
 	e.db.SaveSection(sec)
-	cat := &store.Category{SectionID: sec.ID, TitleEN: "Best peer", TitleES: "Mejor compañero", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	cat := &store.Category{SectionID: sec.ID, TitleEN: "Best peer", TitleES: "Mejor compañero", DescEN: "Kind.", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
 	e.db.SaveCategory(cat)
 	e.signIn(t, "bob") // bob joins the pool
 	ana, _ := e.signIn(t, "ana")
@@ -273,8 +273,10 @@ func TestVoteFlow(t *testing.T) {
 	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.Path != "/vote" || r.Request.URL.RawQuery != "ok=1" {
 		t.Fatal("a vote leaves the category for the list", r.Request.URL)
 	}
-	if _, body := get(t, ana, e.ts.URL+"/vote?ok=1"); !strings.Contains(body, "Your vote is saved.") {
+	if _, body := get(t, ana, e.ts.URL+"/vote?ok=1"); !strings.Contains(body, `<p class="note ok flash" role="status">Your vote is saved.</p>`) {
 		t.Fatal("the list says the vote is saved")
+	} else if !strings.Contains(body, `<summary><span class="m-more">&#43; More</span><span class="m-less">− Less</span></summary>`) {
+		t.Fatal("the description's button reads Less while open", body)
 	}
 	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.RawQuery != "err=locked" {
 		t.Fatal("second vote", r.Request.URL)

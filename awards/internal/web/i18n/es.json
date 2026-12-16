@@ -234,6 +234,7 @@
  "vote.go": "Votar",
  "vote.see": "Ver",
  "vote.more": "+ Ver más",
+ "vote.less": "− Ver menos",
  "vote.closes": "Cierra",
  "vote.opens": "Abre",
  "vote.opened": "Abrió",
