@@ -312,6 +312,24 @@ Its settings live in the same `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT
 `AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, and ravazque.info's `AWARDS_URL`; `.env.example`
 explains each.
 
+## Memoriam
+
+42 Madrid's students the black hole took, as an opening crawl, at https://memoriam.ravazque.info: a separate small app
+in `memoriam/` (Go, no database). Signing in uses ravazque.info's 42 app and its access rule; nothing about visitors is
+stored (a signed cookie holds the login). Once a day it reads 42 Madrid's Cursus (~30 requests) and keeps who fell in
+the black hole by states (the Cursus ended and the account closed, neither Alumni nor Transcender; never
+`blackholed_at`), with their name and first surname, login, kickoff and end day; photos are read from the intra on the
+first view and kept. `OPTOUT_LOGINS` leaves people out. The last 12 months by default, everyone or one kickoff on demand.
+It is served by ravazque.info's own tunnel (public hostname `memoriam.ravazque.info` -> `http://memoriam:8000`).
+
+```
+make memoriam-dev-live   # http://localhost:8092, real list, "dev: entrar sin 42"; rebuilt on every saved change
+make memoriam-test       # go vet and go test -race of memoriam/
+make memoriam-production # https://memoriam.ravazque.info (ravazque.info's production must be running)
+make memoriam-down       # stop it (the list and photos stay in the memoriam volume)
+make memoriam-logs       # follow its logs
+```
+
 ## CI/CD
 
 Every pull request and every push to `main` runs `.github/workflows/ci.yml`:

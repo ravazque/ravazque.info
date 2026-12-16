@@ -2,6 +2,7 @@ COMPOSE     := docker compose
 COMPOSE_DEV := $(COMPOSE) -p ravazque-info-dev -f compose.yaml -f compose.dev.yaml
 # the awards (awards/): their own projects, image and volume; production behind their own tunnel
 COMPOSE_AWARDS     := $(COMPOSE) --env-file .env -f awards/compose.yaml
+COMPOSE_MEMORIAM   := $(COMPOSE) --env-file .env -f memoriam/compose.yaml
 COMPOSE_AWARDS_DEV := $(COMPOSE) --env-file .env -p awards-dev -f awards/compose.yaml -f awards/compose.dev.yaml
 # nothing but production's own targets (production, production-down, logs) ever touches production's containers, image or volumes
 # the dev tools run here (Go); fetch reads the 42 apps from the root .env itself, without printing them
@@ -11,7 +12,7 @@ OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
 .DEFAULT_GOAL := help
-.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-recount production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs
+.PHONY: help branches dev dev-build dev-real dev-live dev-up dev-vite profiles-test profiles-real dev-down dev-fclean dev-logs production production-recount production-down logs down ps test preview snapshot site-sync holygraph certs clean fclean re update awards-dev awards-dev-reset awards-test awards-production awards-down awards-logs memoriam-dev-live memoriam-test memoriam-production memoriam-down memoriam-logs
 
 help: ## Show this help
 	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
@@ -137,6 +138,23 @@ awards-down: ## Stop the awards' dev and production (the awards volume, the vote
 awards-logs: ## Follow the awards' production logs
 	@$(COMPOSE_AWARDS) --profile tunnel logs -f --tail=100
 
+memoriam-dev-live: .env ## Memoriam on http://localhost:8092 (real list from 42, ~30 requests a day; "dev: entrar sin 42"), rebuilt on every saved change (Ctrl+C stops it)
+	@bash tools/memoriam-live.sh
+
+memoriam-test: ## Memoriam's Go tests (go vet, go test -race)
+	@cd memoriam && go vet ./... && go test -race ./...
+
+memoriam-production: .env ## Build and start https://memoriam.ravazque.info, served by ravazque.info's tunnel (make production first)
+	@docker network inspect ravazque-info_default >/dev/null 2>&1 || { echo "ravazque.info's network is missing: make production first"; exit 1; }
+	@$(COMPOSE_MEMORIAM) up -d --build
+	@echo "Public: https://memoriam.ravazque.info (Cloudflare: the ravazque.info tunnel's hostname memoriam.ravazque.info -> http://memoriam:8000; the 42 app's redirect URI https://memoriam.ravazque.info/auth/callback)"
+
+memoriam-down: ## Stop memoriam in production (its volume, the list and the photos, stays)
+	@$(COMPOSE_MEMORIAM) down
+
+memoriam-logs: ## Follow memoriam's production logs
+	@$(COMPOSE_MEMORIAM) logs -f --tail=100
+
 down: dev-down production-down ## Stop dev and production
 
 ps: ## Show the services of both
@@ -147,6 +165,7 @@ test: ## Run every test: Go (server), the browser app (web) and tools/update.sh
 	@cd server && go vet ./... && go test ./...
 	@cd web && npm ci --no-audit --no-fund --silent && npx vue-tsc --noEmit && npx vitest run
 	@cd awards && go vet ./... && go test ./...
+	@cd memoriam && go vet ./... && go test ./...
 
 # the make dev* targets list what is out of date (asked at most once a day, in the background); this applies it
 update: ## Update base images, npm packages and Actions (patch and minor; majors are only listed), then make test

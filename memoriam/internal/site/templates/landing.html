@@ -1,0 +1,15 @@
+{{template "head"}}
+<body class="landing">
+<canvas class="stars" aria-hidden="true"></canvas>
+<main class="door">
+  <p class="far">Hace no tanto, en un campus no muy lejano…</p>
+  <h1 class="logo">In memoriam</h1>
+  <p class="lead">Quienes el blackhole se llevó en 42 Madrid, desde el primer kickoff.</p>
+  {{if eq .Err "refused"}}<p class="err" role="alert">Solo pueden entrar estudiantes, transcenders y alumni de 42 Madrid.</p>{{else if .Err}}<p class="err" role="alert">No se pudo entrar con 42. Inténtalo otra vez.</p>{{end}}
+  <a class="btn" href="/auth/login">Entrar con 42</a>
+  {{if .Dev}}<a class="btn ghost" href="/dev/login">dev: entrar sin 42</a>{{end}}
+  <p class="small">Solo para la comunidad de 42 Madrid, con las mismas reglas que <a href="https://ravazque.info">ravazque.info</a>. No guarda nada de ti: solo una cookie firmada con tu login durante 7 días. <a href="/privacy">Privacidad</a>.</p>
+  <p class="small">Proyecto independiente: no afiliado a 42.</p>
+</main>
+</body>
+</html>

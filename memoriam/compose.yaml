@@ -1,0 +1,31 @@
+name: memoriam
+
+# Run through the root Makefile (make memoriam-production). https://memoriam.ravazque.info through ravazque.info's own
+# tunnel: memoriam joins that project's network as "memoriam" and the tunnel's public hostname memoriam.ravazque.info
+# points to http://memoriam:8000 (Cloudflare's dashboard). Reads the one root .env (FT_UID…, SESSION_SECRET,
+# CONTACT_EMAIL, OPTOUT_LOGINS). The list and the photos read from 42 are the memoriam volume.
+services:
+  memoriam:
+    build: {context: .., dockerfile: memoriam/Dockerfile}
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      MEMORIAM_DATA: /data
+      MEMORIAM_BASE_URL: ${MEMORIAM_BASE_URL:-https://memoriam.ravazque.info}
+      TUNNEL_TOKEN: ""
+      AWARDS_TUNNEL_TOKEN: ""
+      GITHUB_TOKEN: ""
+    volumes: ["memoriam:/data"]
+    networks:
+      ravazque:
+        aliases: [memoriam]
+    restart: unless-stopped
+
+networks:
+  ravazque:
+    name: ravazque-info_default
+    external: true
+
+volumes:
+  memoriam: {}

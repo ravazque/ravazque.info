@@ -3,8 +3,10 @@
 !web
 !server
 !awards
+!memoriam
 web/node_modules
 awards/.live
+memoriam/.live
 web/certs
 web/preview
 web/dist-offline
