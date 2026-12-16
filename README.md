@@ -318,8 +318,9 @@ explains each.
 in `memoriam/` (Go, no database). Signing in uses ravazque.info's 42 app and its access rule; nothing about visitors is
 stored (a signed cookie holds the login). Once a day it reads 42 Madrid's Cursus (~30 requests) and keeps who fell in
 the black hole by states (the Cursus ended and the account closed, neither Alumni nor Transcender; never
-`blackholed_at`), with their name and first surname, login, kickoff and end day; photos are read from the intra on the
-first view and kept. `OPTOUT_LOGINS` leaves people out. The last 12 months by default, everyone or one kickoff on demand.
+`blackholed_at`), with their name and first surname, login, kickoff and end day; photos are read from the intra after
+every read, one every two seconds, and kept. `OPTOUT_LOGINS` leaves people out. The last 12 months by default, everyone,
+one kickoff or a search, in columns; a speed control, drag and wheel that glide; Spanish by default, English on request.
 It is served by ravazque.info's own tunnel (public hostname `memoriam.ravazque.info` -> `http://memoriam:8000`).
 
 ```

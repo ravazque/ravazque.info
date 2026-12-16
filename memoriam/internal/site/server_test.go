@@ -3,6 +3,8 @@ package site
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -67,5 +69,33 @@ func TestDevLogin(t *testing.T) {
 	w := do(s, "GET", "/dev/login", "")
 	if w.Code != 303 || !strings.Contains(w.Header().Get("Set-Cookie"), sessionCookie+"=dev|") {
 		t.Fatal("dev signs in without 42", w.Code, w.Header())
+	}
+}
+
+func TestLang(t *testing.T) {
+	s := testServer(t, false)
+	if w := do(s, "GET", "/", ""); !strings.Contains(w.Body.String(), `<html lang="es">`) || !strings.Contains(w.Body.String(), "Entrar con 42") {
+		t.Fatal("Spanish by default")
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.AddCookie(&http.Cookie{Name: langCookie, Value: "en"})
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if !strings.Contains(w.Body.String(), `<html lang="en">`) || !strings.Contains(w.Body.String(), "Sign in with 42") {
+		t.Fatal("English by the switch's cookie", w.Body.String())
+	}
+	if w := do(s, "GET", "/lang/en", ""); w.Code != 303 || !strings.Contains(w.Header().Get("Set-Cookie"), langCookie+"=en") {
+		t.Fatal("the switch", w.Code, w.Header())
+	}
+}
+
+// Photos are read with the list, one at a time, once each: a stored photo or a recent failure is not asked again.
+func TestPhotosDue(t *testing.T) {
+	s := testServer(t, false)
+	s.set([]Person{{Login: "a", Photo: "u"}, {Login: "b", Photo: "u"}, {Login: "c", Photo: "u"}, {Login: "d"}}, now)
+	os.WriteFile(filepath.Join(s.C.DataDir, "photos", "a"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(s.C.DataDir, "photos", "b.none"), nil, 0o600)
+	if got := s.photosDue(); len(got) != 1 || got[0].Login != "c" {
+		t.Fatalf("only c: %+v", got)
 	}
 }

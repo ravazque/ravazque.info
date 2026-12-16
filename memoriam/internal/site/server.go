@@ -79,7 +79,11 @@ func New(c Config, api *api42.Client) (*Server, error) {
 	s.load()
 	static, _ := fs.Sub(files, "static")
 	m := http.NewServeMux()
-	m.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	files := http.StripPrefix("/static/", http.FileServerFS(static))
+	m.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache") // small files: a deploy shows at once
+		files.ServeHTTP(w, r)
+	})
 	m.HandleFunc("GET /{$}", s.home)
 	m.HandleFunc("GET /privacy", s.privacy)
 	m.HandleFunc("GET /auth/login", s.login)
@@ -87,6 +91,7 @@ func New(c Config, api *api42.Client) (*Server, error) {
 	m.HandleFunc("POST /logout", s.logout)
 	m.HandleFunc("GET /photo/{login}", s.photo)
 	m.HandleFunc("GET /dev/login", s.devLogin)
+	m.HandleFunc("GET /lang/{l}", s.setLang)
 	s.mux = m
 	return s, nil
 }
@@ -198,6 +203,9 @@ func (s *Server) Run(ctx context.Context) {
 				slog.Warn("memoriam: refresh", "err", err)
 			}
 		}
+		if !s.C.Dev { // dev reads photos on view only: production already spends the budget on them
+			s.Prefetch(ctx) // the missing photos (none after the first run but the newly fallen)
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -274,12 +282,86 @@ func (s *Server) devLogin(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// ---- photos: read with the list (Prefetch), else on the first view
+
+func (s *Server) photoPath(login string) string { return filepath.Join(s.C.DataDir, "photos", login) }
+
+// photoDue: a photo to read: none stored, and no failed read in the last day.
+func (s *Server) photoDue(p Person) bool {
+	if p.Photo == "" {
+		return false
+	}
+	if _, err := os.Stat(s.photoPath(p.Login)); err == nil {
+		return false
+	}
+	st, err := os.Stat(s.photoPath(p.Login) + ".none")
+	return err != nil || s.now().Sub(st.ModTime()) >= 24*time.Hour
+}
+
+func (s *Server) photosDue() []Person {
+	s.mu.RLock()
+	list := s.list
+	s.mu.RUnlock()
+	var out []Person
+	for _, p := range list {
+		if s.photoDue(p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+func (s *Server) fetchPhoto(ctx context.Context, p Person) ([]byte, error) {
+	if b, err := os.ReadFile(s.photoPath(p.Login)); err == nil { // read meanwhile
+		return b, nil
+	}
+	if s.API == nil {
+		return nil, os.ErrNotExist
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	b, _, err := s.API.Avatar(ctx, p.Photo)
+	if err == nil && strings.HasPrefix(http.DetectContentType(b), "image/") {
+		return b, os.WriteFile(s.photoPath(p.Login), b, 0o600)
+	}
+	if ctx.Err() == nil {
+		os.WriteFile(s.photoPath(p.Login)+".none", nil, 0o600)
+	}
+	return nil, os.ErrNotExist
+}
+
+// Prefetch reads the photos still missing, one every two seconds (the CDN shares the API's budget with ravazque.info):
+// the first time ~1,600 in under an hour, then only the newly fallen.
+func (s *Server) Prefetch(ctx context.Context) {
+	due, n := s.photosDue(), 0
+	for _, p := range due {
+		select {
+		case s.busy <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+		if _, err := s.fetchPhoto(ctx, p); err == nil {
+			n++
+		}
+		<-s.busy
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+	}
+	if len(due) > 0 {
+		slog.Info("memoriam: photos read", "due", len(due), "read", n)
+	}
+}
+
 // ---- pages
 
-func (s *Server) render(w http.ResponseWriter, name string, d map[string]any) {
+func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, d map[string]any) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, no-store")
-	d["Dev"] = s.C.Dev
+	l := lang(r)
+	d["Dev"], d["Lang"], d["L"], d["Other"] = s.C.Dev, l, texts[l], map[string]string{"es": "en", "en": "es"}[l]
 	if err := s.tpl.ExecuteTemplate(w, name, d); err != nil {
 		slog.Warn("memoriam: render", "page", name, "err", err)
 	}
@@ -288,17 +370,19 @@ func (s *Server) render(w http.ResponseWriter, name string, d map[string]any) {
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 	login := s.user(r)
 	if login == "" {
-		s.render(w, "landing.html", map[string]any{"Err": r.URL.Query().Get("e")})
+		s.render(w, r, "landing.html", map[string]any{"Err": r.URL.Query().Get("e")})
 		return
 	}
 	s.mu.RLock()
 	list, at := s.list, s.at
 	s.mu.RUnlock()
-	s.render(w, "crawl.html", map[string]any{"Login": login, "People": list, "At": at, "Now": s.now().UTC().Format(time.DateOnly)})
+	s.render(w, r, "crawl.html", map[string]any{"Login": login, "People": list, "At": at, "Now": s.now().UTC().Format(time.DateOnly),
+		"JS": jsTexts(lang(r))})
 }
 
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
-	s.render(w, "privacy.html", map[string]any{"Contact": s.C.Contact})
+	s.render(w, r, "privacy.html", map[string]any{"Pol": template.HTML(strings.ReplaceAll(template.HTMLEscapeString(texts[lang(r)]["pol_out"]), "%s",
+		`<a href="mailto:`+template.HTMLEscapeString(s.C.Contact)+`">`+template.HTMLEscapeString(s.C.Contact)+`</a>`))})
 }
 
 // photo serves a listed person's 42 photo to whoever is signed in: read from the intra CDN once (the API's limiter),
@@ -316,29 +400,15 @@ func (s *Server) photo(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	path := filepath.Join(s.C.DataDir, "photos", login)
+	path := s.photoPath(login)
 	b, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) && p.Photo != "" && s.API != nil {
-		if st, err := os.Stat(path + ".none"); err == nil && s.now().Sub(st.ModTime()) < 24*time.Hour {
-			http.NotFound(w, r)
-			return
-		}
+	if errors.Is(err, os.ErrNotExist) && s.photoDue(p) {
 		select {
 		case s.busy <- struct{}{}:
 		case <-r.Context().Done():
 			return
 		}
-		b, err = os.ReadFile(path) // another request may have read it meanwhile
-		if err != nil {
-			ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
-			b, _, err = s.API.Avatar(ctx, p.Photo)
-			cancel()
-			if err == nil {
-				os.WriteFile(path, b, 0o600)
-			} else if r.Context().Err() == nil {
-				os.WriteFile(path+".none", nil, 0o600)
-			}
-		}
+		b, err = s.fetchPhoto(r.Context(), p)
 		<-s.busy
 	}
 	if err != nil || len(b) == 0 {

@@ -1,17 +1,17 @@
-{{template "head"}}
+{{template "head" .}}
 <body class="text-page">
 <main class="text">
-  <p><a href="/">← Volver</a></p>
-  <h1>Privacidad</h1>
-  <h2>Qué muestra</h2>
-  <p>La lista de estudiantes de 42 Madrid cuyo Cursus terminó sin acabarlo (el blackhole): nombre y primer apellido, login, foto pequeña de 42, el día del kickoff y el día en que terminó su Cursus. Sale de la API de 42 una vez al día: es lo que cualquier estudiante ya ve en la intra. Nunca se muestran cuentas borradas ni de staff.</p>
-  <h2>Quién lo ve</h2>
-  <p>Solo quien entra con 42 y cumple las reglas de <a href="https://ravazque.info">ravazque.info</a>: estudiantes, transcenders y alumni de 42 Madrid. La página no se indexa en buscadores.</p>
-  <h2>Qué se guarda de ti</h2>
-  <p>Nada en el servidor. Al entrar, tu token de 42 se usa una vez para saber quién eres y se descarta; una cookie firmada guarda tu login 7 días (o hasta que pulses Salir). Una segunda cookie de 10 minutos protege el inicio de sesión con 42.</p>
-  <h2>Salir de la lista</h2>
-  <p>Si apareces y no quieres, escribe a {{.Contact}} con tu login: se te quita de la lista en cuanto se lee de nuevo, y tu foto guardada se borra.</p>
-  <p class="small">Proyecto independiente, hecho con la API de 42: no lo gestiona, autoriza ni respalda 42.</p>
+  <p><a href="/">{{.L.back}}</a> · <a href="/lang/{{.Other}}" lang="{{.Other}}">{{.L.other}}</a></p>
+  <h1>{{.L.privacy}}</h1>
+  <h2>{{.L.pol_show_t}}</h2>
+  <p>{{.L.pol_show}}</p>
+  <h2>{{.L.pol_who_t}}</h2>
+  <p>{{.L.pol_who}}</p>
+  <h2>{{.L.pol_you_t}}</h2>
+  <p>{{.L.pol_you}}</p>
+  <h2>{{.L.pol_out_t}}</h2>
+  <p>{{.Pol}}</p>
+  <p class="small">{{.L.pol_42}}</p>
 </main>
 </body>
 </html>

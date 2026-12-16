@@ -1,20 +1,23 @@
-{{template "head"}}
+{{template "head" .}}
 <body class="crawl-page" data-now="{{.Now}}">
 <canvas class="stars" aria-hidden="true"></canvas>
 <header class="bar">
   <span class="brand">In memoriam <span class="muted">· 42 Madrid</span></span>
-  <label class="pick"><span class="sr">Qué mostrar</span><select id="pick"></select></label>
+  <label class="pick"><span class="sr">{{.L.pick}}</span><select id="pick"></select></label>
+  <label class="find"><span class="sr">{{.L.search}}</span><input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="{{.L.search_ph}}"></label>
+  <label class="speed"><span>{{.L.speed}}</span><input id="speed" type="range" min="0" max="160" step="2" value="40"></label>
   <span class="count" id="count" aria-live="polite"></span>
-  <button class="icon" id="pause" type="button" aria-pressed="false">Pausa</button>
-  <button class="icon" id="again" type="button">Desde el principio</button>
-  <form method="post" action="/logout"><button class="icon">Salir</button></form>
+  <button class="icon" id="pause" type="button" aria-pressed="false">{{.L.pause}}</button>
+  <button class="icon" id="again" type="button">{{.L.again}}</button>
+  <a class="icon" href="/lang/{{.Other}}" lang="{{.Other}}">{{.L.other}}</a>
+  <form method="post" action="/logout"><button class="icon">{{.L.logout}}</button></form>
 </header>
-<p class="far" id="far" aria-hidden="true">Hace no tanto, en un campus no muy lejano…</p>
-<main class="stage" id="stage" tabindex="0" aria-label="Créditos: arrastra arriba o abajo, rueda o flechas; espacio pausa">
+<p class="far" id="far" aria-hidden="true">{{.L.far}}</p>
+<main class="stage" id="stage" tabindex="0" aria-label="{{.L.stage}}">
   <div class="tilt"><div class="crawl" id="crawl"></div></div>
 </main>
-<p class="hint">Arrastra arriba o abajo · rueda · flechas · espacio pausa</p>
-{{if not .People}}<p class="empty">Aún no hay lista: se lee de 42 una vez al día. Vuelve en unos minutos.</p>{{end}}
+{{if not .People}}<p class="empty">{{.L.empty}}</p>{{end}}
 <script id="data" type="application/json">{{.People}}</script>
+<script id="texts" type="application/json">{{.JS}}</script>
 </body>
 </html>
