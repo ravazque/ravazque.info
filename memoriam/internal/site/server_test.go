@@ -56,10 +56,10 @@ func TestPages(t *testing.T) {
 	if w := do(s, "GET", "/auth/callback?code=x&state=y", ""); w.Code != 400 {
 		t.Fatal("a callback without its state cookie", w.Code)
 	}
-	if w := do(s, "GET", "/static/favicon.svg", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "<svg") {
+	if w := do(s, "GET", "/static/favicon-32.png", ""); w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
 		t.Fatal("the favicon", w.Code)
 	}
-	if w := do(s, "GET", "/", ""); !strings.Contains(w.Body.String(), `<link rel="icon" href="/static/favicon.svg?v=`+assetV+`" type="image/svg+xml">`) ||
+	if w := do(s, "GET", "/", ""); !strings.Contains(w.Body.String(), `<link rel="icon" href="/static/favicon-32.png?v=`+assetV+`" sizes="32x32" type="image/png">`) ||
 		!strings.Contains(w.Body.String(), `/static/memoriam.css?v=`+assetV) || len(assetV) != 10 {
 		t.Fatal("every page links it, versioned by content")
 	}
