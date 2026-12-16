@@ -5,9 +5,11 @@ package site
 import (
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/subtle"
 	"embed"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"html/template"
@@ -29,6 +31,19 @@ import (
 
 //go:embed templates static
 var files embed.FS
+
+// assetV versions the static URLs by their content: Cloudflare keeps static files hours whatever the origin says.
+var assetV = func() string {
+	h := sha256.New()
+	fs.WalkDir(files, "static", func(p string, e fs.DirEntry, err error) error {
+		if err == nil && !e.IsDir() {
+			b, _ := files.ReadFile(p)
+			h.Write(b)
+		}
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:10]
+}()
 
 const (
 	sessionCookie = "__Host-memoriam"
@@ -81,7 +96,11 @@ func New(c Config, api *api42.Client) (*Server, error) {
 	m := http.NewServeMux()
 	files := http.StripPrefix("/static/", http.FileServerFS(static))
 	m.HandleFunc("GET /static/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-cache") // small files: a deploy shows at once
+		if r.URL.Query().Get("v") == assetV {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable") // the URL changes with the content
+		} else {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		files.ServeHTTP(w, r)
 	})
 	m.HandleFunc("GET /{$}", s.home)
@@ -361,7 +380,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, name string, d m
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, no-store")
 	l := lang(r)
-	d["Dev"], d["Lang"], d["L"], d["Other"] = s.C.Dev, l, texts[l], map[string]string{"es": "en", "en": "es"}[l]
+	d["Dev"], d["Lang"], d["L"], d["Other"], d["V"] = s.C.Dev, l, texts[l], map[string]string{"es": "en", "en": "es"}[l], assetV
 	if err := s.tpl.ExecuteTemplate(w, name, d); err != nil {
 		slog.Warn("memoriam: render", "page", name, "err", err)
 	}

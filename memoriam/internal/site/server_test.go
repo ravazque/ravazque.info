@@ -59,8 +59,12 @@ func TestPages(t *testing.T) {
 	if w := do(s, "GET", "/static/favicon.svg", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "<svg") {
 		t.Fatal("the favicon", w.Code)
 	}
-	if w := do(s, "GET", "/", ""); !strings.Contains(w.Body.String(), `<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">`) {
-		t.Fatal("every page links it")
+	if w := do(s, "GET", "/", ""); !strings.Contains(w.Body.String(), `<link rel="icon" href="/static/favicon.svg?v=`+assetV+`" type="image/svg+xml">`) ||
+		!strings.Contains(w.Body.String(), `/static/memoriam.css?v=`+assetV) || len(assetV) != 10 {
+		t.Fatal("every page links it, versioned by content")
+	}
+	if w := do(s, "GET", "/static/memoriam.css?v="+assetV, ""); !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+		t.Fatal("a versioned file is kept", w.Header().Get("Cache-Control"))
 	}
 	if w := do(s, "GET", "/privacy", ""); w.Code != 200 || !strings.Contains(w.Body.String(), "c@example.invalid") {
 		t.Fatal("the privacy page names the contact", w.Code)
