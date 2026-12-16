@@ -26,9 +26,10 @@ import (
 // PolicyVersion: raise it when the privacy policy changes. PolicySessions: sessions of users who accepted an older one
 // end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
 // at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way;
-// v6 logs each sign-in, also only at a sign-in; v7 lets staff vote and makes them nominees only once they accept it).
+// v6 logs each sign-in, also only at a sign-in; v7 lets staff vote and makes them nominees only once they accept it;
+// v8 says the admin adds staff accounts by hand as nominees of the staff categories).
 const (
-	PolicyVersion  = 7 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent)
+	PolicyVersion  = 8 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
 	PolicySessions = 3
 	PolicyUpdated  = "2026-12-16"
 )
