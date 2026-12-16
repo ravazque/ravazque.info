@@ -2,12 +2,13 @@
 <body class="crawl-page" data-now="{{.Now}}">
 <canvas class="stars" aria-hidden="true"></canvas>
 <header class="bar">
-  <span class="brand">In memoriam <span class="muted">· 42 Madrid</span></span>
+  <span class="brand">In memoriam <span class="muted">· 42 Madrid Fundación Telefónica</span></span>
   <label class="pick"><span class="sr">{{.L.pick}}</span><select id="pick"></select></label>
   <label class="find"><span class="sr">{{.L.search}}</span><input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="{{.L.search_ph}}"></label>
-  <label class="speed"><span>{{.L.speed}}</span><input id="speed" type="range" min="0" max="160" step="2" value="40"></label>
+  <label class="speed"><span>{{.L.speed}}</span><input id="speed" type="range" min="0" max="100" step="1" value="26"></label>
   <span class="count" id="count" aria-live="polite"></span>
   <button class="icon" id="pause" type="button" aria-pressed="false">{{.L.pause}}</button>
+  <button class="icon" id="stop" type="button">{{.L.stop}}</button>
   <button class="icon" id="again" type="button">{{.L.again}}</button>
   <a class="icon" href="/lang/{{.Other}}" lang="{{.Other}}">{{.L.other}}</a>
   <form method="post" action="/logout"><button class="icon">{{.L.logout}}</button></form>

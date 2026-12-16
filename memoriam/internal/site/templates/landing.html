@@ -5,6 +5,7 @@
 <main class="door">
   <p class="far">{{.L.far}}</p>
   <h1 class="logo">In memoriam</h1>
+  <p class="campus">42 Madrid Fundación Telefónica</p>
   <p class="lead">{{.L.lead}}</p>
   {{if eq .Err "refused"}}<p class="err" role="alert">{{.L.refused}}</p>{{else if .Err}}<p class="err" role="alert">{{.L.signin_err}}</p>{{end}}
   <a class="btn" href="/auth/login">{{.L.signin}}</a>

@@ -63,9 +63,12 @@ if (crawl) {
   // motion: y = how far the crawl has gone (px); auto speed from the slider (kept), plus a push from drag and wheel
   // that eases out, so it glides instead of jumping
   let y = 0, push = 0, last = 0, paused = false, drag = null, faces = [], next = 0, endY = 0;
-  let speed = +(localStorage.getItem("memoriam-speed") ?? 40);
-  speedIn.value = speed;
-  speedIn.addEventListener("input", () => { speed = +speedIn.value; try { localStorage.setItem("memoriam-speed", speed); } catch {} });
+  // the slider (0-100) on a curve: fine steps when slow, up to 600 px a second
+  const pxs = (v) => Math.round(600 * (v / 100) ** 2);
+  let saved = +(localStorage.getItem("memoriam-speed-v") ?? 26);
+  speedIn.value = saved;
+  let speed = pxs(saved);
+  speedIn.addEventListener("input", () => { speed = pxs(+speedIn.value); try { localStorage.setItem("memoriam-speed-v", speedIn.value); } catch {} });
 
   const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? "" });
   const build = () => {
@@ -137,6 +140,7 @@ if (crawl) {
 
   const setPaused = (v) => { paused = v; pause.setAttribute("aria-pressed", v); pause.textContent = v ? T.continue : T.pause; };
   pause.addEventListener("click", () => setPaused(!paused));
+  document.getElementById("stop").addEventListener("click", () => { setPaused(true); push = 0; y = 0; }); // still, back at the start
   document.getElementById("again").addEventListener("click", () => { y = 0; push = 0; });
   pick.addEventListener("change", () => { find.value = ""; build(); stage.focus(); });
   let typing;
