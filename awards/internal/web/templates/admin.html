@@ -105,7 +105,7 @@
 <h2 id="categories-t">{{.T "adm.sections"}}</h2>
 {{if .D.Sections}}<details class="release release-all"><summary>{{.T "adm.publish_all"}}</summary>
 <p class="muted">{{.T "adm.publish_all_help"}}</p>
-{{template "releaseform" (releaseForm $ "/admin/release" nil)}}
+{{with (index .D.Sections 0).Cats}}{{template "releaseform" (releaseForm $ "/admin/release" (index . 0).Reveal)}}{{else}}{{template "releaseform" (releaseForm $ "/admin/release" nil)}}{{end}}
 </details>{{end}}
 {{range $sec := .D.Sections}}
 <div class="adm-group">

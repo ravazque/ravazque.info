@@ -751,6 +751,7 @@ func TestVotedFrameAndReleaseAll(t *testing.T) {
 	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "One", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
 	e.db.SaveCategory(&store.Category{SectionID: 2, TitleEN: "Two", From: t0.Add(-2 * time.Hour), To: t0.Add(-time.Hour)})
 	e.db.Vote(1, "ana", "student", "bob", t0)
+	e.db.Release(1, 0, true, store.Reveal{Top: 3, At: t0.Add(48 * time.Hour)}, t0) // the podium kept in category 1 (as production's, set by hand)
 	_, body := get(t, ana, e.ts.URL+"/vote")
 	if !contains(body, `<li class="card live voted">`) || strings.Count(body, " voted\"") != 1 {
 		t.Fatal("the voted card framed, the other not", body)
@@ -759,6 +760,9 @@ func TestVotedFrameAndReleaseAll(t *testing.T) {
 	csrf := csrfField.FindStringSubmatch(body)[1]
 	if !contains(body, `action="/admin/release"`) || contains(body, `name="at"`) {
 		t.Fatal("one button for all, no date to schedule", body)
+	}
+	if i := strings.Index(body, `action="/admin/release"`); i < 0 || !strings.Contains(body[i:i+900], `value="3" checked`) {
+		t.Fatal("publishing all starts from what the categories hold (the podium), not the defaults")
 	}
 	if r := postForm(t, boss, e.ts.URL+"/admin/release", url.Values{"csrf": {csrf}, "released": {"1"}}); r.Request.URL.RawQuery != "msg=not_closed" {
 		t.Fatal("published what closed, said what didn't", r.Request.URL)
