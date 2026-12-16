@@ -125,7 +125,20 @@ func setupWith(t *testing.T, dev bool) *env {
 	srv.now = func() time.Time { return time.Unix(0, clock.Load()).UTC() }
 	ts := httptest.NewTLSServer(srv)
 	t.Cleanup(ts.Close)
+	ts.Client().Transport = english{ts.Client().Transport}
 	return &env{srv, ts, db, clock}
+}
+
+// english: the tests read the English texts; the site defaults to Spanish, so every request without the switch's
+// cookie carries lang=en.
+type english struct{ http.RoundTripper }
+
+func (e english) RoundTrip(r *http.Request) (*http.Response, error) {
+	if _, err := r.Cookie(langCookie); err != nil {
+		r = r.Clone(r.Context())
+		r.AddCookie(&http.Cookie{Name: langCookie, Value: "en"})
+	}
+	return e.RoundTripper.RoundTrip(r)
 }
 
 // client signs in as login through the real login and callback handlers; it returns the client and the last response URL.

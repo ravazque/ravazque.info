@@ -45,15 +45,12 @@ func loadTexts() (map[string]map[string]string, error) {
 	return out, nil
 }
 
-// lang: the cookie, else Spanish when the browser asks for it first, else English.
+// lang: the cookie the switch sets, else Spanish whatever the browser asks (owner, 2026-12-16).
 func lang(r *http.Request) string {
 	if c, err := r.Cookie(langCookie); err == nil && (c.Value == "en" || c.Value == "es") {
 		return c.Value
 	}
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "es") {
-		return "es"
-	}
-	return "en"
+	return "es"
 }
 
 // page is what every template gets: the language, who is signed in, and the page's own data in D.

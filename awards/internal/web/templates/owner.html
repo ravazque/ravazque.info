@@ -13,7 +13,7 @@
   <p class="muted">{{if eq .Total 1}}{{$.T "res.vote1"}}{{else}}{{$.T "res.votes" .Total}}{{end}}{{if .C.Draft}} · <span class="tag draft">{{$.T "phase.draft"}}</span>{{end}}</p>
   {{if .Rows}}<div class="scroll"><table>
     <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{$.T "me.name"}}</th><th scope="col" class="num">{{$.T "adm.votes"}}</th><th scope="col">{{$.T "adm.voted_by"}}</th></tr>
-    {{range .Rows}}<tr><td class="num">{{.Rank}}</td><td>{{.Login}}</td><td>{{.Name}}</td><td class="num">{{.Votes}}</td><td class="voters">{{range $j, $v := index $oc.Voters .Login}}{{if $j}}, {{end}}{{$v}}{{end}}</td></tr>{{end}}
+    {{range .Rows}}<tr><td class="num">{{.Rank}}</td><td>{{template "u" .Login}}</td><td>{{.Name}}</td><td class="num">{{.Votes}}</td><td class="voters">{{range $j, $v := index $oc.Voters .Login}}{{if $j}}, {{end}}{{template "u" $v}}{{end}}</td></tr>{{end}}
   </table></div>{{end}}
 </div>
 {{else}}<p class="muted">{{.T "adm.no_cats"}}</p>{{end}}
@@ -24,7 +24,7 @@
 <p class="muted">{{.T "own.signins_help"}}</p>
 {{if .D.SignIns}}<div class="scroll"><table>
   <tr><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col">{{.T "own.state"}}</th><th scope="col">{{.T "own.when"}}</th></tr>
-  {{range .D.SignIns}}<tr{{if eq .Kind "staff"}} class="is-staff"{{end}}><td class="nw">{{.Login}}</td><td>{{.Name}}</td><td><span class="tag {{.Kind}}">{{$.T (print "kind." .Kind)}}</span></td><td class="nw">{{$.Date .At}}</td></tr>{{end}}
+  {{range .D.SignIns}}<tr{{if eq .Kind "staff"}} class="is-staff"{{end}}><td class="nw">{{template "u" .Login}}</td><td>{{.Name}}</td><td><span class="tag {{.Kind}}">{{$.T (print "kind." .Kind)}}</span></td><td class="nw">{{$.Date .At}}</td></tr>{{end}}
 </table></div>{{else}}<p class="muted">{{.T "own.none"}}</p>{{end}}
 </section>
 {{end}}

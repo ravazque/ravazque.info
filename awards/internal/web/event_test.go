@@ -616,7 +616,7 @@ func TestAdminSeesVoters(t *testing.T) {
 	e.db.SaveCategory(c)
 	e.db.Vote(c.ID, "cai", "student", "bob", t0)
 	e.db.Vote(c.ID, "ana", "student", "bob", t0)
-	if _, body := get(t, boss, e.ts.URL+"/admin/categories/1"); !contains(body, `<td class="voters">ana, cai</td>`) {
+	if _, body := get(t, boss, e.ts.URL+"/admin/categories/1"); !contains(body, "<td class=\"voters\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/ana\" rel=\"noopener\" target=\"_blank\">ana</a>, <a class=\"ulink\" href=\"https://profile.intra.42.fr/users/cai\" rel=\"noopener\" target=\"_blank\">cai</a></td>") {
 		t.Fatal("the admin sees bob's voters", body)
 	}
 	if _, err := e.db.Release(c.ID, 0, true, store.Reveal{Top: 1, Votes: true, At: t0.Add(90 * time.Minute)}, t0); err != nil {
@@ -813,10 +813,10 @@ func TestOwnerLedger(t *testing.T) {
 	e.db.Vote(1, "ana", "student", "bob", t0)
 	e.db.Vote(1, "bob", "student", "ana", t0)
 	code, body := get(t, boss, e.ts.URL+"/admin/owner")
-	if code != 200 || !contains(body, "Drunk") || !contains(body, `<td class="voters">ana</td>`) || !contains(body, `<td class="voters">bob</td>`) || !contains(body, `2 votes`) {
+	if code != 200 || !contains(body, "Drunk") || !contains(body, "<td class=\"voters\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/ana\" rel=\"noopener\" target=\"_blank\">ana</a></td>") || !contains(body, "<td class=\"voters\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/bob\" rel=\"noopener\" target=\"_blank\">bob</a></td>") || !contains(body, `2 votes`) {
 		t.Fatal("every vote and who cast it", code, body)
 	}
-	if !contains(body, `<td class="nw">sam</td>`) || !contains(body, `class="tag staff"`) || !contains(body, `<td class="nw">ana</td>`) {
+	if !contains(body, "<td class=\"nw\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/sam\" rel=\"noopener\" target=\"_blank\">sam</a></td>") || !contains(body, `class="tag staff"`) || !contains(body, "<td class=\"nw\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/ana\" rel=\"noopener\" target=\"_blank\">ana</a></td>") {
 		t.Fatal("the sign-ins, staff marked", body)
 	}
 	if _, panel := get(t, boss, e.ts.URL+"/admin"); !contains(panel, `href="/admin/owner"`) {

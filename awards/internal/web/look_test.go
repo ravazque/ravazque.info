@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/png"
 	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"ravazque.info/awards/internal/store"
 	"strings"
@@ -187,5 +189,18 @@ func TestLiveOnlyInLiveMode(t *testing.T) {
 	}
 	if _, body := get(t, e.client(), e.ts.URL+"/"); contains(body, "live.js") {
 		t.Fatal("no reload script outside it")
+	}
+}
+
+// Spanish for everyone by default (owner, 2026-12-16): only the cookie the switch sets picks English.
+func TestLangDefaultsToSpanish(t *testing.T) {
+	r := httptest.NewRequest("GET", "/", nil)
+	r.Header.Set("Accept-Language", "en-US,en;q=0.9")
+	if l := lang(r); l != "es" {
+		t.Fatal("no cookie: es, got", l)
+	}
+	r.AddCookie(&http.Cookie{Name: langCookie, Value: "en"})
+	if l := lang(r); l != "en" {
+		t.Fatal("the switch's cookie wins, got", l)
 	}
 }

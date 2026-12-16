@@ -147,6 +147,7 @@
 
 {{define "relstate"}}{{$p := .P}}{{with .C}}{{if .Shown}}{{$p.T "adm.rel_out"}}{{else if not .Reveal.At.IsZero}}{{$p.T "adm.rel_on"}} {{$p.Date .Reveal.At}}{{else if .Released}}{{$p.T "adm.released_waiting"}}{{end}}{{end}}{{end}}
 
+{{define "u"}}{{if hasPrefix . "anon-"}}{{.}}{{else}}<a class="ulink" href="https://profile.intra.42.fr/users/{{.}}" rel="noopener" target="_blank">{{.}}</a>{{end}}{{end}}
 {{define "states"}}{{$p := .P}}
 {{if .Rows}}<div class="scroll"><table>
   <tr><th scope="col">{{$p.T "adm.then"}}</th><th scope="col">{{$p.T "adm.now"}}</th><th scope="col" class="num">{{$p.T "adm.voters_n"}}</th></tr>
