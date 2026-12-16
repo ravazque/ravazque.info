@@ -270,8 +270,11 @@ func TestVoteFlow(t *testing.T) {
 	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}}); r.StatusCode != 403 {
 		t.Fatal("no CSRF token", r.StatusCode)
 	}
-	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.RawQuery != "ok=1" {
-		t.Fatal("vote", r.Request.URL)
+	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.Path != "/vote" || r.Request.URL.RawQuery != "ok=1" {
+		t.Fatal("a vote leaves the category for the list", r.Request.URL)
+	}
+	if _, body := get(t, ana, e.ts.URL+"/vote?ok=1"); !strings.Contains(body, "Your vote is saved.") {
+		t.Fatal("the list says the vote is saved")
 	}
 	if r := post(ana, "/vote/1", url.Values{"nominee": {"bob"}, "csrf": {csrf}}); r.Request.URL.RawQuery != "err=locked" {
 		t.Fatal("second vote", r.Request.URL)

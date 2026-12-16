@@ -1,6 +1,7 @@
 {{define "title"}}{{.T "nav.vote"}} · {{.Name}}{{end}}
 {{define "content"}}
 <h1>{{.T "vote.title"}}</h1>
+{{if .D.OK}}<p class="note ok" role="status">{{.T "cat.ok"}}</p>{{end}}
 {{if .D.Staff}}<p class="note">{{.T "vote.staff.body"}}</p>{{end}}
 {{if .D.Sections}}
 <ul class="cards">

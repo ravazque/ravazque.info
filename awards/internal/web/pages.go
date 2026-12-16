@@ -211,7 +211,7 @@ func (s *Server) voteIndex(w http.ResponseWriter, r *http.Request, wh who) {
 		return
 	}
 	s.render(w, r, wh, "vote", http.StatusOK, map[string]any{"Sections": secs, "Staff": wh.user.Kind == "staff",
-		"Banners": bannerURLs(s.DB.ImagesAt("banner:"))})
+		"Banners": bannerURLs(s.DB.ImagesAt("banner:")), "OK": r.URL.Query().Has("ok")})
 }
 
 func (s *Server) loadCategory(w http.ResponseWriter, r *http.Request, wh who) *store.Category {
@@ -281,7 +281,7 @@ func (s *Server) castVote(w http.ResponseWriter, r *http.Request, wh who) {
 	cid, _ := strconv.ParseInt(id, 10, 64)
 	err := s.DB.Vote(cid, wh.user.Login, wh.user.Kind, r.PostFormValue("nominee"), s.now())
 	if err == nil {
-		http.Redirect(w, r, "/vote/"+id+"?ok=1", http.StatusSeeOther)
+		http.Redirect(w, r, "/vote?ok=1", http.StatusSeeOther) // out of the category, even when the vote may change
 		return
 	}
 	for e, key := range voteErrors {
