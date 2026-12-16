@@ -11,7 +11,7 @@
   <a class="btn" href="/auth/login">{{.L.signin}}</a>
   {{if .Dev}}<a class="btn ghost" href="/dev/login">{{.L.dev}}</a>{{end}}
   <p class="small">{{.L.door_note}} <a href="/privacy">{{.L.privacy}}</a>.</p>
-  <p class="small">{{.L.independent}}</p>
 </main>
+{{template "foot" .}}
 </body>
 </html>

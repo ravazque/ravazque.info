@@ -2,21 +2,25 @@
 <body class="crawl-page" data-now="{{.Now}}">
 <canvas class="stars" aria-hidden="true"></canvas>
 <header class="bar">
-  <span class="brand">In memoriam <span class="muted">· 42 Madrid Fundación Telefónica</span></span>
+ <div class="top">
+  <span class="brand">In memoriam <span class="muted">42 Madrid Fundación Telefónica</span></span>
+  <a class="nb" href="/lang/{{.Other}}" lang="{{.Other}}">{{.L.other}}</a>
+  <form method="post" action="/logout"><button class="nb">{{.L.logout}}</button></form>
+ </div>
+ <div class="tools">
   <label class="pick"><span class="sr">{{.L.pick}}</span><select id="pick"></select></label>
   <label class="find"><span class="sr">{{.L.search}}</span><input id="find" type="search" autocomplete="off" spellcheck="false" placeholder="{{.L.search_ph}}"></label>
   <label class="speed"><span>{{.L.speed}}</span><input id="speed" type="range" min="0" max="100" step="1" value="26"></label>
   <span class="count" id="count" aria-live="polite"></span>
-  <button class="icon" id="pause" type="button" aria-pressed="false">{{.L.pause}}</button>
-  <button class="icon" id="stop" type="button">{{.L.stop}}</button>
-  <button class="icon" id="again" type="button">{{.L.again}}</button>
-  <a class="icon" href="/lang/{{.Other}}" lang="{{.Other}}">{{.L.other}}</a>
-  <form method="post" action="/logout"><button class="icon">{{.L.logout}}</button></form>
+  <button class="nb" id="pause" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>{{.L.pause}}</span></button>
+  <button class="nb" id="again" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/></svg><span>{{.L.again}}</span></button>
+ </div>
 </header>
 <p class="far" id="far" aria-hidden="true">{{.L.far}}</p>
 <main class="stage" id="stage" tabindex="0" aria-label="{{.L.stage}}">
   <div class="tilt"><div class="crawl" id="crawl"></div></div>
 </main>
+{{template "foot" .}}
 {{if not .People}}<p class="empty">{{.L.empty}}</p>{{end}}
 <script id="data" type="application/json">{{.People}}</script>
 <script id="texts" type="application/json">{{.JS}}</script>

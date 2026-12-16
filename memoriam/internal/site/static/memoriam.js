@@ -67,6 +67,8 @@ if (crawl) {
   const pxs = (v) => Math.round(600 * (v / 100) ** 2);
   let saved = +(localStorage.getItem("memoriam-speed-v") ?? 26);
   speedIn.value = saved;
+  const fill = () => speedIn.style.setProperty("--v", `${speedIn.value}%`); // the track's filled part (Chrome has no ::range-progress)
+  fill(); speedIn.addEventListener("input", fill);
   let speed = pxs(saved);
   speedIn.addEventListener("input", () => { speed = pxs(+speedIn.value); try { localStorage.setItem("memoriam-speed-v", speedIn.value); } catch {} });
 
@@ -86,8 +88,9 @@ if (crawl) {
       const face = el("span", "face none", "✦");
       face.setAttribute("aria-hidden", "true");
       face.dataset.login = p.login;
-      w.append(face, el("span", "n", p.name || p.login), el("span", "l", p.login),
-        el("span", "d", `${T.kickoff} ${short.format(at(p.kickoff))} · ${T.fell} ${short.format(at(p.fell))}`));
+      const d = el("span", "d");
+      d.append(el("span", "", `${T.kickoff} ${short.format(at(p.kickoff))}`), el("span", "", `${T.fell} ${short.format(at(p.fell))}`));
+      w.append(face, el("span", "n", p.name || p.login), el("span", "l", p.login), d);
       grid.append(w);
     }
     crawl.replaceChildren(open, grid, el("p", "end", T.end));
@@ -138,9 +141,8 @@ if (crawl) {
     requestAnimationFrame(tick);
   };
 
-  const setPaused = (v) => { paused = v; pause.setAttribute("aria-pressed", v); pause.textContent = v ? T.continue : T.pause; };
+  const setPaused = (v) => { paused = v; pause.setAttribute("aria-pressed", v); pause.querySelector("span").textContent = v ? T.continue : T.pause; };
   pause.addEventListener("click", () => setPaused(!paused));
-  document.getElementById("stop").addEventListener("click", () => { setPaused(true); push = 0; y = 0; }); // still, back at the start
   document.getElementById("again").addEventListener("click", () => { y = 0; push = 0; });
   pick.addEventListener("change", () => { find.value = ""; build(); stage.focus(); });
   let typing;
