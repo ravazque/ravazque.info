@@ -475,3 +475,27 @@ func TestReopenKeepsPeople(t *testing.T) {
 		t.Fatalf("both candidates kept: %v", got)
 	}
 }
+
+// A staff-only category (owner, 2026-12-16): only staff who accepted StaffConsent are nominees, whoever votes.
+func TestStaffOnly(t *testing.T) {
+	s, c := fixture(t)
+	must(t, s.SaveUser(User{ID: 900004, Login: "sam", Name: "sam name", Kind: "staff", ConsentVersion: StaffConsent, ConsentAt: now, FirstSeen: now}))
+	c.StaffOnly = true
+	must(t, s.SaveCategory(c))
+	if got, _ := s.Category(c.ID); !got.StaffOnly {
+		t.Fatal("kept")
+	}
+	ps, err := s.Candidates(*c, "ana")
+	must(t, err)
+	if l := logins(ps); len(l) != 1 || l[0] != "sam" {
+		t.Fatalf("staff only: %v", l)
+	}
+	if err := s.Vote(c.ID, "ana", "student", "bob", now); !errors.Is(err, ErrNotCandidate) {
+		t.Error("a student is no nominee here:", err)
+	}
+	must(t, s.Vote(c.ID, "ana", "student", "sam", now))
+	must(t, s.AddNominee(c.ID, Person{Login: "boss42", Name: "Staff by hand"})) // the admin's own pick counts too
+	if ps, _ := s.Candidates(*c, "ana"); len(ps) != 2 || ps[0].Login != "boss42" {
+		t.Fatalf("the admin's nominees join: %v", logins(ps))
+	}
+}

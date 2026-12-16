@@ -331,6 +331,7 @@
  "adm.hero_ribbon": "Ribbon: the announcement as a gold notice",
  "adm.hero_center": "Poster: centered, the emblem over the title",
  "adm.show_photos": "Show the nominees' photos",
+ "adm.staff_only": "Staff only as nominees (anyone votes)",
  "adm.vetoed": "The vetoed, when voting",
  "adm.vetoed_hide": "Left out of the list",
  "adm.vetoed_strike": "Shown struck through (they can't be picked)",

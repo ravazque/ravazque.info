@@ -46,7 +46,7 @@ func Open(path string) (*Store, error) {
 	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"},
-		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}, {"collaborators", "hidden", "INTEGER NOT NULL DEFAULT 0"}} {
+		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "staff_only", "INTEGER NOT NULL DEFAULT 0"}, {"collaborators", "hidden", "INTEGER NOT NULL DEFAULT 0"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			db.Close()
@@ -179,6 +179,7 @@ type Category struct {
 	ShowPhotos       bool // the nominees' 42 photos in the picker
 	StrikeVetoed     bool // the vetoed shown struck through in the picker, else left out
 	Draft            bool // seen by the admins only: no list, page, vote or result shows it until it is published
+	StaffOnly        bool // only staff are nominees (who signed in under StaffConsent, or the admin's own), whoever votes
 	Released         bool // published now (Reveal.At may publish it later)
 	Reveal           Reveal
 }
@@ -244,10 +245,10 @@ func (s *Store) SaveCategory(c *Category) error {
 		c.Mode = "open"
 	}
 	args := []any{c.SectionID, c.TitleEN, c.TitleES, c.DescEN, c.DescES, c.Position, c.Mode, unix(c.From), unix(c.To), c.AllowChange,
-		c.ShowPhotos, c.StrikeVetoed, c.Draft}
+		c.ShowPhotos, c.StrikeVetoed, c.Draft, c.StaffOnly}
 	if c.ID == 0 {
 		r, err := s.db.Exec(`INSERT INTO categories (section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change,
-			show_photos, strike_vetoed, draft) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
+			show_photos, strike_vetoed, draft, staff_only) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, args...)
 		if err != nil {
 			return err
 		}
@@ -255,7 +256,7 @@ func (s *Store) SaveCategory(c *Category) error {
 		return err
 	}
 	_, err := s.db.Exec(`UPDATE categories SET section_id = ?, title_en = ?, title_es = ?, desc_en = ?, desc_es = ?, position = ?, mode = ?,
-		vote_from = ?, vote_to = ?, allow_change = ?, show_photos = ?, strike_vetoed = ?, draft = ? WHERE id = ?`, append(args, c.ID)...)
+		vote_from = ?, vote_to = ?, allow_change = ?, show_photos = ?, strike_vetoed = ?, draft = ?, staff_only = ? WHERE id = ?`, append(args, c.ID)...)
 	return err
 }
 
@@ -280,13 +281,13 @@ func Banner(id int64) string { return "banner:" + strconv.FormatInt(id, 10) }
 func UserPhoto(login string) string { return "user:" + login }
 
 const categoryCols = `id, section_id, title_en, title_es, desc_en, desc_es, position, mode, vote_from, vote_to, allow_change, released, show_pct,
-	reveal_top, show_votes, show_names, release_at, show_photos, strike_vetoed, draft`
+	reveal_top, show_votes, show_names, release_at, show_photos, strike_vetoed, draft, staff_only`
 
 func scanCategory(sc interface{ Scan(...any) error }) (Category, error) {
 	var c Category
 	var from, to, at int64
 	err := sc.Scan(&c.ID, &c.SectionID, &c.TitleEN, &c.TitleES, &c.DescEN, &c.DescES, &c.Position, &c.Mode, &from, &to,
-		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at, &c.ShowPhotos, &c.StrikeVetoed, &c.Draft)
+		&c.AllowChange, &c.Released, &c.Reveal.Pct, &c.Reveal.Top, &c.Reveal.Votes, &c.Reveal.Names, &at, &c.ShowPhotos, &c.StrikeVetoed, &c.Draft, &c.StaffOnly)
 	c.From, c.To, c.Reveal.At = fromUnix(from), fromUnix(to), fromUnix(at)
 	return c, err
 }
@@ -479,8 +480,12 @@ func people(q querier, c Category, except, vetoed string) ([]Person, error) {
 	if c.Mode == "open" {
 		pool += ` UNION SELECT login, display_name FROM users WHERE (kind != 'staff' OR consent_version >= ` + strconv.Itoa(StaffConsent) + `) AND login NOT IN (SELECT login FROM nominees WHERE category_id = ?1)`
 	}
+	only := ""
+	if c.StaffOnly {
+		only = ` AND (login IN (SELECT login FROM nominees WHERE category_id = ?1) OR login IN (SELECT login FROM users WHERE kind = 'staff' AND consent_version >= ` + strconv.Itoa(StaffConsent) + `))`
+	}
 	rows, err := q.Query(`SELECT login, display_name FROM (`+pool+`)
-		WHERE login != ?2 AND login `+vetoed+` (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)
+		WHERE login != ?2`+only+` AND login `+vetoed+` (SELECT login FROM vetoes WHERE category_id IN (0, ?1)) ORDER BY login`, c.ID, except)
 	if err != nil {
 		return nil, err
 	}

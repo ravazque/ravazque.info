@@ -331,6 +331,7 @@
  "adm.hero_ribbon": "Cinta: el anuncio como aviso dorado",
  "adm.hero_center": "Cartel: centrado, el emblema sobre el título",
  "adm.show_photos": "Mostrar las fotos de los candidatos",
+ "adm.staff_only": "Solo staff como candidatos (vota cualquiera)",
  "adm.vetoed": "Los vetados, al votar",
  "adm.vetoed_hide": "Fuera de la lista",
  "adm.vetoed_strike": "Tachados (no se pueden elegir)",

@@ -240,9 +240,15 @@ func TestEmptySectionTakesCategories(t *testing.T) {
 	if !contains(body, "Fun") || !contains(body, `<input type="hidden" name="section_id" value="1">`) {
 		t.Fatal("the empty section and its new-category form", body)
 	}
-	r := postForm(t, boss, e.ts.URL+"/admin/categories", url.Values{"csrf": {csrf}, "section_id": {"1"}, "title_en": {"Best laugh"}, "mode": {"open"}})
+	r := postForm(t, boss, e.ts.URL+"/admin/categories", url.Values{"csrf": {csrf}, "section_id": {"1"}, "title_en": {"Best laugh"}, "mode": {"open"}, "staff_only": {"1"}})
 	if r.Request.URL.Path != "/admin/categories/1" || r.Request.URL.RawQuery != "msg=saved" {
 		t.Fatal("category", r.Request.URL)
+	}
+	if c, _ := e.db.Category(1); !c.StaffOnly {
+		t.Fatal("staff only kept")
+	}
+	if _, body := get(t, boss, e.ts.URL+"/admin/categories/1"); !contains(body, `name="staff_only" value="1" checked`) {
+		t.Fatal("the form shows it", body)
 	}
 }
 
@@ -755,6 +761,9 @@ func TestVotedFrameAndReleaseAll(t *testing.T) {
 	_, body := get(t, ana, e.ts.URL+"/vote")
 	if !contains(body, `<li class="card live voted">`) || strings.Count(body, " voted\"") != 1 {
 		t.Fatal("the voted card framed, the other not", body)
+	}
+	if !contains(body, `<li class="sep"><h2>T</h2></li>`) || contains(body, `<h2>S</h2>`) {
+		t.Fatal("a separator before each section but the first", body)
 	}
 	_, body = get(t, boss, e.ts.URL+"/admin")
 	csrf := csrfField.FindStringSubmatch(body)[1]

@@ -4,7 +4,7 @@
 {{if .D.OK}}<p class="note ok flash" role="status">{{.T "cat.ok"}}</p>{{end}}
 {{if .D.Sections}}
 <ul class="cards">
-  {{range $sec := .D.Sections}}{{range .Cats}}
+  {{range $i, $sec := .D.Sections}}{{if and $i .Cats}}<li class="sep"><h2>{{$.SecTitle $sec.TitleEN $sec.TitleES}}</h2></li>{{end}}{{range .Cats}}
   <li class="card{{if eq .Phase "open"}} live{{end}}{{if .Mine}} voted{{end}}">
     {{with index $.D.Banners (print "banner:" .ID)}}<img class="card-banner" src="/media/banner/{{.}}" alt="" width="800" height="200" loading="lazy">{{end}}
     <p class="card-top"><span class="label">{{$.SecTitle $sec.TitleEN $sec.TitleES}}</span>{{if and .Mine (ne .Phase "closed")}}<span class="tag done">{{$.T "phase.voted"}}</span>{{else}}<span class="tag {{.Phase}}">{{$.T (print "phase." .Phase)}}</span>{{end}}</p>
