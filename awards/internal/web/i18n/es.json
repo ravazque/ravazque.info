@@ -421,5 +421,9 @@
  "adm.after": "Cuando cierre la última categoría",
  "adm.after_help": "Sustituyen al anuncio y a las introducciones (aquí y en el aviso de ravazque.info) en cuanto la última categoría deja de aceptar votos. Vacío = se queda el de arriba.",
  "own.nom_all_btn": "Todo el staff, actual y antiguo, como candidatos de las categorías de staff",
- "own.nom_all": "%d staff (actuales y antiguos): %d añadidos en %d categorías de staff, %d foto(s)"
+ "own.nom_all": "%d staff (actuales y antiguos): %d añadidos en %d categorías de staff, %d foto(s)",
+ "cat.active": "Activos",
+ "cat.inactive": "Inactivos",
+ "own.active": "Staff activo",
+ "own.active_help": "Logins, separados por espacios o líneas. En las categorías de staff salen arriba, en Activos; el resto debajo, en Inactivos. Vacío = una sola lista."
 }

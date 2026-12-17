@@ -346,6 +346,8 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .picker label:hover { border-color: var(--rule); --frame: var(--rule); }
 .picker label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .picker label:has(input:checked) { border-color: var(--brass-fill); background: var(--brass-tint); --frame: var(--brass-fill); }
+.picker .pick-group { grid-column: 1 / -1; max-width: none; margin: .75rem 0 0; font-weight: 800; border-bottom: 2px solid var(--rule); padding-bottom: .35rem; }
+.picker .pick-group:first-of-type { margin-top: 0; }
 .picker input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .picker .mono { grid-row: span 2; display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--ink); color: var(--paper); font-weight: 800; font-size: 1.0625rem; letter-spacing: .02em; }
 .picker label:has(input:checked) .mono { background: var(--brass-fill); color: var(--on-brass); }

@@ -171,7 +171,7 @@ func madridTime(v string) (time.Time, bool) {
 // settingText: the event's free texts and their limits. The panel saves them in parts: a key the form does not send keeps
 // its value.
 var settingText = map[string]int{"name_en": 80, "name_es": 80, "announce_en": 600, "announce_es": 600, "lead_en": 600, "lead_es": 600, "lead_in_en": 600, "lead_in_es": 600,
-	"after_announce_en": 600, "after_announce_es": 600, "after_lead_en": 600, "after_lead_es": 600, "after_lead_in_en": 600, "after_lead_in_es": 600,
+	"after_announce_en": 600, "after_announce_es": 600, "after_lead_en": 600, "after_lead_es": 600, "after_lead_in_en": 600, "after_lead_in_es": 600, "staff_active": 2000,
 	"cta_en": 60, "cta_es": 60, "who_en": 120, "who_es": 120, "ticker_en": 1500, "ticker_es": 1500}
 
 // settingFlag: the checkboxes, sent only when ticked, so a form lists the ones it holds in "has". show_* are kept as
@@ -542,7 +542,7 @@ func (s *Server) ownerPage(w http.ResponseWriter, r *http.Request, wh who, extra
 		s.oops(w, r, wh, err)
 		return
 	}
-	d := map[string]any{"Cats": cats, "SignIns": ins, "Invites": inv, "StaffOpen": open, "Base": strings.TrimRight(s.C.BaseURL, "/") + "/invite/"}
+	d := map[string]any{"Cats": cats, "SignIns": ins, "Invites": inv, "StaffOpen": open, "StaffActive": s.DB.Setting("staff_active"), "Base": strings.TrimRight(s.C.BaseURL, "/") + "/invite/"}
 	maps.Copy(d, extra)
 	s.render(w, r, wh, "owner", http.StatusOK, d)
 }

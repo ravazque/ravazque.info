@@ -281,8 +281,18 @@ func (s *Server) category(w http.ResponseWriter, r *http.Request, wh who) {
 			photos = s.DB.ImagesAt("user:")
 		}
 	}
+	split := -1 // a staff category's pool: the active staff first, the rest from split on
+	if active := strings.Fields(strings.ToLower(s.DB.Setting("staff_active"))); c.StaffOnly && len(active) > 0 && len(pool) > 0 {
+		on := func(p store.Person) bool { return slices.Contains(active, p.Login) }
+		pool = append(slices.Clone(slices.DeleteFunc(slices.Clone(pool), func(p store.Person) bool { return !on(p) })),
+			slices.DeleteFunc(slices.Clone(pool), on)...)
+		split = slices.IndexFunc(pool, func(p store.Person) bool { return !on(p) })
+		if split < 0 {
+			split = len(pool)
+		}
+	}
 	s.render(w, r, wh, "category", http.StatusOK, map[string]any{
-		"C": v, "Pool": pool, "Self": self, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
+		"C": v, "Pool": pool, "Split": split, "Self": self, "Vetoed": vetoed, "Photos": photos, "Banner": s.DB.ImageAt(store.Banner(c.ID)), "CanVote": canVote,
 		"Preview": preview, "Err": r.URL.Query().Get("err"), "OK": r.URL.Query().Has("ok"),
 	})
 }

@@ -983,6 +983,29 @@ func TestStaffNominees(t *testing.T) {
 	}
 }
 
+// The staff categories' vote page in two parts: the active staff (a list of logins the owner keeps) on top, the rest
+// below; other categories as they were.
+func TestStaffActiveSplit(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	ana, _ := e.signIn(t, "ana")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Staff A", StaffOnly: true, From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	for _, l := range []string{"aaa", "old", "sam"} {
+		e.db.AddNominee(1, store.Person{Login: l, Name: l + " Name"})
+	}
+	if _, body := get(t, ana, e.ts.URL+"/vote/1"); contains(body, `class="pick-group"`) {
+		t.Fatal("no list, no parts", body)
+	}
+	e.db.SetSetting("staff_active", "SAM\nghost")
+	_, body := get(t, ana, e.ts.URL+"/vote/1")
+	act, ina := strings.Index(body, ">Active<"), strings.Index(body, ">Inactive<")
+	s, a, o := strings.Index(body, `value="sam"`), strings.Index(body, `value="aaa"`), strings.Index(body, `value="old"`)
+	if act < 0 || !(act < s && s < ina && ina < a && a < o) {
+		t.Fatal("active on top, the rest below", act, s, ina, a, o)
+	}
+}
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)

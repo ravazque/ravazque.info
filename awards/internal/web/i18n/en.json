@@ -421,5 +421,9 @@
  "adm.after": "Once the last category closes",
  "adm.after_help": "These replace the announcement and the intros (here and in ravazque.info's notice) as soon as the last category stops taking votes. Empty = the one above stays.",
  "own.nom_all_btn": "All staff, current and former, as nominees of the staff categories",
- "own.nom_all": "%d staff (current and former): %d added to %d staff categories, %d photo(s)"
+ "own.nom_all": "%d staff (current and former): %d added to %d staff categories, %d photo(s)",
+ "cat.active": "Active",
+ "cat.inactive": "Inactive",
+ "own.active": "Active staff",
+ "own.active_help": "Logins, separated by spaces or lines. In the staff categories these go on top under Active; everyone else below under Inactive. Empty = one list."
 }
