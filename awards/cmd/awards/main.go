@@ -69,6 +69,7 @@ func run() error {
 	c := web.Config{
 		Name: env("AWARDS_NAME"), BaseURL: strings.TrimRight(env("AWARDS_BASE_URL"), "/"), ClientID: env("AWARDS_FT_UID", "FT_UID"),
 		ControllerName: env("CONTROLLER_NAME"), ContactEmail: env("CONTACT_EMAIL"), Admins: map[string]bool{}, RetentionDays: 90,
+		StaffVotesKey: env("AWARDS_STAFF_VOTES_KEY"),
 	}
 	secret, next := env("AWARDS_FT_SECRET"), env("AWARDS_FT_SECRET_NEXT")
 	if env("AWARDS_FT_UID") == "" { // ravazque.info's app: its secrets too

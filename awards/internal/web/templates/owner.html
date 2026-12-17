@@ -31,6 +31,7 @@
 
 <section class="admin-sec" id="votes" aria-labelledby="votes-t">
 <h2 id="votes-t">{{.T "own.votes"}}</h2>
+{{if not .D.StaffOpen}}<p class="muted"><a href="/admin#staffvotes">{{.T "adm.staff_note"}}</a></p>{{end}}
 {{range .D.Cats}}{{$oc := .}}
 <div class="own-cat">
   <h3><a href="/admin/categories/{{.C.ID}}">{{$.Pick .C.TitleEN .C.TitleES}}</a></h3>

@@ -83,7 +83,7 @@ type page struct {
 
 func (s *Server) page(r *http.Request, wh who, d any) page {
 	l := lang(r)
-	ev := s.event()
+	ev := s.shown()
 	var mode string
 	if c, err := r.Cookie(modeCookie); err == nil && (c.Value == "light" || c.Value == "dark") {
 		mode = c.Value

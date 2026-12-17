@@ -136,7 +136,7 @@ func (s *Server) devVote(cat int64, voter, kind, nominee string, at time.Time) e
 // what /announce.json says now. A copy of that site's look (web/src/components/AwardsNotice.vue and v2.css's
 // .awards-*): change both together.
 func (s *Server) devNotice(w http.ResponseWriter, r *http.Request) {
-	e, now := s.event(), s.now()
+	e, now := s.shown(), s.now()
 	short := func(d time.Duration) string {
 		n := int(max(d, 0) / time.Minute)
 		if n >= 1440 {

@@ -655,11 +655,12 @@ type Tally struct {
 }
 
 // Result is a category's count, most votes first (ties by login, same rank), and the total.
-func (s *Store) Result(category int64) ([]Tally, int, error) {
+// Result: a category's tally; staff=false leaves staff's votes out (the panel until the owner's key is given).
+func (s *Store) Result(category int64, staff bool) ([]Tally, int, error) {
 	rows, err := s.db.Query(`SELECT v.nominee_login, COALESCE(u.display_name, n.display_name, v.nominee_login), count(*) AS c
 		FROM votes v LEFT JOIN users u ON u.login = v.nominee_login
 		LEFT JOIN nominees n ON n.category_id = v.category_id AND n.login = v.nominee_login
-		WHERE v.category_id = ? GROUP BY v.nominee_login ORDER BY c DESC, v.nominee_login`, category)
+		WHERE v.category_id = ? AND (? OR v.voter_kind <> 'staff') GROUP BY v.nominee_login ORDER BY c DESC, v.nominee_login`, category, staff)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -682,8 +683,9 @@ func (s *Store) Result(category int64) ([]Tally, int, error) {
 
 // VotesBy: who voted for each nominee of a category (their logins, sorted; "anon-…" once purged). For the admins only:
 // the policy shows voters to nobody else.
-func (s *Store) VotesBy(category int64) (map[string][]string, error) {
-	rows, err := s.db.Query(`SELECT nominee_login, voter_login FROM votes WHERE category_id = ? ORDER BY nominee_login, voter_login`, category)
+func (s *Store) VotesBy(category int64, staff bool) (map[string][]string, error) {
+	rows, err := s.db.Query(`SELECT nominee_login, voter_login FROM votes WHERE category_id = ? AND (? OR voter_kind <> 'staff')
+		ORDER BY nominee_login, voter_login`, category, staff)
 	if err != nil {
 		return nil, err
 	}

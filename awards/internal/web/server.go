@@ -27,9 +27,10 @@ import (
 // end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
 // at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way;
 // v6 logs each sign-in, also only at a sign-in; v7 lets staff vote and makes them nominees only once they accept it;
-// v8 says the admin adds staff accounts by hand as nominees of the staff categories; v9 adds staff's sign-in links).
+// v8 says the admin adds staff accounts by hand as nominees of the staff categories; v9 adds staff's sign-in links;
+// v10 says former staff get them too).
 const (
-	PolicyVersion  = 9 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
+	PolicyVersion  = 10 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
 	PolicySessions = 3
 	PolicyUpdated  = "2026-12-17"
 )
@@ -53,8 +54,9 @@ type Config struct {
 	ControllerName string
 	ContactEmail   string
 	RetentionDays  int
-	Dev            bool // localhost only: the dev profiles and synthetic data
-	Live           bool // make awards-dev-live (with Dev): pages reload when the server is rebuilt
+	Dev            bool   // localhost only: the dev profiles and synthetic data
+	Live           bool   // make awards-dev-live (with Dev): pages reload when the server is rebuilt
+	StaffVotesKey  string // AWARDS_STAFF_VOTES_KEY: shows staff's votes on the panel; unset = never shown there
 }
 
 type Server struct {
@@ -69,10 +71,14 @@ type Server struct {
 
 	rlMu sync.Mutex
 	rl   map[string][]time.Time // sign-in callbacks per address, in memory only
+
+	svMu    sync.Mutex
+	svOpen  map[[32]byte]bool // sessions (their token's hash) that gave the staff votes' key; memory only
+	svFails map[string]int    // wrong keys per login: 5 and that login can't try again until a restart
 }
 
 func New(c Config, db *store.Store, api *api42.Client) (*Server, error) {
-	s := &Server{C: c, DB: db, API: api, now: time.Now, rl: map[string][]time.Time{}}
+	s := &Server{C: c, DB: db, API: api, now: time.Now, rl: map[string][]time.Time{}, svOpen: map[[32]byte]bool{}, svFails: map[string]int{}}
 	var err error
 	if s.texts, err = loadTexts(); err != nil {
 		return nil, err
@@ -157,6 +163,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
 	m.HandleFunc("GET /admin/owner", s.owner(s.adminOwner))
+	m.HandleFunc("POST /admin/staff-votes", s.admin(s.adminStaffVotes))
 	m.HandleFunc("POST /admin/invite", s.owner(s.adminInvite))
 	m.HandleFunc("POST /admin/invite/all", s.owner(s.adminInviteAll))
 	m.HandleFunc("POST /admin/invite/{login}/delete", s.owner(s.adminInviteDelete))

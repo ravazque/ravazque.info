@@ -262,7 +262,7 @@ p, li { max-width: 62ch; }
 ::placeholder { color: var(--ink-2); opacity: 1; }
 html:has(.vote-bar) { scroll-padding-block: 7rem 9rem; } /* a card reached by Tab never hides under the sticky bars */
 label { font-weight: 600; }
-input[type=text], input[type=search], input[type=number], input[type=datetime-local], select, textarea {
+input[type=text], input[type=password], input[type=search], input[type=number], input[type=datetime-local], select, textarea {
   font: inherit; color: var(--ink); background: var(--paper); border: 2px solid var(--rule); padding: .5rem .75rem; border-radius: 0; width: 100%;
 }
 textarea { min-height: 4.5rem; resize: vertical; }

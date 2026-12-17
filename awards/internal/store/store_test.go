@@ -102,16 +102,25 @@ func TestVote(t *testing.T) {
 	must(t, s.SaveCategory(c))
 	must(t, s.Vote(c.ID, "ana", "student", "cai", now))
 	must(t, s.Vote(c.ID, "bob", "blackholed", "cai", now))
-	res, total, err := s.Result(c.ID)
+	res, total, err := s.Result(c.ID, true)
 	must(t, err)
 	if total != 2 || len(res) != 1 || res[0].Login != "cai" || res[0].Votes != 2 || res[0].Name != "cai name" {
 		t.Fatalf("result %v %d", res, total)
 	}
 	must(t, s.Vote(c.ID, "cai", "student", "bob", now))
 	must(t, s.Vote(c.ID, "sam", "staff", "bob", now))
-	res, _, _ = s.Result(c.ID)
+	res, _, _ = s.Result(c.ID, true)
 	if res[0].Rank != 1 || res[1].Rank != 1 {
 		t.Fatalf("a tie shares first place: %v", res)
+	}
+	if res, total, _ := s.Result(c.ID, false); total != 3 || res[0].Login != "cai" || res[0].Votes != 2 {
+		t.Fatalf("without staff's votes: %v %d", res, total)
+	}
+	if by, _ := s.VotesBy(c.ID, false); len(by["bob"]) != 1 || by["bob"][0] != "cai" {
+		t.Fatalf("voters without staff: %v", by)
+	}
+	if by, _ := s.VotesBy(c.ID, true); len(by["bob"]) != 2 {
+		t.Fatalf("voters with staff: %v", by)
 	}
 	mine, _ := s.MyVotes("ana")
 	if mine[c.ID] != "cai" {
@@ -175,10 +184,10 @@ func TestDeleteUser(t *testing.T) {
 	if _, err := s.User("ana"); !errors.Is(err, ErrNotFound) {
 		t.Error("user row stays:", err)
 	}
-	if _, n, _ := s.Result(c.ID); n != 0 {
+	if _, n, _ := s.Result(c.ID, true); n != 0 {
 		t.Error("open category keeps votes by or for ana:", n)
 	}
-	if _, n, _ := s.Result(old.ID); n != 1 {
+	if _, n, _ := s.Result(old.ID, true); n != 1 {
 		t.Error("closed category must keep its count:", n)
 	}
 }
@@ -200,7 +209,7 @@ func TestPurge(t *testing.T) {
 	if !ran {
 		t.Fatal("should purge")
 	}
-	res, total, _ := s.Result(c.ID)
+	res, total, _ := s.Result(c.ID, true)
 	if total != 1 || res[0].Login != "bob" {
 		t.Fatal("results survive the purge", res)
 	}
@@ -421,7 +430,7 @@ func TestVotesBy(t *testing.T) {
 	must(t, s.Vote(c.ID, "cai", "student", "bob", now))
 	must(t, s.Vote(c.ID, "ana", "student", "bob", now))
 	must(t, s.Vote(c.ID, "bob", "student", "ana", now))
-	by, err := s.VotesBy(c.ID)
+	by, err := s.VotesBy(c.ID, true)
 	must(t, err)
 	if len(by) != 2 || strings.Join(by["bob"], ",") != "ana,cai" || strings.Join(by["ana"], ",") != "bob" {
 		t.Fatal("voters by nominee, sorted", by)

@@ -9,6 +9,7 @@
 <div class="adm-cols">
 <section class="admin-sec">
 <h2>{{.T "adm.live"}}</h2>
+{{if not .D.StaffOpen}}<p class="muted">{{.T "adm.staff_note"}}</p>{{end}}
 {{if .D.Rows}}<div class="scroll"><table>
   <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col" class="num">{{.T "adm.votes"}}</th><th scope="col" class="num">%</th><th scope="col">{{.T "adm.voted_by"}}</th></tr>
   {{range $i, $t := .D.Rows}}<tr><td class="num">{{$t.Rank}}</td><td>{{template "u" $t.Login}}</td><td>{{$t.Name}}</td><td class="num">{{$t.Votes}}</td><td class="num">{{$.Pct $t.Votes $.D.Total}}</td><td class="voters">{{range $j, $v := index $.D.Voters $t.Login}}{{if $j}}, {{end}}{{template "u" $v}}{{end}}</td></tr>{{end}}

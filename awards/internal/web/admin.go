@@ -3,6 +3,8 @@ package web
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/csv"
 	"fmt"
 	"image/png"
@@ -53,7 +55,37 @@ func (s *Server) adminHome(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	owners := slices.Sorted(maps.Keys(s.C.Admins))
 	s.render(w, r, wh, "admin", http.StatusOK, map[string]any{"Sections": secs, "Vetoes": vetoes, "States": states,
-		"Event": s.event(), "Collaborators": collab, "Admins": admins, "Owners": owners, "Msg": r.URL.Query().Get("msg")})
+		"Event": s.event(), "Collaborators": collab, "Admins": admins, "Owners": owners, "Msg": r.URL.Query().Get("msg"),
+		"StaffOpen": s.staffOpen(wh), "StaffKeySet": s.C.StaffVotesKey != ""})
+}
+
+// staffOpen: this session gave the staff votes' key (AWARDS_STAFF_VOTES_KEY).
+func (s *Server) staffOpen(wh who) bool {
+	s.svMu.Lock()
+	defer s.svMu.Unlock()
+	return s.svOpen[sha256.Sum256([]byte(wh.token))]
+}
+
+// adminStaffVotes: the right key shows staff's votes in every category of the panel for this session; lock=1 hides
+// them again. Five wrong keys and that login can't try again until the server restarts.
+func (s *Server) adminStaffVotes(w http.ResponseWriter, r *http.Request, wh who) {
+	k := sha256.Sum256([]byte(wh.token))
+	s.svMu.Lock()
+	defer s.svMu.Unlock()
+	switch {
+	case r.PostFormValue("lock") == "1":
+		delete(s.svOpen, k)
+	case s.C.StaffVotesKey == "" || s.svFails[wh.user.Login] >= 5:
+		back(w, r, "/admin#categories", "staff_locked")
+		return
+	case subtle.ConstantTimeCompare([]byte(r.PostFormValue("key")), []byte(s.C.StaffVotesKey)) != 1:
+		s.svFails[wh.user.Login]++
+		back(w, r, "/admin#categories", "staff_wrong")
+		return
+	default:
+		s.svOpen[k] = true
+	}
+	http.Redirect(w, r, "/admin#categories", http.StatusSeeOther)
 }
 
 func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
@@ -81,12 +113,13 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	rows, total, err := s.DB.Result(c.ID)
+	open := s.staffOpen(wh)
+	rows, total, err := s.DB.Result(c.ID, open)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}
-	voters, err := s.DB.VotesBy(c.ID) // who voted for whom: the admins' alone (policy)
+	voters, err := s.DB.VotesBy(c.ID, open) // who voted for whom: the admins' alone (policy)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return
@@ -98,7 +131,7 @@ func (s *Server) adminCategory(w http.ResponseWriter, r *http.Request, wh who) {
 	}
 	s.render(w, r, wh, "admin_category", http.StatusOK, map[string]any{
 		"C": catView{*c, c.Phase(s.now()), "", c.Visible(s.now())}, "Sections": secs, "Nominees": nominees, "Vetoes": vetoes, "PoolSize": len(pool),
-		"Rows": rows, "Voters": voters, "Total": total, "States": states, "Msg": r.URL.Query().Get("msg"), "Banner": s.DB.ImageAt(store.Banner(c.ID)),
+		"Rows": rows, "Voters": voters, "Total": total, "States": states, "StaffOpen": open, "Msg": r.URL.Query().Get("msg"), "Banner": s.DB.ImageAt(store.Banner(c.ID)),
 	})
 }
 
@@ -138,6 +171,7 @@ func madridTime(v string) (time.Time, bool) {
 // settingText: the event's free texts and their limits. The panel saves them in parts: a key the form does not send keeps
 // its value.
 var settingText = map[string]int{"name_en": 80, "name_es": 80, "announce_en": 600, "announce_es": 600, "lead_en": 600, "lead_es": 600, "lead_in_en": 600, "lead_in_es": 600,
+	"after_announce_en": 600, "after_announce_es": 600, "after_lead_en": 600, "after_lead_es": 600, "after_lead_in_en": 600, "after_lead_in_es": 600,
 	"cta_en": 60, "cta_es": 60, "who_en": 120, "who_es": 120, "ticker_en": 1500, "ticker_es": 1500}
 
 // settingFlag: the checkboxes, sent only when ticked, so a form lists the ones it holds in "has". show_* are kept as
@@ -476,15 +510,16 @@ func (s *Server) ownerPage(w http.ResponseWriter, r *http.Request, wh who, extra
 		s.oops(w, r, wh, err)
 		return
 	}
+	open := s.staffOpen(wh)
 	var cats []ownerCat
 	for _, x := range secs {
 		for _, c := range x.Categories {
-			rows, total, err := s.DB.Result(c.ID)
+			rows, total, err := s.DB.Result(c.ID, open)
 			if err != nil {
 				s.oops(w, r, wh, err)
 				return
 			}
-			voters, err := s.DB.VotesBy(c.ID)
+			voters, err := s.DB.VotesBy(c.ID, open)
 			if err != nil {
 				s.oops(w, r, wh, err)
 				return
@@ -507,14 +542,15 @@ func (s *Server) ownerPage(w http.ResponseWriter, r *http.Request, wh who, extra
 		s.oops(w, r, wh, err)
 		return
 	}
-	d := map[string]any{"Cats": cats, "SignIns": ins, "Invites": inv, "Base": strings.TrimRight(s.C.BaseURL, "/") + "/invite/"}
+	d := map[string]any{"Cats": cats, "SignIns": ins, "Invites": inv, "StaffOpen": open, "Base": strings.TrimRight(s.C.BaseURL, "/") + "/invite/"}
 	maps.Copy(d, extra)
 	s.render(w, r, wh, "owner", http.StatusOK, d)
 }
 
 const inviteTTL = 24 * time.Hour
 
-// staffCheck says why a /v2/users/:login answer can't have a link: "" when it is 42 Madrid's active staff.
+// staffCheck says why a /v2/users/:login answer can't have a link: "" when it is 42 Madrid's staff, current or former
+// (an account that left keeps staff? and loses active?; owner 2026-12-17).
 func staffCheck(u map[string]any, now time.Time) string {
 	role, kind, reason := rules.Who(u, now)
 	switch {
@@ -522,15 +558,13 @@ func staffCheck(u map[string]any, now time.Time) string {
 		return "own.inv_campus"
 	case role != rules.Voter || kind != core.Staff:
 		return "own.inv_notstaff"
-	case !core.Bool(u, "active?"):
-		return "own.inv_inactive"
 	}
 	return ""
 }
 
 // adminInvite (the owner only): personal sign-in links for 42 Madrid's staff, who can't use the awards' 42 app (42
 // lets staff use only apps staff own and certify). Each login is read with the app's token: it must exist and be
-// active staff with Madrid as primary campus. A login with an unused link keeps it.
+// staff, current or former, with Madrid as primary campus. A login with an unused link keeps it.
 func (s *Server) adminInvite(w http.ResponseWriter, r *http.Request, wh who) {
 	logins := strings.Fields(strings.NewReplacer(",", " ", ";", " ").Replace(strings.ToLower(r.PostFormValue("logins"))))
 	if len(logins) > 100 {
@@ -565,7 +599,7 @@ func (s *Server) adminInvite(w http.ResponseWriter, r *http.Request, wh who) {
 	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": msgs})
 }
 
-// adminInviteAll (the owner only): a link for every active staff member of 42 Madrid, from one list read.
+// adminInviteAll (the owner only): a link for every staff account of 42 Madrid, current or former, from one list read.
 func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
@@ -573,7 +607,7 @@ func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) 
 	err := s.API.Pages(ctx, fmt.Sprintf("/v2/campus/%d/users", core.MadridCampus), url.Values{"filter[staff?]": {"true"}}, 1,
 		func(context.Context) error { return nil }, func(b []any) {
 			for _, x := range b {
-				if u, _ := x.(map[string]any); u != nil && core.Bool(u, "staff?") && core.Bool(u, "active?") {
+				if u, _ := x.(map[string]any); u != nil && core.Bool(u, "staff?") {
 					staff = append(staff, u)
 				}
 			}
@@ -597,7 +631,7 @@ func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) 
 			made++
 		}
 	}
-	slog.Info("staff invites, all", "active", len(staff), "made", made)
+	slog.Info("staff invites, all", "staff", len(staff), "made", made)
 	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.inv_all", len(staff), made)}})
 }
 
@@ -963,7 +997,7 @@ func (s *Server) checkVoters(ctx context.Context) (int, error) {
 
 // adminExport: every category's count as CSV (nominee logins and votes; no voter).
 func (s *Server) adminExport(w http.ResponseWriter, r *http.Request, wh who) {
-	secs, res, err := s.resultViews(false)
+	secs, res, err := s.resultViews(false, s.staffOpen(wh))
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return

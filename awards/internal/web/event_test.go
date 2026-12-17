@@ -863,6 +863,95 @@ func TestOwnerLedger(t *testing.T) {
 	}
 }
 
+// Staff's votes stay out of the panel's tallies, voters and CSV until the session gives the key; five wrong keys lock
+// that login out of trying.
+func TestStaffVotesKey(t *testing.T) {
+	e := setup(t)
+	e.srv.C.StaffVotesKey = "k-test"
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	e.db.SetAdmin("bob", "admin")
+	bob, _ := e.signIn(t, "bob")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Drunk", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.Vote(1, "ana", "student", "bob", t0)
+	e.db.Vote(1, "sam", "staff", "bob", t0)
+	seen := func(c *http.Client) (cat, own, csv bool) {
+		_, b := get(t, c, e.ts.URL+"/admin/categories/1")
+		_, o := get(t, c, e.ts.URL+"/admin/owner")
+		_, x := get(t, c, e.ts.URL+"/admin/export.csv")
+		return contains(b, "users/sam"), contains(o, "users/sam"), contains(x, ",2,")
+	}
+	if a, b, c := seen(boss); a || b || c {
+		t.Fatal("hidden without the key", a, b, c)
+	}
+	_, page := get(t, boss, e.ts.URL+"/admin")
+	csrf := csrfField.FindStringSubmatch(page)[1]
+	if r := postForm(t, boss, e.ts.URL+"/admin/staff-votes", url.Values{"csrf": {csrf}, "key": {"nope"}}); r.Request.URL.RawQuery != "msg=staff_wrong" {
+		t.Fatal("wrong key", r.Request.URL)
+	}
+	postForm(t, boss, e.ts.URL+"/admin/staff-votes", url.Values{"csrf": {csrf}, "key": {"k-test"}})
+	if a, b, c := seen(boss); !a || !b || !c {
+		t.Fatal("shown with the key, everywhere", a, b, c)
+	}
+	if a, _, _ := seen(bob); a {
+		t.Fatal("only for the session that gave it")
+	}
+	postForm(t, boss, e.ts.URL+"/admin/staff-votes", url.Values{"csrf": {csrf}, "lock": {"1"}})
+	if a, _, _ := seen(boss); a {
+		t.Fatal("hidden again")
+	}
+	_, bp := get(t, bob, e.ts.URL+"/admin")
+	bc := csrfField.FindStringSubmatch(bp)[1]
+	for range 5 {
+		postForm(t, bob, e.ts.URL+"/admin/staff-votes", url.Values{"csrf": {bc}, "key": {"x"}})
+	}
+	if r := postForm(t, bob, e.ts.URL+"/admin/staff-votes", url.Values{"csrf": {bc}, "key": {"k-test"}}); r.Request.URL.RawQuery != "msg=staff_locked" {
+		t.Fatal("five wrong keys lock it", r.Request.URL)
+	}
+	if _, b := get(t, e.client(), e.ts.URL+"/results"); contains(b, "users/sam") {
+		t.Fatal("nothing public changes", b)
+	}
+}
+
+// Once the last category closes, the landing and /announce.json switch to the "after" texts the owner set; the panel
+// keeps showing both sets to edit.
+func TestAfterTexts(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "A", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "B", From: t0.Add(-time.Hour), To: t0.Add(2 * time.Hour)})
+	for k, v := range map[string]string{"announce_en": "Vote until four", "lead_en": "Come and vote", "lead_in_en": "Vote now",
+		"after_announce_en": "Results at five", "after_lead_en": "Voting is over", "after_lead_in_en": "Thanks for voting"} {
+		e.db.SetSetting(k, v)
+	}
+	_, body := get(t, e.client(), e.ts.URL+"/")
+	if !contains(body, "Vote until four") || !contains(body, "Come and vote") || contains(body, "Results at five") {
+		t.Fatal("before the last close: the usual texts", body)
+	}
+	e.clock.Add(int64(90 * time.Minute)) // A closed, B still open
+	if _, body := get(t, e.client(), e.ts.URL+"/"); contains(body, "Results at five") {
+		t.Fatal("not while a category still takes votes")
+	}
+	e.clock.Add(int64(time.Hour))
+	_, body = get(t, e.client(), e.ts.URL+"/")
+	if !contains(body, "Results at five") || !contains(body, "Voting is over") || contains(body, "Vote until four") || contains(body, "Come and vote") {
+		t.Fatal("after the last close: the after texts", body)
+	}
+	ana, _ := e.signIn(t, "ana")
+	if _, body := get(t, ana, e.ts.URL+"/"); !contains(body, "Thanks for voting") || contains(body, "Vote now") {
+		t.Fatal("signed in, after", body)
+	}
+	if _, body := get(t, e.client(), e.ts.URL+"/announce.json"); !contains(body, "Results at five") {
+		t.Fatal("ravazque.info's notice too", body)
+	}
+	boss, _ := e.signIn(t, "boss")
+	if _, body := get(t, boss, e.ts.URL+"/admin"); !contains(body, ">Vote until four</textarea>") || !contains(body, ">Results at five</textarea>") {
+		t.Fatal("the panel edits both", body)
+	}
+}
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
@@ -942,7 +1031,7 @@ func TestStaffInvite(t *testing.T) {
 	}
 }
 
-// The links as a list: logins checked one by one (exists, staff, active, Madrid), every active staff member at once
+// The links as a list: logins checked one by one (exists, staff, Madrid; former staff too), every staff member at once
 // (one request), all kept on the owner's page with their state until used or a day old; a link can be taken back.
 func TestStaffInviteList(t *testing.T) {
 	e := setup(t)
@@ -962,29 +1051,34 @@ func TestStaffInviteList(t *testing.T) {
 	}
 	link := regexp.MustCompile(`https://awards\.test/invite/[A-Za-z0-9_-]{20,}`)
 	body := post("/admin/invite", url.Values{"logins": {"sam, boss ghost\nold far"}})
-	for _, want := range []string{"boss: not 42 Madrid staff", "far: not at 42 Madrid", "ghost: not found on 42", "old: not active", "sam: link made"} {
+	for _, want := range []string{"boss: not 42 Madrid staff", "far: not at 42 Madrid", "ghost: not found on 42", "old: link made", "sam: link made"} {
 		if !contains(body, want) {
 			t.Fatal(want, body)
 		}
 	}
-	links := func(b string) []string { return slices.Compact(link.FindAllString(b, -1)) } // a link shows three times: field, copy, list
+	links := func(b string) []string { l := link.FindAllString(b, -1); slices.Sort(l); return slices.Compact(l) } // a link shows three times: field, copy, list
 	first := links(body)
-	if len(first) != 1 {
-		t.Fatal("one link, sam's", first)
+	if len(first) != 2 {
+		t.Fatal("two links, old's and sam's", first)
 	}
 	if _, page := get(t, boss, e.ts.URL+"/admin/owner"); !contains(page, first[0]) || !contains(page, `data-copy`) {
 		t.Fatal("kept on the page, to copy", page)
 	}
-	if body := post("/admin/invite", url.Values{"logins": {"sam"}}); !contains(body, "sam: already has a link") || len(links(body)) != 1 || links(body)[0] != first[0] {
+	if body := post("/admin/invite", url.Values{"logins": {"sam"}}); !contains(body, "sam: already has a link") || !slices.Contains(links(body), first[0]) {
 		t.Fatal("the same link again, not a new one", body)
 	}
-	if body := post("/admin/invite/all", url.Values{}); !contains(body, "1 active staff") || !contains(body, first[0]) || contains(body, "users/old") {
-		t.Fatal("every active staff member at once", body)
+	if body := post("/admin/invite/all", url.Values{}); !contains(body, "2 staff (current and former): 0 new links") || !contains(body, first[0]) || !contains(body, "users/old") {
+		t.Fatal("every staff member, current and former, at once", body)
 	}
-	if body := post("/admin/invite/sam/delete", url.Values{}); contains(body, first[0]) {
-		t.Fatal("taken back", body)
+	left := links(post("/admin/invite/sam/delete", url.Values{}))
+	if len(left) != 1 {
+		t.Fatal("sam's taken back, old's kept", left)
 	}
-	if code, _ := get(t, e.client(), strings.Replace(first[0], "https://awards.test", e.ts.URL, 1)); code != 410 {
+	gone := first[0]
+	if gone == left[0] {
+		gone = first[1]
+	}
+	if code, _ := get(t, e.client(), strings.Replace(gone, "https://awards.test", e.ts.URL, 1)); code != 410 {
 		t.Fatal("a link taken back no longer works", code)
 	}
 }

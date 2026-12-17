@@ -15,7 +15,7 @@ import (
 
 func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	ev := s.event()
+	ev := s.shown()
 	now := s.now()
 	collab, err := s.DB.Collaborators()
 	if err != nil {
@@ -77,12 +77,14 @@ type event struct {
 	AnnounceEN, AnnounceES string
 	LeadEN, LeadES         string // the landing's own texts; empty = the site's
 	LeadInEN, LeadInES     string // the landing's lead for the signed in; empty = none
-	CTAEN, CTAES           string
-	WhoEN, WhoES           string
-	TickerEN, TickerES     string // the ticker's phrases, one a line
-	Theme                  string // the palette: one of themes
-	Open, Close            time.Time
-	Notice                 bool
+	// After*: the same three once the last category has closed (shown); empty = the usual one
+	AfterAnnounceEN, AfterAnnounceES, AfterLeadEN, AfterLeadES, AfterLeadInEN, AfterLeadInES string
+	CTAEN, CTAES                                                                             string
+	WhoEN, WhoES                                                                             string
+	TickerEN, TickerES                                                                       string // the ticker's phrases, one a line
+	Theme                                                                                    string // the palette: one of themes
+	Open, Close                                                                              time.Time
+	Notice                                                                                   bool
 	// the landing's blocks the owner hid
 	HideCountdown, HideWho, HideCredits, HideTicker bool
 	PhotoRound                                      bool   // the collaborators' photos round, else square
@@ -120,7 +122,9 @@ func (s *Server) event() event {
 	t := func(k string) time.Time { v, _ := time.Parse(time.RFC3339, s.DB.Setting(k)); return v }
 	g, on := s.DB.Setting, func(k string) bool { return s.DB.Setting(k) == "1" }
 	e := event{NameEN: g("name_en"), NameES: g("name_es"), AnnounceEN: g("announce_en"), AnnounceES: g("announce_es"),
-		LeadEN: g("lead_en"), LeadES: g("lead_es"), LeadInEN: g("lead_in_en"), LeadInES: g("lead_in_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
+		LeadEN: g("lead_en"), LeadES: g("lead_es"), LeadInEN: g("lead_in_en"), LeadInES: g("lead_in_es"),
+		AfterAnnounceEN: g("after_announce_en"), AfterAnnounceES: g("after_announce_es"), AfterLeadEN: g("after_lead_en"), AfterLeadES: g("after_lead_es"),
+		AfterLeadInEN: g("after_lead_in_en"), AfterLeadInES: g("after_lead_in_es"), CTAEN: g("cta_en"), CTAES: g("cta_es"), WhoEN: g("who_en"), WhoES: g("who_es"),
 		TickerEN: g("ticker_en"), TickerES: g("ticker_es"), Theme: theme(g("theme")), Open: t("open_at"), Close: t("close_at"),
 		Notice: on("notice"), HideCountdown: on("hide_countdown"), HideWho: on("hide_who"), HideCredits: on("hide_credits"), HideTicker: on("hide_ticker"),
 		PhotoRound: g("photo_shape") == "round", Hero: pick(heroes, g("hero"))}
@@ -130,9 +134,24 @@ func (s *Server) event() event {
 	return e
 }
 
+// shown: the event as visitors see it: once the last category has closed, its After* texts replace the usual ones.
+func (s *Server) shown() event {
+	e := s.event()
+	if last := s.DB.LastVoteTo(); last.IsZero() || s.now().Before(last) {
+		return e
+	}
+	for _, f := range [][2]*string{{&e.AnnounceEN, &e.AfterAnnounceEN}, {&e.AnnounceES, &e.AfterAnnounceES}, {&e.LeadEN, &e.AfterLeadEN},
+		{&e.LeadES, &e.AfterLeadES}, {&e.LeadInEN, &e.AfterLeadInEN}, {&e.LeadInES, &e.AfterLeadInES}} {
+		if *f[1] != "" {
+			*f[0] = *f[1]
+		}
+	}
+	return e
+}
+
 // announce: the public facts ravazque.info reads for its notice. Nothing personal.
 func (s *Server) announce(w http.ResponseWriter, r *http.Request) {
-	e := s.event()
+	e := s.shown()
 	name := func(v string) string {
 		if v == "" {
 			return s.C.Name
@@ -294,7 +313,7 @@ type resultView struct {
 	Total int
 }
 
-func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView, error) {
+func (s *Server) resultViews(released, staff bool) ([]sectionView, map[int64]resultView, error) {
 	now := s.now()
 	secs, err := s.sectionViews("", nil, false) // released: every category, those not out yet shown pending (results.html)
 	if err != nil {
@@ -306,7 +325,7 @@ func (s *Server) resultViews(released bool) ([]sectionView, map[int64]resultView
 			if released && !c.Visible(now) {
 				continue
 			}
-			rows, total, err := s.DB.Result(c.ID)
+			rows, total, err := s.DB.Result(c.ID, staff)
 			if err != nil {
 				return nil, nil, err
 			}
@@ -327,7 +346,7 @@ func (s *Server) results(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
-	secs, res, err := s.resultViews(true)
+	secs, res, err := s.resultViews(true, true)
 	if err != nil {
 		s.oops(w, r, wh, err)
 		return

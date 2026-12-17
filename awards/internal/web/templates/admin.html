@@ -49,6 +49,18 @@
     <div class="field"><label>{{$.T "adm.lead_in_en"}}<textarea name="lead_in_en" maxlength="600" rows="3">{{.LeadInEN}}</textarea></label></div>
     <div class="field"><label>{{$.T "adm.lead_in_es"}}<textarea name="lead_in_es" maxlength="600" rows="3">{{.LeadInES}}</textarea></label></div>
   </div>
+  <h3>{{$.T "adm.after"}}</h3>
+  <p class="muted">{{$.T "adm.after_help"}}</p>
+  <div class="row">
+    <div class="field"><label>{{$.T "adm.announce_en"}}<textarea name="after_announce_en" maxlength="600" rows="2">{{.AfterAnnounceEN}}</textarea></label></div>
+    <div class="field"><label>{{$.T "adm.announce_es"}}<textarea name="after_announce_es" maxlength="600" rows="2">{{.AfterAnnounceES}}</textarea></label></div>
+  </div>
+  <div class="row">
+    <div class="field"><label>{{$.T "adm.lead_en"}}<textarea name="after_lead_en" maxlength="600" rows="3">{{.AfterLeadEN}}</textarea></label></div>
+    <div class="field"><label>{{$.T "adm.lead_es"}}<textarea name="after_lead_es" maxlength="600" rows="3">{{.AfterLeadES}}</textarea></label></div>
+    <div class="field"><label>{{$.T "adm.lead_in_en"}}<textarea name="after_lead_in_en" maxlength="600" rows="3">{{.AfterLeadInEN}}</textarea></label></div>
+    <div class="field"><label>{{$.T "adm.lead_in_es"}}<textarea name="after_lead_in_es" maxlength="600" rows="3">{{.AfterLeadInES}}</textarea></label></div>
+  </div>
   <div class="row">
     <div class="field"><label>{{$.T "adm.cta_en"}}<input type="text" name="cta_en" maxlength="60" value="{{.CTAEN}}" placeholder="{{$.T "landing.go_vote"}}"></label></div>
     <div class="field"><label>{{$.T "adm.cta_es"}}<input type="text" name="cta_es" maxlength="60" value="{{.CTAES}}"></label></div>
@@ -103,6 +115,14 @@
 
 <section class="admin-sec" id="categories" aria-labelledby="categories-t">
 <h2 id="categories-t">{{.T "adm.sections"}}</h2>
+{{if .D.StaffKeySet}}<div class="staff-votes" id="staffvotes"><h3>{{.T "adm.staff_votes"}}</h3>
+{{if .D.StaffOpen}}<p class="muted">{{.T "adm.staff_shown"}}</p>
+<form method="post" action="/admin/staff-votes"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="lock" value="1"><button class="btn small ghost">{{.T "adm.staff_lock"}}</button></form>
+{{else}}<p class="muted">{{.T "adm.staff_hidden"}}</p>
+<form class="form" method="post" action="/admin/staff-votes"><input type="hidden" name="csrf" value="{{.CSRF}}">
+<div class="row"><div class="field"><label>{{.T "adm.staff_key"}}<input type="password" name="key" required autocomplete="off"></label></div></div>
+<p class="actions"><button class="btn small">{{.T "adm.staff_open"}}</button></p></form>{{end}}</div>
+{{else}}<p class="muted">{{.T "adm.staff_unset"}}</p>{{end}}
 {{if .D.Sections}}<details class="release release-all"><summary>{{.T "adm.publish_all"}}</summary>
 <p class="muted">{{.T "adm.publish_all_help"}}</p>
 {{with (index .D.Sections 0).Cats}}{{template "releaseform" (releaseForm $ "/admin/release" (index . 0).Reveal)}}{{else}}{{template "releaseform" (releaseForm $ "/admin/release" nil)}}{{end}}
