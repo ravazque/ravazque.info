@@ -15,6 +15,8 @@
     <tr><th scope="col" class="num">#</th><th scope="col">Login</th><th scope="col">{{$.T "me.name"}}</th><th scope="col" class="num">{{$.T "adm.votes"}}</th><th scope="col">{{$.T "adm.voted_by"}}</th></tr>
     {{range .Rows}}<tr><td class="num">{{.Rank}}</td><td>{{template "u" .Login}}</td><td>{{.Name}}</td><td class="num">{{.Votes}}</td><td class="voters">{{range $j, $v := index $oc.Voters .Login}}{{if $j}}, {{end}}{{template "u" $v}}{{end}}</td></tr>{{end}}
   </table></div>{{end}}
+  {{if .Not}}<details class="novote"><summary>{{$.T "own.novote" (len .Not)}}</summary>
+  <p class="voters">{{range $j, $p := .Not}}{{if $j}}, {{end}}{{template "u" $p.Login}}{{end}}</p></details>{{end}}
 </div>
 {{else}}<p class="muted">{{.T "adm.no_cats"}}</p>{{end}}
 </section>

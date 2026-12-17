@@ -378,5 +378,6 @@
  "own.when": "Cuándo",
  "own.none": "Aún no ha entrado nadie.",
  "pol.what.5": "Cada entrada: tu login, tu estado y cuándo, para que la organización sepa quién ha entrado.",
- "vote.no_vote": "Sin voto"
+ "vote.no_vote": "Sin voto",
+ "own.novote": "Sin votar (%d)"
 }

@@ -832,6 +832,11 @@ func TestOwnerLedger(t *testing.T) {
 	if !contains(body, "<td class=\"nw\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/sam\" rel=\"noopener\" target=\"_blank\">sam</a></td>") || !contains(body, `class="tag staff"`) || !contains(body, "<td class=\"nw\"><a class=\"ulink\" href=\"https://profile.intra.42.fr/users/ana\" rel=\"noopener\" target=\"_blank\">ana</a></td>") {
 		t.Fatal("the sign-ins, staff marked", body)
 	}
+	nv := body[strings.Index(body, `class="novote"`):]
+	nv = nv[:strings.Index(nv, "</details>")]
+	if !contains(nv, "Not voted (2)") || !contains(nv, "users/boss\"") || !contains(nv, "users/sam\"") || contains(nv, "users/ana\"") || contains(nv, "users/bob\"") {
+		t.Fatal("who signed in and has not voted in it", nv)
+	}
 	if _, panel := get(t, boss, e.ts.URL+"/admin"); !contains(panel, `href="/admin/owner"`) {
 		t.Fatal("linked from the panel", panel)
 	}

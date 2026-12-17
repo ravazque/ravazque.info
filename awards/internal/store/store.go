@@ -645,6 +645,12 @@ func (s *Store) Voters() ([]Voter, error) {
 	return out, rows.Err()
 }
 
+// NotVoted: everyone who signed in and has cast no vote in the category.
+func (s *Store) NotVoted(category int64) ([]Person, error) {
+	return s.people(`SELECT login, display_name FROM users WHERE login NOT IN (SELECT voter_login FROM votes WHERE category_id = ?)
+		ORDER BY login`, category)
+}
+
 func (s *Store) SaveCheck(login, kindNow string, now time.Time) error {
 	_, err := s.db.Exec(`INSERT INTO voter_checks (login, kind_now, checked_at) VALUES (?, ?, ?)
 		ON CONFLICT DO UPDATE SET kind_now = excluded.kind_now, checked_at = excluded.checked_at`, login, kindNow, now.Unix())

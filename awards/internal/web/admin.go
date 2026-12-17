@@ -460,6 +460,7 @@ type ownerCat struct {
 	Rows   []store.Tally
 	Voters map[string][]string
 	Total  int
+	Not    []store.Person // signed in, no vote here
 }
 
 // adminOwner (the owner only): every category's votes with who cast them, in one place, and the latest sign-ins.
@@ -482,7 +483,12 @@ func (s *Server) adminOwner(w http.ResponseWriter, r *http.Request, wh who) {
 				s.oops(w, r, wh, err)
 				return
 			}
-			cats = append(cats, ownerCat{c, rows, voters, total})
+			not, err := s.DB.NotVoted(c.ID)
+			if err != nil {
+				s.oops(w, r, wh, err)
+				return
+			}
+			cats = append(cats, ownerCat{c, rows, voters, total, not})
 		}
 	}
 	ins, err := s.DB.SignIns(1000)

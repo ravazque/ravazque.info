@@ -378,5 +378,6 @@
  "own.when": "When",
  "own.none": "Nobody has signed in yet.",
  "pol.what.5": "Each sign-in: your login, your state and when, so the organizer can see who has come in.",
- "vote.no_vote": "No vote"
+ "vote.no_vote": "No vote",
+ "own.novote": "Not voted (%d)"
 }

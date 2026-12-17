@@ -40,10 +40,12 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	code, state := r.URL.Query().Get("code"), r.URL.Query().Get("state")
 	c, err := r.Cookie(stateCookie)
 	if code == "" || state == "" || err != nil || subtle.ConstantTimeCompare([]byte(state), []byte(c.Value)) != 1 {
+		slog.Warn("sign-in failed", "step", "state", "code", code != "", "cookie", err == nil, "oauth_error", r.URL.Query().Get("error"))
 		http.Error(w, "Invalid sign-in state. Please start again.", http.StatusBadRequest)
 		return
 	}
-	if !s.allow("signin:"+clientIP(r), 10, 10*time.Minute) {
+	if !s.allow("signin:"+clientIP(r), 60, 10*time.Minute) { // a campus shares one address: room for a crowd
+		slog.Warn("sign-in refused", "step", "rate")
 		http.Error(w, "Too many sign-in attempts. Try again in a few minutes.", http.StatusTooManyRequests)
 		return
 	}
@@ -51,22 +53,26 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	tok, err := s.API.ExchangeCode(ctx, code)
 	if err != nil {
+		slog.Warn("sign-in failed", "step", "token", "err", err)
 		http.Redirect(w, r, "/?error=signin", http.StatusSeeOther)
 		return
 	}
 	me, err := s.API.Me(ctx, tok)
 	if err != nil {
+		slog.Warn("sign-in failed", "step", "me", "err", err)
 		http.Redirect(w, r, "/?error=signin", http.StatusSeeOther)
 		return
 	}
 	now := s.now()
 	role, kind, reason := rules.Who(me, now)
 	if role == rules.Refused {
+		slog.Info("sign-in refused", "kind", kind, "reason", reason) // no login: who tried stays unknown
 		http.Redirect(w, r, "/refused?reason="+reason, http.StatusSeeOther)
 		return
 	}
 	login := core.Str(me, "login")
 	if s.role(login) == "" && s.siteOpen().IsZero() {
+		slog.Info("sign-in refused", "kind", kind, "reason", "soon")
 		http.Redirect(w, r, "/?error=soon", http.StatusSeeOther) // nothing stored while no opening date is set; once set, students sign in (and are nominees) before it
 		return
 	}
@@ -85,6 +91,7 @@ func (s *Server) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.setCookie(w, sessionCookie, sid, int(sessionTTL.Seconds()))
+	slog.Info("sign-in", "kind", kind)
 	http.Redirect(w, r, "/vote", http.StatusSeeOther)
 }
 
