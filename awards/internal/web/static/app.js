@@ -173,3 +173,9 @@ if (hero) {
   addEventListener("resize", fit);
   document.fonts?.ready.then(fit);
 }
+// the owner's staff links: a button copies its link
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (!b || !navigator.clipboard) return;
+  navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = b.dataset.done; });
+});

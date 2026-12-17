@@ -46,7 +46,8 @@ func Open(path string) (*Store, error) {
 	for _, c := range [][3]string{{"categories", "reveal_top", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "show_votes", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_names", "INTEGER NOT NULL DEFAULT 1"}, {"categories", "release_at", "INTEGER NOT NULL DEFAULT 0"},
 		{"categories", "show_photos", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "strike_vetoed", "INTEGER NOT NULL DEFAULT 0"},
-		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "staff_only", "INTEGER NOT NULL DEFAULT 0"}, {"collaborators", "hidden", "INTEGER NOT NULL DEFAULT 0"}} {
+		{"categories", "draft", "INTEGER NOT NULL DEFAULT 0"}, {"categories", "staff_only", "INTEGER NOT NULL DEFAULT 0"}, {"collaborators", "hidden", "INTEGER NOT NULL DEFAULT 0"},
+		{"invites", "token", "TEXT NOT NULL DEFAULT ''"}} {
 		var n int
 		if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, c[0], c[1]).Scan(&n); err != nil {
 			db.Close()
@@ -132,15 +133,60 @@ type Invite struct {
 	ID          int64
 }
 
-// CreateInvite replaces login's unused links with a new one, live for ttl; expired ones go.
-func (s *Store) CreateInvite(in Invite, ttl time.Duration, now time.Time) (string, error) {
-	token := Token()
-	if _, err := s.db.Exec(`DELETE FROM invites WHERE expires <= ? OR (login = ? AND used = 0)`, now.Unix(), in.Login); err != nil {
-		return "", err
+// CreateInvite gives login a link live for ttl, or hands back the unused one it has (made=false); expired ones go.
+func (s *Store) CreateInvite(in Invite, ttl time.Duration, now time.Time) (token string, made bool, err error) {
+	if _, err := s.db.Exec(`DELETE FROM invites WHERE expires <= ? AND used = 0`, now.Unix()); err != nil {
+		return "", false, err
 	}
-	_, err := s.db.Exec(`INSERT INTO invites (hash, login, id42, name, expires) VALUES (?, ?, ?, ?, ?)`,
-		hash(token), in.Login, in.ID, in.Name, now.Add(ttl).Unix())
-	return token, err
+	err = s.db.QueryRow(`SELECT token FROM invites WHERE login = ? AND used = 0 AND token != '' ORDER BY expires DESC LIMIT 1`, in.Login).Scan(&token)
+	if err == nil {
+		return token, false, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", false, err
+	}
+	token = Token()
+	_, err = s.db.Exec(`INSERT INTO invites (hash, login, id42, name, expires, token) VALUES (?, ?, ?, ?, ?, ?)`,
+		hash(token), in.Login, in.ID, in.Name, now.Add(ttl).Unix(), token)
+	return token, err == nil, err
+}
+
+// InviteRow is a link on the owner's page: live (Used zero) or used.
+type InviteRow struct {
+	Invite
+	Token   string
+	Expires time.Time
+	Used    time.Time
+}
+
+// Invites lists the live and the used links, unused first, by login.
+func (s *Store) Invites(now time.Time) ([]InviteRow, error) {
+	rows, err := s.db.Query(`SELECT login, name, id42, token, expires, used FROM invites WHERE used > 0 OR expires > ?
+		ORDER BY used > 0, login`, now.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []InviteRow
+	for rows.Next() {
+		var r InviteRow
+		var exp, used int64
+		if err := rows.Scan(&r.Login, &r.Name, &r.ID, &r.Token, &exp, &used); err != nil {
+			return nil, err
+		}
+		r.Expires = time.Unix(exp, 0)
+		if used > 0 {
+			r.Used = time.Unix(used, 0)
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// RevokeInvite takes back login's unused links.
+func (s *Store) RevokeInvite(login string) error {
+	_, err := s.db.Exec(`DELETE FROM invites WHERE login = ? AND used = 0`, login)
+	return err
 }
 
 // Invite is nil unless the token is unused and live; use=true spends it, once whoever asks at the same time.

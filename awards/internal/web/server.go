@@ -158,6 +158,8 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
 	m.HandleFunc("GET /admin/owner", s.owner(s.adminOwner))
 	m.HandleFunc("POST /admin/invite", s.owner(s.adminInvite))
+	m.HandleFunc("POST /admin/invite/all", s.owner(s.adminInviteAll))
+	m.HandleFunc("POST /admin/invite/{login}/delete", s.owner(s.adminInviteDelete))
 	m.HandleFunc("GET /invite/{token}", s.invite)
 	m.HandleFunc("POST /invite/{token}", s.inviteUse)
 	m.HandleFunc("POST /admin/settings", s.manager(s.adminSettings))

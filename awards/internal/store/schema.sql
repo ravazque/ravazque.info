@@ -107,5 +107,6 @@ CREATE TABLE IF NOT EXISTS invites (
   id42 INTEGER NOT NULL,
   name TEXT NOT NULL,
   expires INTEGER NOT NULL,
-  used INTEGER NOT NULL DEFAULT 0
+  used INTEGER NOT NULL DEFAULT 0,
+  token TEXT NOT NULL DEFAULT '' -- kept so the owner's page shows the link until it is used or a day old
 );

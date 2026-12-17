@@ -129,6 +129,17 @@ func (p page) T(key string, args ...any) string {
 	return v
 }
 
+// Msg is a text to show later: its key and the values it takes.
+type Msg struct {
+	Key  string
+	Args []any
+}
+
+func msg(key string, args ...any) Msg { return Msg{key, args} }
+
+// M shows a Msg.
+func (p page) M(m Msg) string { return p.T(m.Key, m.Args...) }
+
 // SecTitle is a section's title; one without a title is named after the event, so renaming the event renames it.
 func (p page) SecTitle(en, es string) string {
 	if t := p.Pick(en, es); t != "" {

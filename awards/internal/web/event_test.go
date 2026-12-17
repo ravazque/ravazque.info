@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -880,7 +881,7 @@ func TestStaffInvite(t *testing.T) {
 	_, page := get(t, boss, e.ts.URL+"/admin/owner")
 	csrf := csrfField.FindStringSubmatch(page)[1]
 	invite := func(c *http.Client, csrf, login string) (int, string) {
-		r, err := c.PostForm(e.ts.URL+"/admin/invite", url.Values{"csrf": {csrf}, "login": {login}})
+		r, err := c.PostForm(e.ts.URL+"/admin/invite", url.Values{"csrf": {csrf}, "logins": {login}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -894,7 +895,7 @@ func TestStaffInvite(t *testing.T) {
 		t.Fatal("the owner gets the link", code, body)
 	}
 	u := strings.Replace(link.FindString(body), "https://awards.test", e.ts.URL, 1)
-	if _, body := invite(boss, csrf, "ana"); link.FindString(body) != "" || !contains(body, "Only for 42 Madrid staff") {
+	if _, body := invite(boss, csrf, "boss"); !contains(body, "boss: not 42 Madrid staff") {
 		t.Fatal("a student signs in with 42", body)
 	}
 	_, bp := get(t, bob, e.ts.URL+"/admin")
@@ -938,5 +939,52 @@ func TestStaffInvite(t *testing.T) {
 	e.clock.Add(int64(25 * time.Hour))
 	if code, _ := get(t, other, u2); code != 410 {
 		t.Fatal("a day long", code)
+	}
+}
+
+// The links as a list: logins checked one by one (exists, staff, active, Madrid), every active staff member at once
+// (one request), all kept on the owner's page with their state until used or a day old; a link can be taken back.
+func TestStaffInviteList(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	_, page := get(t, boss, e.ts.URL+"/admin/owner")
+	csrf := csrfField.FindStringSubmatch(page)[1]
+	post := func(path string, v url.Values) string {
+		v.Set("csrf", csrf)
+		r, err := boss.PostForm(e.ts.URL+path, v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return string(b)
+	}
+	link := regexp.MustCompile(`https://awards\.test/invite/[A-Za-z0-9_-]{20,}`)
+	body := post("/admin/invite", url.Values{"logins": {"sam, boss ghost\nold far"}})
+	for _, want := range []string{"boss: not 42 Madrid staff", "far: not at 42 Madrid", "ghost: not found on 42", "old: not active", "sam: link made"} {
+		if !contains(body, want) {
+			t.Fatal(want, body)
+		}
+	}
+	links := func(b string) []string { return slices.Compact(link.FindAllString(b, -1)) } // a link shows three times: field, copy, list
+	first := links(body)
+	if len(first) != 1 {
+		t.Fatal("one link, sam's", first)
+	}
+	if _, page := get(t, boss, e.ts.URL+"/admin/owner"); !contains(page, first[0]) || !contains(page, `data-copy`) {
+		t.Fatal("kept on the page, to copy", page)
+	}
+	if body := post("/admin/invite", url.Values{"logins": {"sam"}}); !contains(body, "sam: already has a link") || len(links(body)) != 1 || links(body)[0] != first[0] {
+		t.Fatal("the same link again, not a new one", body)
+	}
+	if body := post("/admin/invite/all", url.Values{}); !contains(body, "1 active staff") || !contains(body, first[0]) || contains(body, "users/old") {
+		t.Fatal("every active staff member at once", body)
+	}
+	if body := post("/admin/invite/sam/delete", url.Values{}); contains(body, first[0]) {
+		t.Fatal("taken back", body)
+	}
+	if code, _ := get(t, e.client(), strings.Replace(first[0], "https://awards.test", e.ts.URL, 1)); code != 410 {
+		t.Fatal("a link taken back no longer works", code)
 	}
 }

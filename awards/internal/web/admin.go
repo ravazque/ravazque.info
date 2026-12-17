@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"fmt"
 	"image/png"
 	"io"
 	"log/slog"
@@ -501,40 +502,112 @@ func (s *Server) ownerPage(w http.ResponseWriter, r *http.Request, wh who, extra
 		s.oops(w, r, wh, err)
 		return
 	}
-	d := map[string]any{"Cats": cats, "SignIns": ins}
+	inv, err := s.DB.Invites(s.now())
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	d := map[string]any{"Cats": cats, "SignIns": ins, "Invites": inv, "Base": strings.TrimRight(s.C.BaseURL, "/") + "/invite/"}
 	maps.Copy(d, extra)
 	s.render(w, r, wh, "owner", http.StatusOK, d)
 }
 
 const inviteTTL = 24 * time.Hour
 
-// adminInvite (the owner only): a personal sign-in link for one of 42 Madrid's staff, who can't use the awards' 42
-// app (42 lets staff use only apps staff own and certify). Read with the app's token: staff, Madrid as primary campus.
+// staffCheck says why a /v2/users/:login answer can't have a link: "" when it is 42 Madrid's active staff.
+func staffCheck(u map[string]any, now time.Time) string {
+	role, kind, reason := rules.Who(u, now)
+	switch {
+	case reason == "campus":
+		return "own.inv_campus"
+	case role != rules.Voter || kind != core.Staff:
+		return "own.inv_notstaff"
+	case !core.Bool(u, "active?"):
+		return "own.inv_inactive"
+	}
+	return ""
+}
+
+// adminInvite (the owner only): personal sign-in links for 42 Madrid's staff, who can't use the awards' 42 app (42
+// lets staff use only apps staff own and certify). Each login is read with the app's token: it must exist and be
+// active staff with Madrid as primary campus. A login with an unused link keeps it.
 func (s *Server) adminInvite(w http.ResponseWriter, r *http.Request, wh who) {
-	login := strings.ToLower(strings.TrimSpace(r.PostFormValue("login")))
-	if !validLogin.MatchString(login) {
-		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_err"})
-		return
+	logins := strings.Fields(strings.NewReplacer(",", " ", ";", " ").Replace(strings.ToLower(r.PostFormValue("logins"))))
+	if len(logins) > 100 {
+		logins = logins[:100]
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
 	defer cancel()
-	v, err := s.API.Get(ctx, "/v2/users/"+login, nil)
-	u, _ := v.(map[string]any)
-	if err != nil || u == nil {
-		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_err"})
-		return
+	var msgs []Msg
+	for _, login := range logins {
+		if !validLogin.MatchString(login) {
+			msgs = append(msgs, msg("own.inv_bad", login))
+			continue
+		}
+		v, err := s.API.Get(ctx, "/v2/users/"+login, nil)
+		u, _ := v.(map[string]any)
+		if err != nil || u == nil {
+			msgs = append(msgs, msg("own.inv_missing", login))
+			continue
+		}
+		if why := staffCheck(u, s.now()); why != "" {
+			msgs = append(msgs, msg(why, login))
+			continue
+		}
+		_, made, err := s.DB.CreateInvite(store.Invite{Login: login, Name: core.Str(u, "displayname"), ID: int64(core.Int(u, "id"))}, inviteTTL, s.now())
+		if err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		msgs = append(msgs, msg(map[bool]string{true: "own.inv_made", false: "own.inv_kept"}[made], login))
 	}
-	if role, kind, _ := rules.Who(u, s.now()); role != rules.Voter || kind != core.Staff {
-		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_not_staff"})
-		return
-	}
-	token, err := s.DB.CreateInvite(store.Invite{Login: login, Name: core.Str(u, "displayname"), ID: int64(core.Int(u, "id"))}, inviteTTL, s.now())
+	slog.Info("staff invites", "asked", len(logins))
+	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": msgs})
+}
+
+// adminInviteAll (the owner only): a link for every active staff member of 42 Madrid, from one list read.
+func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	var staff []map[string]any
+	err := s.API.Pages(ctx, fmt.Sprintf("/v2/campus/%d/users", core.MadridCampus), url.Values{"filter[staff?]": {"true"}}, 1,
+		func(context.Context) error { return nil }, func(b []any) {
+			for _, x := range b {
+				if u, _ := x.(map[string]any); u != nil && core.Bool(u, "staff?") && core.Bool(u, "active?") {
+					staff = append(staff, u)
+				}
+			}
+		})
 	if err != nil {
+		s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.inv_list_err")}})
+		return
+	}
+	made := 0
+	for _, u := range staff {
+		login := core.Str(u, "login")
+		if !validLogin.MatchString(login) || strings.HasPrefix(login, "3b3-") {
+			continue
+		}
+		_, n, err := s.DB.CreateInvite(store.Invite{Login: login, Name: core.Str(u, "displayname"), ID: int64(core.Int(u, "id"))}, inviteTTL, s.now())
+		if err != nil {
+			s.oops(w, r, wh, err)
+			return
+		}
+		if n {
+			made++
+		}
+	}
+	slog.Info("staff invites, all", "active", len(staff), "made", made)
+	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.inv_all", len(staff), made)}})
+}
+
+// adminInviteDelete (the owner only): takes back a login's unused link.
+func (s *Server) adminInviteDelete(w http.ResponseWriter, r *http.Request, wh who) {
+	if err := s.DB.RevokeInvite(r.PathValue("login")); err != nil {
 		s.oops(w, r, wh, err)
 		return
 	}
-	slog.Info("staff invite made")
-	s.ownerPage(w, r, wh, map[string]any{"InviteFor": login, "InviteURL": strings.TrimRight(s.C.BaseURL, "/") + "/invite/" + token})
+	s.ownerPage(w, r, wh, nil)
 }
 
 // invite shows whom a link signs in, with the policy's box; looking spends nothing (a chat's preview opens links).

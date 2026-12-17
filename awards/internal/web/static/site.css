@@ -683,4 +683,6 @@ details.collab > .hide-form { margin: .75rem 0; }
 .own-cat h3 a { text-decoration: none; }
 tr.is-staff td { background: var(--brass-tint); font-weight: 700; }
 .tag.staff { border-color: var(--brass); background: var(--brass); color: var(--paper); }
-.invite-link { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem .6rem; margin-top: .5rem; }
+.invite-link { flex: 1 1 18rem; min-width: 0; box-sizing: border-box; font: inherit; font-size: .85rem; padding: .4rem .5rem; }
+.inv-row { display: flex; gap: .5rem; align-items: center; }
+.invite-all { width: 100%; box-sizing: border-box; font: .85rem/1.5 ui-monospace, monospace; padding: .5rem; }

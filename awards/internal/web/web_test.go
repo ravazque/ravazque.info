@@ -46,6 +46,8 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 				img = map[string]any{"link": "http://" + r.Host + "/cdn/ana.jpg", "versions": map[string]any{"small": "http://" + r.Host + "/cdn/small/ana.jpg"}}
 			}
 			json.NewEncoder(w).Encode(map[string]any{"login": l, "displayname": l + " Name", "image": img})
+		case "/v2/campus/22/users": // filter[staff?]=true: staff only, active or not
+			json.NewEncoder(w).Encode([]any{me["sam"], me["old"]})
 		case "/v2/cursus/21/cursus_users":
 			// every voter asked for is now blackholed: the Cursus ended and the account closed
 			var out []any
@@ -61,6 +63,10 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 		default:
 			if u := me[strings.TrimPrefix(r.URL.Path, "/v2/users/")]; u != nil && strings.HasPrefix(r.URL.Path, "/v2/users/") {
 				json.NewEncoder(w).Encode(u) // a user read with the app's token (a staff invitation)
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, "/v2/users/") {
+				w.WriteHeader(404) // no such login
 				return
 			}
 			t.Errorf("unexpected 42 request %s", r.URL)
@@ -80,6 +86,8 @@ func person(id int, login string, staff bool, campus int) map[string]any {
 		"campus_users": []any{map[string]any{"campus_id": campus, "is_primary": true}},
 		"cursus_users": []any{map[string]any{"cursus_id": 21, "grade": "Learner", "begin_at": "2024-10-01T08:00:00.000Z", "end_at": nil}}}
 }
+
+func inactive(u map[string]any) map[string]any { u["active?"] = false; return u }
 
 type env struct {
 	srv   *Server
@@ -111,7 +119,7 @@ func setupWith(t *testing.T, dev bool) *env {
 	t.Cleanup(func() { db.Close() })
 	api42srv := fake42(t, map[string]map[string]any{
 		"ana": person(900001, "ana", false, 22), "bob": person(900002, "bob", false, 22), "sam": person(900003, "sam", true, 22),
-		"far": person(900004, "far", false, 1), "boss": person(900005, "boss", false, 22),
+		"far": person(900004, "far", false, 1), "boss": person(900005, "boss", false, 22), "old": inactive(person(900006, "old", true, 22)),
 	})
 	t.Cleanup(api42srv.Close)
 	api := api42.New([]api42.App{{UID: "u", Secret: "s"}}, "https://awards.test/auth/callback", testLimiter{}, nil)

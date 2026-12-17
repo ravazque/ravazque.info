@@ -8,13 +8,25 @@
 <section class="admin-sec" id="invite" aria-labelledby="invite-t">
 <h2 id="invite-t">{{.T "own.invite"}}</h2>
 <p class="muted">{{.T "own.invite_help"}}</p>
-{{with .D.InviteURL}}<div class="note ok" role="status"><p>{{$.T "own.invite_for" $.D.InviteFor}}</p><input class="invite-link" type="text" readonly value="{{.}}" aria-label="{{$.T "own.invite"}}"></div>{{end}}
-{{with .D.InviteErr}}<p class="note bad" role="alert">{{$.T .}}</p>{{end}}
+{{with .D.InviteMsgs}}<ul class="note" role="status">{{range .}}<li>{{$.M .}}</li>{{end}}</ul>{{end}}
 <form class="form" method="post" action="/admin/invite#invite">
   <input type="hidden" name="csrf" value="{{.CSRF}}">
-  <div class="row"><div class="field"><label>Login<input type="text" name="login" required autocomplete="off" spellcheck="false"></label></div></div>
-  <p><button class="btn">{{.T "own.invite_btn"}}</button></p>
+  <div class="row"><div class="field"><label>{{.T "own.inv_logins"}}<input type="text" name="logins" required autocomplete="off" spellcheck="false"></label></div></div>
+  <p class="actions"><button class="btn">{{.T "own.invite_btn"}}</button></p>
 </form>
+<form method="post" action="/admin/invite/all#invite"><input type="hidden" name="csrf" value="{{.CSRF}}"><p><button class="btn ghost">{{.T "own.inv_all_btn"}}</button></p></form>
+{{if .D.Invites}}<div class="scroll"><table class="invites">
+  <tr><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col">{{.T "own.inv_state"}}</th><th scope="col">{{.T "own.inv_link"}}</th><th scope="col"><span class="sr">{{.T "own.inv_revoke"}}</span></th></tr>
+  {{range .D.Invites}}<tr>
+    <td class="nw">{{template "u" .Login}}</td><td>{{.Name}}</td>
+    <td class="nw">{{if not .Used.IsZero}}<span class="tag ok">{{$.T "own.inv_used"}}</span>{{else}}{{$.T "own.inv_until" ($.Date .Expires)}}{{end}}</td>
+    <td>{{if and .Used.IsZero .Token}}<span class="inv-row"><input class="invite-link" type="text" readonly value="{{$.D.Base}}{{.Token}}" aria-label="{{$.T "own.inv_link"}} {{.Login}}"><button type="button" class="btn small" data-copy="{{$.D.Base}}{{.Token}}" data-done="{{$.T "own.inv_copied"}}">{{$.T "own.inv_copy"}}</button></span>{{else if .Used.IsZero}}<span class="muted">{{$.T "own.inv_hidden"}}</span>{{end}}</td>
+    <td>{{if .Used.IsZero}}<form method="post" action="/admin/invite/{{.Login}}/delete#invite"><input type="hidden" name="csrf" value="{{$.CSRF}}"><button class="btn small ghost">{{$.T "own.inv_revoke"}}</button></form>{{end}}</td>
+  </tr>{{end}}
+</table></div>
+<details class="novote"><summary>{{.T "own.inv_all_text"}}</summary><textarea class="invite-all" readonly rows="8">{{range .D.Invites}}{{if and .Used.IsZero .Token}}{{.Login}}: {{$.D.Base}}{{.Token}}
+{{end}}{{end}}</textarea></details>
+{{else}}<p class="muted">{{.T "own.inv_none"}}</p>{{end}}
 </section>
 
 <section class="admin-sec" id="votes" aria-labelledby="votes-t">
