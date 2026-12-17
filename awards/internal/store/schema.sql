@@ -100,3 +100,12 @@ CREATE TABLE IF NOT EXISTS signins (
   at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS signins_at ON signins (at);
+-- a staff member's personal sign-in link (42 lets staff use only apps staff own and certify); the token only as its hash
+CREATE TABLE IF NOT EXISTS invites (
+  hash TEXT PRIMARY KEY,
+  login TEXT NOT NULL,
+  id42 INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  expires INTEGER NOT NULL,
+  used INTEGER NOT NULL DEFAULT 0
+);

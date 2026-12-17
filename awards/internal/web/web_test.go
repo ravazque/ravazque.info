@@ -59,6 +59,10 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 			}
 			json.NewEncoder(w).Encode(out)
 		default:
+			if u := me[strings.TrimPrefix(r.URL.Path, "/v2/users/")]; u != nil && strings.HasPrefix(r.URL.Path, "/v2/users/") {
+				json.NewEncoder(w).Encode(u) // a user read with the app's token (a staff invitation)
+				return
+			}
 			t.Errorf("unexpected 42 request %s", r.URL)
 			w.WriteHeader(404)
 		}

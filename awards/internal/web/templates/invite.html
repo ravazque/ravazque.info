@@ -1,0 +1,9 @@
+{{define "title"}}{{.T "inv.title"}}{{end}}
+{{define "content"}}
+<h1>{{.T "inv.title"}}</h1>
+<p class="lead">{{.T "inv.lead" .D.In.Login .D.In.Name}}</p>
+<form class="signin" method="post">
+  <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>{{.T "landing.accept_after"}}.</span></label>
+  <p class="cta"><button class="btn">{{.T "inv.go"}}</button></p>
+</form>
+{{end}}

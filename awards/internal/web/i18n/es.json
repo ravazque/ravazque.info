@@ -104,7 +104,7 @@
  "pol.what.4": "Tu sesión, como huella de un token aleatorio (la cookie guarda el token).",
  "pol.what.no": "Tu token de acceso de 42 se usa una vez para saber quién eres y nunca se guarda. 42 envía tu email y otros datos del perfil en esa respuesta: se descartan al momento, nunca se guardan. No se lee tu puesto ni ubicación en el campus.",
  "pol.cand.t": "Entrar te hace candidato",
- "pol.cand.b": "Aceptar esta política y entrar pone tu login y nombre en las listas de candidatos, donde cualquiera que haya entrado puede verlos y votarte; en las categorías donde el admin activa las fotos, tu foto de 42 aparece a su lado. El admin puede dejar fuera a cualquiera de una categoría (fuera de la lista, o tachado) o limitar una categoría a candidatos que elija entre quienes han entrado. Nadie es candidato sin haber entrado, salvo el staff en sus propias categorías. El staff también vota y es candidato como los demás en cuanto acepta esta política. Además, en las categorías del staff (las que empiezan por «Staff») el admin añade como candidatos a las cuentas de staff de 42 Madrid creadas desde 2025 o activas, aunque no hayan entrado: su login, nombre visible y foto pequeña de 42, leídos de la API de 42 una sola vez. Quien sea staff y no quiera aparecer puede escribir al contacto de arriba y se le quita, con su foto, en el momento.",
+ "pol.cand.b": "Aceptar esta política y entrar pone tu login y nombre en las listas de candidatos, donde cualquiera que haya entrado puede verlos y votarte; en las categorías donde el admin activa las fotos, tu foto de 42 aparece a su lado. El admin puede dejar fuera a cualquiera de una categoría (fuera de la lista, o tachado) o limitar una categoría a candidatos que elija entre quienes han entrado. Nadie es candidato sin haber entrado, salvo el staff en sus propias categorías. El staff también vota y es candidato como los demás en cuanto acepta esta política. Además, en las categorías del staff (las que empiezan por «Staff») el admin añade como candidatos a las cuentas de staff de 42 Madrid creadas desde 2025 o activas, aunque no hayan entrado: su login, nombre visible y foto pequeña de 42, leídos de la API de 42 una sola vez. Quien sea staff y no quiera aparecer puede escribir al contacto de arriba y se le quita, con su foto, en el momento. Como 42 no deja al staff usar esta app, el staff entra con un enlace personal que le da el admin: sirve una vez durante 24 horas, se guarda solo su huella junto al login, nombre e id de 42 leídos de la API, y al abrirlo aceptas esta política igual que al entrar con 42.",
  "pol.votes.t": "Los votos no son secretos para el admin",
  "pol.votes.b": "Tu voto se guarda con tu login para que cada persona vote una vez y se pueda comprobar el fraude. Solo los admins (quien organiza y los co-admins que nombre) pueden ver quién votó a quién; nadie más. Los resultados publicados muestran candidatos, su posición y, si el admin lo decide, porcentajes o recuentos de votos; nunca votantes.",
  "pol.check.t": "Comprobación de votantes",
@@ -379,5 +379,16 @@
  "own.none": "Aún no ha entrado nadie.",
  "pol.what.5": "Cada entrada: tu login, tu estado y cuándo, para que la organización sepa quién ha entrado.",
  "vote.no_vote": "Sin voto",
- "own.novote": "Sin votar (%d)"
+ "own.novote": "Sin votar (%d)",
+ "own.invite": "Enlaces de entrada del staff",
+ "own.invite_help": "42 solo deja al staff usar apps que sean del staff y estén certificadas por el staff, así que el staff no puede entrar aquí con 42. Crea un enlace personal para un login de staff y mándaselo por privado: quien lo abra entra como esa persona. Un solo uso y 24 horas; uno nuevo sustituye al anterior.",
+ "own.invite_btn": "Crear enlace",
+ "own.invite_for": "Enlace para %s (un uso, 24 h):",
+ "own.invite_not_staff": "Solo para el staff de 42 Madrid: los demás entran con 42.",
+ "own.invite_err": "No se ha podido leer ese login en 42.",
+ "inv.title": "Tu invitación",
+ "inv.lead": "Este enlace te hace entrar como %s (%s) sin 42: 42 no deja al staff usar esta app. Sirve una sola vez.",
+ "inv.go": "Entrar",
+ "err.invite.title": "Este enlace ya no sirve",
+ "err.invite.body": "Ya se ha usado o tiene más de un día. Pide uno nuevo a la organización."
 }

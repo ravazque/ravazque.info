@@ -27,11 +27,11 @@ import (
 // end at start; raise it too when a change must be accepted before going on (v4 added the photo, which is only taken
 // at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way;
 // v6 logs each sign-in, also only at a sign-in; v7 lets staff vote and makes them nominees only once they accept it;
-// v8 says the admin adds staff accounts by hand as nominees of the staff categories).
+// v8 says the admin adds staff accounts by hand as nominees of the staff categories; v9 adds staff's sign-in links).
 const (
-	PolicyVersion  = 8 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
+	PolicyVersion  = 9 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
 	PolicySessions = 3
-	PolicyUpdated  = "2026-12-16"
+	PolicyUpdated  = "2026-12-17"
 )
 
 const (
@@ -157,6 +157,9 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
 	m.HandleFunc("GET /admin/owner", s.owner(s.adminOwner))
+	m.HandleFunc("POST /admin/invite", s.owner(s.adminInvite))
+	m.HandleFunc("GET /invite/{token}", s.invite)
+	m.HandleFunc("POST /invite/{token}", s.inviteUse)
 	m.HandleFunc("POST /admin/settings", s.manager(s.adminSettings))
 	m.HandleFunc("POST /admin/collaborators", s.manager(s.adminSaveCollaborator))
 	m.HandleFunc("POST /admin/collaborators/{id}", s.manager(s.adminSaveCollaborator))

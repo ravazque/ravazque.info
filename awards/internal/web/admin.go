@@ -18,6 +18,7 @@ import (
 
 	"ravazque.info/server/core"
 
+	"ravazque.info/awards/internal/rules"
 	"ravazque.info/awards/internal/store"
 )
 
@@ -465,6 +466,10 @@ type ownerCat struct {
 
 // adminOwner (the owner only): every category's votes with who cast them, in one place, and the latest sign-ins.
 func (s *Server) adminOwner(w http.ResponseWriter, r *http.Request, wh who) {
+	s.ownerPage(w, r, wh, nil)
+}
+
+func (s *Server) ownerPage(w http.ResponseWriter, r *http.Request, wh who, extra map[string]any) {
 	secs, err := s.DB.Sections()
 	if err != nil {
 		s.oops(w, r, wh, err)
@@ -496,7 +501,84 @@ func (s *Server) adminOwner(w http.ResponseWriter, r *http.Request, wh who) {
 		s.oops(w, r, wh, err)
 		return
 	}
-	s.render(w, r, wh, "owner", http.StatusOK, map[string]any{"Cats": cats, "SignIns": ins})
+	d := map[string]any{"Cats": cats, "SignIns": ins}
+	maps.Copy(d, extra)
+	s.render(w, r, wh, "owner", http.StatusOK, d)
+}
+
+const inviteTTL = 24 * time.Hour
+
+// adminInvite (the owner only): a personal sign-in link for one of 42 Madrid's staff, who can't use the awards' 42
+// app (42 lets staff use only apps staff own and certify). Read with the app's token: staff, Madrid as primary campus.
+func (s *Server) adminInvite(w http.ResponseWriter, r *http.Request, wh who) {
+	login := strings.ToLower(strings.TrimSpace(r.PostFormValue("login")))
+	if !validLogin.MatchString(login) {
+		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_err"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	v, err := s.API.Get(ctx, "/v2/users/"+login, nil)
+	u, _ := v.(map[string]any)
+	if err != nil || u == nil {
+		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_err"})
+		return
+	}
+	if role, kind, _ := rules.Who(u, s.now()); role != rules.Voter || kind != core.Staff {
+		s.ownerPage(w, r, wh, map[string]any{"InviteErr": "own.invite_not_staff"})
+		return
+	}
+	token, err := s.DB.CreateInvite(store.Invite{Login: login, Name: core.Str(u, "displayname"), ID: int64(core.Int(u, "id"))}, inviteTTL, s.now())
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	slog.Info("staff invite made")
+	s.ownerPage(w, r, wh, map[string]any{"InviteFor": login, "InviteURL": strings.TrimRight(s.C.BaseURL, "/") + "/invite/" + token})
+}
+
+// invite shows whom a link signs in, with the policy's box; looking spends nothing (a chat's preview opens links).
+func (s *Server) invite(w http.ResponseWriter, r *http.Request) {
+	in, err := s.DB.Invite(r.PathValue("token"), false, s.now())
+	if err != nil || in == nil {
+		s.fail(w, r, s.whoIs(r), http.StatusGone, "err.invite")
+		return
+	}
+	s.render(w, r, s.whoIs(r), "invite", http.StatusOK, map[string]any{"In": in})
+}
+
+// inviteUse signs the link's person in, as the 42 callback would, once the policy is accepted; the link is spent.
+func (s *Server) inviteUse(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Sec-Fetch-Site") == "cross-site" {
+		s.fail(w, r, who{}, http.StatusForbidden, "err.form")
+		return
+	}
+	if r.PostFormValue("accept") != "1" {
+		http.Redirect(w, r, r.URL.Path, http.StatusSeeOther)
+		return
+	}
+	now := s.now()
+	in, err := s.DB.Invite(r.PathValue("token"), true, now)
+	if err != nil || in == nil {
+		s.fail(w, r, who{}, http.StatusGone, "err.invite")
+		return
+	}
+	if err := s.DB.SaveUser(store.User{ID: in.ID, Login: in.Login, Name: in.Name, Kind: string(core.Staff),
+		ConsentVersion: PolicyVersion, ConsentAt: now, FirstSeen: now}); err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	if err := s.DB.RecordSignIn(in.Login, string(core.Staff), now); err != nil {
+		slog.Warn("sign-in log", "err", err)
+	}
+	sid, err := s.DB.CreateSession(in.Login, sessionTTL, now)
+	if err != nil {
+		s.oops(w, r, who{}, err)
+		return
+	}
+	s.setCookie(w, sessionCookie, sid, int(sessionTTL.Seconds()))
+	slog.Info("sign-in", "kind", core.Staff, "via", "invite")
+	http.Redirect(w, r, "/vote", http.StatusSeeOther)
 }
 
 // adminHideCollaborator: on=1 takes a collaborator off the landing, on=0 puts them back.

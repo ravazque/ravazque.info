@@ -3,7 +3,19 @@
 <p class="back"><a class="backlink" href="/admin"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>{{.T "adm.title"}}</span></a></p>
 <h1>{{.T "own.title"}}</h1>
 <p class="lead">{{.T "own.lead"}}</p>
-<nav class="tabs" aria-label="{{.T "own.title"}}"><a href="#votes">{{.T "own.votes"}}</a><a href="#signins">{{.T "own.signins"}}</a></nav>
+<nav class="tabs" aria-label="{{.T "own.title"}}"><a href="#invite">{{.T "own.invite"}}</a><a href="#votes">{{.T "own.votes"}}</a><a href="#signins">{{.T "own.signins"}}</a></nav>
+
+<section class="admin-sec" id="invite" aria-labelledby="invite-t">
+<h2 id="invite-t">{{.T "own.invite"}}</h2>
+<p class="muted">{{.T "own.invite_help"}}</p>
+{{with .D.InviteURL}}<div class="note ok" role="status"><p>{{$.T "own.invite_for" $.D.InviteFor}}</p><input class="invite-link" type="text" readonly value="{{.}}" aria-label="{{$.T "own.invite"}}"></div>{{end}}
+{{with .D.InviteErr}}<p class="note bad" role="alert">{{$.T .}}</p>{{end}}
+<form class="form" method="post" action="/admin/invite#invite">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="row"><div class="field"><label>Login<input type="text" name="login" required autocomplete="off" spellcheck="false"></label></div></div>
+  <p><button class="btn">{{.T "own.invite_btn"}}</button></p>
+</form>
+</section>
 
 <section class="admin-sec" id="votes" aria-labelledby="votes-t">
 <h2 id="votes-t">{{.T "own.votes"}}</h2>

@@ -683,3 +683,4 @@ details.collab > .hide-form { margin: .75rem 0; }
 .own-cat h3 a { text-decoration: none; }
 tr.is-staff td { background: var(--brass-tint); font-weight: 700; }
 .tag.staff { border-color: var(--brass); background: var(--brass); color: var(--paper); }
+.invite-link { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem .6rem; margin-top: .5rem; }

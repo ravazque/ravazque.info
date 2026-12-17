@@ -126,6 +126,37 @@ func (s *Store) User(login string) (*User, error) {
 type Session struct{ Login, CSRF string }
 
 // CreateSession returns the cookie's token; only its hash is stored.
+// Invite is a staff member's sign-in link, as the owner made it.
+type Invite struct {
+	Login, Name string
+	ID          int64
+}
+
+// CreateInvite replaces login's unused links with a new one, live for ttl; expired ones go.
+func (s *Store) CreateInvite(in Invite, ttl time.Duration, now time.Time) (string, error) {
+	token := Token()
+	if _, err := s.db.Exec(`DELETE FROM invites WHERE expires <= ? OR (login = ? AND used = 0)`, now.Unix(), in.Login); err != nil {
+		return "", err
+	}
+	_, err := s.db.Exec(`INSERT INTO invites (hash, login, id42, name, expires) VALUES (?, ?, ?, ?, ?)`,
+		hash(token), in.Login, in.ID, in.Name, now.Add(ttl).Unix())
+	return token, err
+}
+
+// Invite is nil unless the token is unused and live; use=true spends it, once whoever asks at the same time.
+func (s *Store) Invite(token string, use bool, now time.Time) (*Invite, error) {
+	q := `SELECT login, name, id42 FROM invites WHERE hash = ?1 AND used = 0 AND expires > ?2`
+	if use {
+		q = `UPDATE invites SET used = ?2 WHERE hash = ?1 AND used = 0 AND expires > ?2 RETURNING login, name, id42`
+	}
+	var in Invite
+	err := s.db.QueryRow(q, hash(token), now.Unix()).Scan(&in.Login, &in.Name, &in.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return &in, err
+}
+
 func (s *Store) CreateSession(login string, ttl time.Duration, now time.Time) (string, error) {
 	token := Token()
 	_, err := s.db.Exec(`INSERT INTO sessions (hash, login, csrf, expires) VALUES (?, ?, ?, ?)`,
@@ -738,7 +769,7 @@ func (s *Store) Purge(days int, now time.Time) (bool, error) {
 	defer tx.Rollback()
 	for _, q := range []string{
 		`UPDATE votes SET voter_login = 'anon-' || rowid, voter_kind = '' WHERE voter_login NOT LIKE 'anon-%'`,
-		`DELETE FROM voter_checks`, `DELETE FROM signins`, `DELETE FROM sessions`, `DELETE FROM users`, `DELETE FROM images WHERE key LIKE 'user:%'`,
+		`DELETE FROM voter_checks`, `DELETE FROM invites`, `DELETE FROM signins`, `DELETE FROM sessions`, `DELETE FROM users`, `DELETE FROM images WHERE key LIKE 'user:%'`,
 	} {
 		if _, err := tx.Exec(q); err != nil {
 			return false, fmt.Errorf("purge: %w", err)

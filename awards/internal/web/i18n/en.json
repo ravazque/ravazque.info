@@ -104,7 +104,7 @@
  "pol.what.4": "Your session, as a fingerprint of a random token (the cookie holds the token).",
  "pol.what.no": "Your 42 access token is used once to read who you are and is never stored. 42 sends your email and other profile details with that answer: they are dropped at once, never kept. No campus seat or location is read.",
  "pol.cand.t": "Signing in makes you a nominee",
- "pol.cand.b": "Accepting this policy and signing in puts your login and name on the nominee lists, where everyone signed in can see them and vote for you; in the categories where the admin turns photos on, your 42 photo shows beside them. The admin can leave anyone out of a category (left out of the list, or shown struck through) or keep a category to nominees they choose among those who signed in. Nobody becomes a nominee without signing in, except staff in their own categories. Staff vote too and are nominees like everyone else once they accept this policy. Besides, in the staff categories (those starting with «Staff») the admin adds as nominees 42 Madrid's staff accounts created since 2025 or still active, even if they have not signed in: their login, display name and small 42 photo, read from the 42 API once. Any staff member who would rather not appear can write to the contact above and is taken out, photo included, at once.",
+ "pol.cand.b": "Accepting this policy and signing in puts your login and name on the nominee lists, where everyone signed in can see them and vote for you; in the categories where the admin turns photos on, your 42 photo shows beside them. The admin can leave anyone out of a category (left out of the list, or shown struck through) or keep a category to nominees they choose among those who signed in. Nobody becomes a nominee without signing in, except staff in their own categories. Staff vote too and are nominees like everyone else once they accept this policy. Besides, in the staff categories (those starting with «Staff») the admin adds as nominees 42 Madrid's staff accounts created since 2025 or still active, even if they have not signed in: their login, display name and small 42 photo, read from the 42 API once. Any staff member who would rather not appear can write to the contact above and is taken out, photo included, at once. As 42 doesn't let staff use this app, staff sign in with a personal link the admin hands them: it works once within 24 hours, only its fingerprint is kept beside the login, name and 42 id read from the API, and opening it you accept this policy as when signing in with 42.",
  "pol.votes.t": "Votes are not secret from the admin",
  "pol.votes.b": "Your vote is stored with your login so each person votes once and fraud can be checked. Only the admins (the organizer and the co-admins they name) can see who voted for whom; nobody else ever does. Published results show nominees, their ranking and, if the admin chooses, percentages or vote counts; never voters.",
  "pol.check.t": "Checking voters after voting",
@@ -379,5 +379,16 @@
  "own.none": "Nobody has signed in yet.",
  "pol.what.5": "Each sign-in: your login, your state and when, so the organizer can see who has come in.",
  "vote.no_vote": "No vote",
- "own.novote": "Not voted (%d)"
+ "own.novote": "Not voted (%d)",
+ "own.invite": "Staff sign-in links",
+ "own.invite_help": "42 lets staff use only apps that staff own and certify, so staff can't sign in here with 42. Make a personal link for one staff login and send it in private: whoever opens it signs in as that person. One use, 24 hours; a new link replaces the last.",
+ "own.invite_btn": "Make link",
+ "own.invite_for": "Link for %s (one use, 24 h):",
+ "own.invite_not_staff": "Only for 42 Madrid staff: everyone else signs in with 42.",
+ "own.invite_err": "That login could not be read from 42.",
+ "inv.title": "Your invitation",
+ "inv.lead": "This link signs you in as %s (%s) without 42: 42 doesn't let staff use this app. It works once.",
+ "inv.go": "Sign in",
+ "err.invite.title": "This link no longer works",
+ "err.invite.body": "It was already used or is more than a day old. Ask the organizer for a new one."
 }

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -866,4 +867,76 @@ func must[T any](v T, err error) T {
 		panic(err)
 	}
 	return v
+}
+
+// Staff can't use the awards' 42 app (42 lets staff use only apps staff own and certify): the owner hands each one a
+// personal link instead, one use, a day long, read with the app's token to know they are 42 Madrid staff.
+func TestStaffInvite(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	e.db.SetAdmin("bob", "admin")
+	bob, _ := e.signIn(t, "bob")
+	_, page := get(t, boss, e.ts.URL+"/admin/owner")
+	csrf := csrfField.FindStringSubmatch(page)[1]
+	invite := func(c *http.Client, csrf, login string) (int, string) {
+		r, err := c.PostForm(e.ts.URL+"/admin/invite", url.Values{"csrf": {csrf}, "login": {login}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return r.StatusCode, string(b)
+	}
+	link := regexp.MustCompile(`https://awards\.test/invite/[A-Za-z0-9_-]{20,}`)
+	code, body := invite(boss, csrf, "sam")
+	if code != 200 || link.FindString(body) == "" {
+		t.Fatal("the owner gets the link", code, body)
+	}
+	u := strings.Replace(link.FindString(body), "https://awards.test", e.ts.URL, 1)
+	if _, body := invite(boss, csrf, "ana"); link.FindString(body) != "" || !contains(body, "Only for 42 Madrid staff") {
+		t.Fatal("a student signs in with 42", body)
+	}
+	_, bp := get(t, bob, e.ts.URL+"/admin")
+	if code, _ := invite(bob, csrfField.FindStringSubmatch(bp)[1], "sam"); code != 404 {
+		t.Fatal("only the owner", code)
+	}
+	guest := e.client()
+	if code, body := get(t, guest, u); code != 200 || !contains(body, "sam") || !contains(body, `name="accept"`) {
+		t.Fatal("the link shows who it signs in", code, body)
+	}
+	if code, _ := get(t, guest, u); code != 200 {
+		t.Fatal("looking does not spend it (a chat's preview opens links)", code)
+	}
+	r, _ := guest.PostForm(u, url.Values{})
+	r.Body.Close()
+	if _, body := get(t, guest, e.ts.URL+"/me"); contains(body, "sam") {
+		t.Fatal("no session without accepting the policy")
+	}
+	r, _ = guest.PostForm(u, url.Values{"accept": {"1"}})
+	r.Body.Close()
+	if r.Request.URL.Path != "/vote" {
+		t.Fatal("in, to the vote", r.Request.URL)
+	}
+	if usr, err := e.db.User("sam"); err != nil || usr.Kind != "staff" || usr.ID != 900003 || usr.ConsentVersion != PolicyVersion {
+		t.Fatal("saved as a sign-in is", usr, err)
+	}
+	if n, _ := e.db.SignIns(100); len(n) != 3 {
+		t.Fatal("logged as a sign-in", len(n))
+	}
+	other := e.client()
+	if code, _ := get(t, other, u); code != 410 {
+		t.Fatal("used once", code)
+	}
+	r, _ = other.PostForm(u, url.Values{"accept": {"1"}})
+	r.Body.Close()
+	if r.StatusCode != 410 {
+		t.Fatal("used once, posting too", r.StatusCode)
+	}
+	_, body = invite(boss, csrf, "sam")
+	u2 := strings.Replace(link.FindString(body), "https://awards.test", e.ts.URL, 1)
+	e.clock.Add(int64(25 * time.Hour))
+	if code, _ := get(t, other, u2); code != 410 {
+		t.Fatal("a day long", code)
+	}
 }
