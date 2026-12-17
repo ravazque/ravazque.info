@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
@@ -47,7 +48,9 @@ func fake42(t *testing.T, me map[string]map[string]any) *httptest.Server {
 			}
 			json.NewEncoder(w).Encode(map[string]any{"login": l, "displayname": l + " Name", "image": img})
 		case "/v2/campus/22/users": // filter[staff?]=true: staff only, active or not
-			json.NewEncoder(w).Encode([]any{me["sam"], me["old"]})
+			old := maps.Clone(me["old"]) // a former staff member's photo, on the CDN
+			old["image"] = map[string]any{"link": "http://" + r.Host + "/cdn/ana.jpg", "versions": map[string]any{"small": "http://" + r.Host + "/cdn/small/ana.jpg"}}
+			json.NewEncoder(w).Encode([]any{me["sam"], old})
 		case "/v2/cursus/21/cursus_users":
 			// every voter asked for is now blackholed: the Cursus ended and the account closed
 			var out []any

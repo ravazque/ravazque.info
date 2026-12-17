@@ -15,6 +15,7 @@
   <p class="actions"><button class="btn">{{.T "own.invite_btn"}}</button></p>
 </form>
 <form method="post" action="/admin/invite/all#invite"><input type="hidden" name="csrf" value="{{.CSRF}}"><p><button class="btn ghost">{{.T "own.inv_all_btn"}}</button></p></form>
+<form method="post" action="/admin/staff-nominees#invite"><input type="hidden" name="csrf" value="{{.CSRF}}"><p><button class="btn ghost">{{.T "own.nom_all_btn"}}</button></p></form>
 {{if .D.Invites}}<div class="scroll"><table class="invites">
   <tr><th scope="col">Login</th><th scope="col">{{.T "me.name"}}</th><th scope="col">{{.T "own.inv_state"}}</th><th scope="col">{{.T "own.inv_link"}}</th><th scope="col"><span class="sr">{{.T "own.inv_revoke"}}</span></th></tr>
   {{range .D.Invites}}<tr>

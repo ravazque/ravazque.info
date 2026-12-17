@@ -28,9 +28,9 @@ import (
 // at a sign-in, under the version accepted then: no need to end anyone's session; v5 takes staff's photo too, the same way;
 // v6 logs each sign-in, also only at a sign-in; v7 lets staff vote and makes them nominees only once they accept it;
 // v8 says the admin adds staff accounts by hand as nominees of the staff categories; v9 adds staff's sign-in links;
-// v10 says former staff get them too).
+// v10 says former staff get them too; v11 makes every staff account, current or former, a nominee of the staff categories).
 const (
-	PolicyVersion  = 10 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
+	PolicyVersion  = 11 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
 	PolicySessions = 3
 	PolicyUpdated  = "2026-12-17"
 )
@@ -166,6 +166,7 @@ func (s *Server) routes() {
 	m.HandleFunc("POST /admin/staff-votes", s.admin(s.adminStaffVotes))
 	m.HandleFunc("POST /admin/invite", s.owner(s.adminInvite))
 	m.HandleFunc("POST /admin/invite/all", s.owner(s.adminInviteAll))
+	m.HandleFunc("POST /admin/staff-nominees", s.owner(s.adminStaffNominees))
 	m.HandleFunc("POST /admin/invite/{login}/delete", s.owner(s.adminInviteDelete))
 	m.HandleFunc("GET /invite/{token}", s.invite)
 	m.HandleFunc("POST /invite/{token}", s.inviteUse)

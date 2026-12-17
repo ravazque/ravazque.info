@@ -599,19 +599,84 @@ func (s *Server) adminInvite(w http.ResponseWriter, r *http.Request, wh who) {
 	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": msgs})
 }
 
-// adminInviteAll (the owner only): a link for every staff account of 42 Madrid, current or former, from one list read.
-func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) {
-	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
-	defer cancel()
+// madridStaff: every 42 Madrid account tagged staff, current or former (an account that left keeps staff?), from one
+// list read; logins the site can't take and 3b3- service accounts left out.
+func (s *Server) madridStaff(ctx context.Context) ([]map[string]any, error) {
 	var staff []map[string]any
 	err := s.API.Pages(ctx, fmt.Sprintf("/v2/campus/%d/users", core.MadridCampus), url.Values{"filter[staff?]": {"true"}}, 1,
 		func(context.Context) error { return nil }, func(b []any) {
 			for _, x := range b {
 				if u, _ := x.(map[string]any); u != nil && core.Bool(u, "staff?") {
-					staff = append(staff, u)
+					if l := core.Str(u, "login"); validLogin.MatchString(l) && !strings.HasPrefix(l, "3b3-") {
+						staff = append(staff, u)
+					}
 				}
 			}
 		})
+	return staff, err
+}
+
+// adminStaffNominees (the owner only): every staff account of 42 Madrid, current or former, as a nominee of every
+// staff-only category, with their 42 photo when none is kept yet (one CDN request each).
+func (s *Server) adminStaffNominees(w http.ResponseWriter, r *http.Request, wh who) {
+	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Minute)
+	defer cancel()
+	staff, err := s.madridStaff(ctx)
+	if err != nil {
+		s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.inv_list_err")}})
+		return
+	}
+	secs, err := s.DB.Sections()
+	if err != nil {
+		s.oops(w, r, wh, err)
+		return
+	}
+	added, cats, photos := 0, 0, 0
+	for _, x := range secs {
+		for _, c := range x.Categories {
+			if !c.StaffOnly {
+				continue
+			}
+			cats++
+			have, err := s.DB.Nominees(c.ID)
+			if err != nil {
+				s.oops(w, r, wh, err)
+				return
+			}
+			for _, u := range staff {
+				login := core.Str(u, "login")
+				if slices.ContainsFunc(have, func(p store.Person) bool { return p.Login == login }) {
+					continue
+				}
+				if err := s.DB.AddNominee(c.ID, store.Person{Login: login, Name: core.Str(u, "displayname")}); err != nil {
+					s.oops(w, r, wh, err)
+					return
+				}
+				added++
+			}
+		}
+	}
+	for _, u := range staff {
+		img := core.Obj(u, "image")
+		src, key := core.Str(core.Obj(img, "versions"), "small"), store.UserPhoto(core.Str(u, "login"))
+		if src == "" || s.DB.ImageAt(key) != 0 {
+			continue
+		}
+		if b, _, err := s.API.Avatar(ctx, src); err == nil && imageType(b) != "" {
+			if s.DB.SetImage(key, imageType(b), b, s.now()) == nil {
+				photos++
+			}
+		}
+	}
+	slog.Info("staff nominees", "staff", len(staff), "added", added, "categories", cats, "photos", photos)
+	s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.nom_all", len(staff), added, cats, photos)}})
+}
+
+// adminInviteAll (the owner only): a link for every staff account of 42 Madrid, current or former, from one list read.
+func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) {
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	staff, err := s.madridStaff(ctx)
 	if err != nil {
 		s.ownerPage(w, r, wh, map[string]any{"InviteMsgs": []Msg{msg("own.inv_list_err")}})
 		return
@@ -619,9 +684,6 @@ func (s *Server) adminInviteAll(w http.ResponseWriter, r *http.Request, wh who) 
 	made := 0
 	for _, u := range staff {
 		login := core.Str(u, "login")
-		if !validLogin.MatchString(login) || strings.HasPrefix(login, "3b3-") {
-			continue
-		}
 		_, n, err := s.DB.CreateInvite(store.Invite{Login: login, Name: core.Str(u, "displayname"), ID: int64(core.Int(u, "id"))}, inviteTTL, s.now())
 		if err != nil {
 			s.oops(w, r, wh, err)

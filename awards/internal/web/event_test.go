@@ -952,6 +952,37 @@ func TestAfterTexts(t *testing.T) {
 	}
 }
 
+// Every 42 Madrid staff account, current or former, as a nominee of the staff-only categories (one list read), with
+// their photo when they have one and none is kept yet; other categories untouched.
+func TestStaffNominees(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
+	boss, _ := e.signIn(t, "boss")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Students", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Staff A", StaffOnly: true, From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "Staff B", StaffOnly: true, From: t0.Add(-time.Hour), To: t0.Add(time.Hour)})
+	e.db.AddNominee(2, store.Person{Login: "sam", Name: "sam Name"})
+	_, page := get(t, boss, e.ts.URL+"/admin/owner")
+	r, err := boss.PostForm(e.ts.URL+"/admin/staff-nominees", url.Values{"csrf": {csrfField.FindStringSubmatch(page)[1]}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(r.Body)
+	r.Body.Close()
+	if !contains(string(b), "2 staff (current and former): 3 added to 2 staff categories, 1 photo(s)") {
+		t.Fatal("the outcome", string(b))
+	}
+	for id, want := range map[int64]int{1: 0, 2: 2, 3: 2} {
+		if n := must(e.db.Nominees(id)); len(n) != want {
+			t.Fatal("category", id, n)
+		}
+	}
+	if e.db.ImageAt(store.UserPhoto("old")) == 0 || e.db.ImageAt(store.UserPhoto("sam")) != 0 {
+		t.Fatal("old's photo kept, sam has none on 42")
+	}
+}
+
 func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
