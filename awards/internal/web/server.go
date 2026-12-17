@@ -162,6 +162,7 @@ func (s *Server) routes() {
 
 	m.HandleFunc("GET /admin", s.admin(s.adminHome))
 	m.HandleFunc("GET /admin/export.csv", s.admin(s.adminExport))
+	m.HandleFunc("GET /admin/gala", s.admin(s.adminGala))
 	m.HandleFunc("GET /admin/owner", s.owner(s.adminOwner))
 	m.HandleFunc("POST /admin/staff-votes", s.admin(s.adminStaffVotes))
 	m.HandleFunc("POST /admin/invite", s.owner(s.adminInvite))
@@ -321,7 +322,11 @@ func (s *Server) allow(key string, n int, window time.Duration) bool {
 func (s *Server) render(w http.ResponseWriter, r *http.Request, wh who, name string, status int, data any) {
 	p := s.page(r, wh, data)
 	var buf bytes.Buffer
-	if err := s.pages[name].ExecuteTemplate(&buf, "layout", p); err != nil {
+	root := "layout"
+	if s.pages[name].Lookup("deck") != nil { // a page of its own (the gala's slides): no band, no footer
+		root = "deck"
+	}
+	if err := s.pages[name].ExecuteTemplate(&buf, root, p); err != nil {
 		slog.Error("render", "page", name, "err", err)
 		http.Error(w, "Internal error", http.StatusInternalServerError)
 		return

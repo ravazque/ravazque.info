@@ -425,5 +425,15 @@
  "cat.active": "Active",
  "cat.inactive": "Inactive",
  "own.active": "Active staff",
- "own.active_help": "Logins, separated by spaces or lines. In the staff categories these go on top under Active; everyone else below under Inactive. Empty = one list."
+ "own.active_help": "Logins, separated by spaces or lines. In the staff categories these go on top under Active; everyone else below under Inactive. Empty = one list.",
+ "adm.gala": "Gala slides",
+ "gala.title": "Gala",
+ "gala.kick": "The gala",
+ "gala.hello": "Nobody asked for these awards. You voted anyway.",
+ "gala.keys": "→ next · ← back · F full screen",
+ "gala.section": "Section",
+ "gala.nominees": "The nominees are",
+ "gala.winner": "And the award goes to",
+ "gala.bye_t": "That's all",
+ "gala.bye": "Congratulations to the winners, or our condolences. See you next year."
 }

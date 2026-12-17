@@ -425,5 +425,15 @@
  "cat.active": "Activos",
  "cat.inactive": "Inactivos",
  "own.active": "Staff activo",
- "own.active_help": "Logins, separados por espacios o líneas. En las categorías de staff salen arriba, en Activos; el resto debajo, en Inactivos. Vacío = una sola lista."
+ "own.active_help": "Logins, separados por espacios o líneas. En las categorías de staff salen arriba, en Activos; el resto debajo, en Inactivos. Vacío = una sola lista.",
+ "adm.gala": "Diapositivas de la gala",
+ "gala.title": "Gala",
+ "gala.kick": "La gala",
+ "gala.hello": "Nadie pidió estos premios. Votasteis igual.",
+ "gala.keys": "→ siguiente · ← atrás · F pantalla completa",
+ "gala.section": "Bloque",
+ "gala.nominees": "Los nominados son",
+ "gala.winner": "Y el premio es para",
+ "gala.bye_t": "Eso es todo",
+ "gala.bye": "Enhorabuena a los premiados, o nuestro más sentido pésame. Hasta el año que viene."
 }

@@ -1,0 +1,64 @@
+{{define "deck"}}<!DOCTYPE html>
+<html lang="{{.L}}" data-theme="{{.Theme}}"{{with .Mode}} data-mode="{{.}}"{{end}}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>{{.T "gala.title"}} · {{.Name}}</title>
+<link rel="preload" href="/static/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css?v={{.V}}">
+<link rel="stylesheet" href="/static/gala.css?v={{.V}}">
+<link rel="icon" href="{{.Favicon}}" type="image/png">
+</head>
+<body class="gala">
+<main class="deck">
+<section class="slide intro">
+  <img class="emblem" src="{{or .Logo "/static/emblem.webp"}}" width="320" height="320" alt="">
+  <p class="kick">{{.T "gala.kick"}}</p>
+  <h1>{{.Name}}</h1>
+  <p class="lead">{{.T "gala.hello"}}</p>
+  <p class="keys muted">{{.T "gala.keys"}}</p>
+</section>
+{{range .D.Sections}}{{if or .TitleEN .TitleES}}{{/* untitled: the event's name, just said by the intro */}}
+<section class="slide sec">
+  <p class="kick">{{$.T "gala.section"}}</p>
+  <h1>{{$.SecTitle .TitleEN .TitleES}}</h1>
+</section>{{end}}
+{{range .Cats}}{{$c := .}}
+<section class="slide noms">
+  {{with index $.D.Banners (print "banner:" .ID)}}<img class="sbanner" src="/media/banner/{{.}}" width="1600" height="400" alt="">{{end}}
+  <p class="kick">{{$.T "gala.nominees"}}</p>
+  <h1>{{$.Pick .TitleEN .TitleES}}</h1>
+  {{with $.Pick .DescEN .DescES}}<p class="lead">{{.}}</p>{{end}}
+  {{if .Noms}}<ul class="faces">{{range .Noms}}<li>{{template "gface" (withPage $ .)}}</li>{{end}}</ul>
+  {{else}}<p class="lead">{{$.T "res.no_votes"}}</p>{{end}}
+</section>
+{{if .Steps}}
+<section class="slide podium">
+  <p class="kick">{{$.T "gala.winner"}}</p>
+  <h2>{{$.Pick .TitleEN .TitleES}}</h2>
+  <div class="steps">{{range .Steps}}
+    <div class="step r{{.Rank}}">
+      <ul>{{range .Rows}}<li>{{template "gface" (withPage $ .)}}{{if or $c.Reveal.Votes $c.Reveal.Pct}}<span class="fig">{{if $c.Reveal.Votes}}{{if eq .Votes 1}}{{$.T "res.vote1"}}{{else}}{{$.T "res.votes" .Votes}}{{end}}{{end}}{{if and $c.Reveal.Votes $c.Reveal.Pct}} · {{end}}{{if $c.Reveal.Pct}}{{$.Pct .Votes $c.Total}} %{{end}}</span>{{end}}</li>{{end}}</ul>
+      <div class="block"><span>{{.Rank}}</span></div>
+    </div>{{end}}
+  </div>
+</section>
+{{end}}
+{{end}}
+{{end}}
+<section class="slide bye">
+  <img class="emblem" src="{{or .Logo "/static/emblem.webp"}}" width="320" height="320" alt="">
+  <p class="kick">{{.Name}}</p>
+  <h1>{{.T "gala.bye_t"}}</h1>
+  <p class="lead">{{.T "gala.bye"}}</p>
+</section>
+</main>
+<p class="count muted" aria-hidden="true"></p>
+<script src="/static/gala.js?v={{.V}}" defer></script>
+</body>
+</html>{{end}}
+
+{{/* a nominee on stage: their 42 photo, else the figure on their colour; login, then the name when it says more */}}
+{{define "gface"}}{{$p := .P}}{{with .D}}{{with and $p.D.Photos (index $p.D.Photos (print "user:" .Login))}}<img class="gpic" src="/media/user/{{$.D.Login}}?v={{.}}" width="200" height="200" alt="">{{else}}<span class="gpic mono av h{{hue .Login}}" aria-hidden="true">{{template "av"}}</span>{{end}}<b class="login">{{.Login}}</b>{{if ne .Name .Login}}<span class="name">{{.Name}}</span>{{end}}{{end}}{{end}}
