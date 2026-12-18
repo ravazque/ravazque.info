@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Keeps the pinned versions current without a bot: base images (Dockerfile, compose.yaml), the web app's npm packages
+# Keeps the pinned versions current without a bot: base images (each app's Dockerfile and compose.yaml), the web app's npm packages
 # and the GitHub Actions of the workflows.
 #   tools/update.sh check     what could be updated (the make dev* targets show it, asked at most once a day)
 #   tools/update.sh apply     apply patch and minor updates (make update); major versions are only listed
@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 
 STAMP=.update-check            # last check's summary, git-ignored; make dev* prints it, make update clears it
 HOLD="typescript"              # vue-tsc does not run on TypeScript 7 yet: lift this once it does
-FILES_IMAGES="Dockerfile compose.yaml"
+FILES_IMAGES="ravazque/Dockerfile ravazque/compose.yaml awards/Dockerfile awards/compose.yaml memoriam/Dockerfile"
 WORKFLOWS=".github/workflows/*.yml"
 
 APPLY=()   # "kind|file-or-dir|old|new|label"
@@ -78,10 +78,10 @@ check_images() {
 check_npm() {
   local json pkg cur wanted latest
   command -v npm >/dev/null || return 0
-  json=$(cd web && timeout 60 npm outdated --json 2>/dev/null || true)
+  json=$(cd ravazque/web && timeout 60 npm outdated --json 2>/dev/null || true)
   [ -n "$json" ] || return 1
   for pkg in $(jq -r 'keys[]' <<<"$json"); do
-    cur=$(jq -r --arg p "node_modules/$pkg" '.packages[$p].version // empty' web/package-lock.json)
+    cur=$(jq -r --arg p "node_modules/$pkg" '.packages[$p].version // empty' ravazque/web/package-lock.json)
     wanted=$(jq -r --arg p "$pkg" '.[$p].wanted' <<<"$json")
     latest=$(jq -r --arg p "$pkg" '.[$p].latest' <<<"$json")
     [ -n "$cur" ] || continue
@@ -143,15 +143,15 @@ case ${1:-check} in
       case $kind in
         image)  sed -i "s|$old|$new|g" "$where" ;;
         action) for f in $WORKFLOWS; do sed -i "s|${where}\(/[^@]*\)\?@${old}|${where}\1@${new}|g" "$f"; done ;;
-        npm)    [ -n "$npm_done" ] || { (cd web && npm update --no-audit --no-fund --silent); npm_done=1; } ;;
+        npm)    [ -n "$npm_done" ] || { (cd ravazque/web && npm update --no-audit --no-fund --silent); npm_done=1; } ;;
       esac
     done
     [ ${#APPLY[@]} -gt 0 ] || echo "  Everything is current."
     if [ ${#MAJOR[@]} -gt 0 ]; then echo "Newer major versions, to decide by hand:"; printf '  - %s\n' "${MAJOR[@]}"; fi
     echo "npm audit (production dependencies):"
-    (cd web && npm audit --omit=dev 2>&1 | tail -3) || true
+    (cd ravazque/web && npm audit --omit=dev 2>&1 | tail -3) || true
     echo "govulncheck (server):"
-    (cd server && go run golang.org/x/vuln/cmd/govulncheck@latest ./... 2>&1 | tail -3) || true
+    (cd ravazque/server && go run golang.org/x/vuln/cmd/govulncheck@latest ./... 2>&1 | tail -3) || true
     rm -f "$STAMP" ;;
   selftest)
     fail=0; t() { if [ "$2" = "$3" ]; then :; else echo "FAIL $1: got '$2', want '$3'"; fail=1; fi; }

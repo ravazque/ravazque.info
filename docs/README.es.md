@@ -149,17 +149,26 @@ La política completa está en la página de Privacidad de la aplicación. Probl
 ## Stack
 
 - **Servidor**: Go 1.27, solo con la biblioteca estándar. Un único binario con el cliente y la extracción de la API
-  de 42 (`server/api42/`), el análisis y las reglas del currículo (`server/core/`) y el servidor web: inicio de sesión
+  de 42 (`ravazque/server/api42/`), el análisis y las reglas del currículo (`ravazque/server/core/`) y el servidor web: inicio de sesión
   con OAuth2 de 42, una API JSON, una cola de trabajos en el propio proceso y un almacén en memoria con caducidad
-  (`server/internal/`).
+  (`ravazque/server/internal/`).
 - **Aplicación del navegador**: Vue 3.5, Vue Router 5 y TypeScript 5.9, compilada con Vite 8 e incrustada en el
-  binario (`web/`). Las gráficas son SVG y HTML propios, sin librerías de gráficas.
+  binario (`ravazque/web/`). Las gráficas son SVG y HTML propios, sin librerías de gráficas.
 - **Despliegue**: Docker Compose, Caddy 2.11 (HTTPS, cabeceras, compresión) y, en producción, un túnel de Cloudflare.
   La imagen se construye por etapas (Node 26 → Go 1.27 → distroless) y corre sin root; todas las imágenes base van
   fijadas por digest.
 - **Tests**: `testing` de Go y Vitest 5.
 
 ## Compilar y arrancar
+
+Una carpeta por sitio; todos los comandos se lanzan desde la raíz (`make awards-…` y `make memoriam-…` para los otros dos):
+
+```
+ravazque/   https://ravazque.info: server/ (Go), web/ (Vue), Dockerfile, ficheros compose, Makefile, .env
+awards/     https://awards.ravazque.info: lo mismo, con su propia app de 42, su túnel y su .env
+memoriam/   https://memoriam.ravazque.info: entra con la app de ravazque.info, así que lee ravazque/.env
+tools/      scripts comunes a las tres · docs/ · .github/ (CI)
+```
 
 ```
 make                 # lista los comandos
@@ -199,12 +208,13 @@ para `make test` y las herramientas de desarrollo.
 1. Registra una aplicación de 42 en https://profile.intra.42.fr/oauth/applications (scope `public`) con las dos
    redirect URI, `https://ravazque.info/auth/callback` y `https://localhost/auth/callback`: inicia sesión en las dos.
    Hasta dos más son opcionales y solo añaden presupuesto de peticiones.
-2. Ejecuta `make`: copia `.env.example` a `.env`. Rellénalo (abajo) y mantenlo privado (`chmod 600 .env`).
+2. Ejecuta `make dev`: copia `ravazque/.env.example` a `ravazque/.env`. Rellénalo (abajo) y mantenlo privado (modo 600).
 3. `make certs`, después `make dev-build`: https://localhost se abre en Chrome.
 
 ### Configuración
 
-Todo vive en un único `.env`, que nunca se sube al repositorio. `.env.example` explica cada valor:
+Un `.env` por aplicación de 42, que nunca se sube al repositorio, cada uno con su `.env.example` al lado: `ravazque/.env`
+(este sitio y memoriam, que entra con la misma app) y `awards/.env` (los premios). `ravazque/.env.example` explica cada valor:
 
 ```
 FT_UID, FT_SECRET            # app de 42 con la que se entra, en producción y en dev; también responde peticiones
@@ -234,7 +244,7 @@ GITHUB_REPO, GITHUB_BRANCH   #   GITHUB_TOKEN y GITHUB_REPO estén definidos)
   muchos, que las hace desplazarse, uno a dos días del kickoff sin nada después de la Piscina, y uno con todo: cada
   asiento de los clusters y cien evaluaciones recientes): datos
   sintéticos movidos a la fecha de hoy, nunca personas reales, que no pueden publicar ni actualizar. `make dev-real`
-  añade **Real · login** para los logins de `DEV_REAL_LOGINS`, guardados en `web/preview/` (solo en local). Un cambio
+  añade **Real · login** para los logins de `DEV_REAL_LOGINS`, guardados en `ravazque/web/preview/` (solo en local). Un cambio
   en el código necesita `make dev-build` de nuevo; `make dev-live` muestra al momento los cambios de la app del navegador,
   también los de `ui.json` y `colors.json` (el código del servidor sigue necesitando reconstruir). Producción recibe un
   recuento del campus hecho en dev con la importación de Server stats.
@@ -328,17 +338,17 @@ make awards-down       # para dev y producción (los votos se quedan en el volum
 make awards-logs       # sigue los logs de producción
 ```
 
-Sus ajustes van en el mismo `.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (y
-`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, y el `AWARDS_URL` de ravazque.info;
-`.env.example` explica cada uno.
+Sus ajustes van en `awards/.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (y
+`AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, `AWARDS_STAFF_VOTES_KEY`,
+`CONTROLLER_NAME` y `CONTACT_EMAIL`; `awards/.env.example` explica cada uno. El `AWARDS_URL` de ravazque.info está en `ravazque/.env`.
 
 ## CI/CD
 
 Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`:
 
-- `go`: vet, tests con el detector de carreras y govulncheck, del servidor y de los premios;
+- `go`: vet, tests con el detector de carreras y govulncheck, del servidor, de los premios y de memoriam;
 - `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador;
-- `image`: la imagen de Docker compila;
+- `image`: las tres imágenes de Docker compilan;
 - `secrets`: gitleaks sobre todo el historial, y un control de que no se sube ningún fichero privado (`.env`,
   resultados de compilación, carpetas locales).
 
@@ -349,15 +359,16 @@ menor, y después `make test`; las versiones mayores solo se listan. Cada `make 
 consulta como mucho una vez al día). Las Actions van fijadas por SHA de commit.
 
 La aplicación web no la despliega el CI: producción corre en una sola máquina (hoy un EC2 de AWS) y se actualiza allí
-con `make production`.
+con `make production`, `make awards-production` y `make memoriam-production`. `main` es lo desplegado: el trabajo va en
+ramas cortas (`web/…`, `awards/…`, `memoriam/…`, `repo/…`) que llegan a ella por un pull request con el CI en verde.
 
 ## Tests
 
 `make test` lo ejecuta todo:
 
-- los tests de Go junto a su código en `server/`. El análisis se compara con ficheros golden guardados, incluido el
+- los tests de Go junto a su código en `ravazque/server/`. El análisis se compara con ficheros golden guardados, incluido el
   orden de las claves;
-- los tests de la aplicación del navegador en `web/src/` (Vitest), que también comprueban que cada texto existe en
+- los tests de la aplicación del navegador en `ravazque/web/src/` (Vitest), que también comprueban que cada texto existe en
   los dos idiomas;
 - `tools/update.sh selftest`, las comprobaciones del propio script de actualización.
 
@@ -365,20 +376,20 @@ Los datos de prueba están anonimizados o son sintéticos.
 
 ## Personalizar
 
-- `server/core/data/colors.json`: los colores del sitio, claro y oscuro. Primero los que se cambian de uno en uno por un
+- `ravazque/server/core/data/colors.json`: los colores del sitio, claro y oscuro. Primero los que se cambian de uno en uno por un
   nombre claro (piscine, common-core, outer-core, alumni, frozen, black-hole, ok, outstanding, fail), cada uno diciendo a
   quién o qué marca, y después el resto; VS Code muestra un selector de color junto a cada valor (`colors.schema.json`).
-- `server/core/data/ui.json`: los colores neutros, tipografía, espaciado, puntos de corte y disposición de los paneles;
+- `ravazque/server/core/data/ui.json`: los colores neutros, tipografía, espaciado, puntos de corte y disposición de los paneles;
   con `colors.json`, servido como `/ui.css`.
-- `web/src/styles/spacing.css`: cada distancia y línea de cada página, sección a sección, para ajustar a mano (los
+- `ravazque/web/src/styles/spacing.css`: cada distancia y línea de cada página, sección a sección, para ajustar a mano (los
   valores negativos acercan más).
-- `web/src/styles/zoom.css`: el panel que abre una gráfica en grande (ancho, alto, posición, márgenes, alto de la
+- `ravazque/web/src/styles/zoom.css`: el panel que abre una gráfica en grande (ancho, alto, posición, márgenes, alto de la
   gráfica, cuánto se oscurece la página de detrás).
-- `server/core/data/i18n/{en,es}.json`: todos los textos; los dos ficheros deben tener las mismas claves.
-- `server/core/data/tracks.json`: a qué milestone del Common Core pertenece cada proyecto, para los cursos de C y de
+- `ravazque/server/core/data/i18n/{en,es}.json`: todos los textos; los dos ficheros deben tener las mismas claves.
+- `ravazque/server/core/data/tracks.json`: a qué milestone del Common Core pertenece cada proyecto, para los cursos de C y de
   Python. Cualquier otro proyecto del 42cursus cuenta como Outer Core.
-- `server/core/data/skills.json` (orden de las skills) y `rncp.json` (los proyectos detrás de cada etiqueta RNCP).
-- `server/core/data/holygraph.json`: la estructura del holy graph, que construye `tools/holygraph/build.py` (`make
+- `ravazque/server/core/data/skills.json` (orden de las skills) y `rncp.json` (los proyectos detrás de cada etiqueta RNCP).
+- `ravazque/server/core/data/holygraph.json`: la estructura del holy graph, que construye `tools/holygraph/build.py` (`make
   holygraph`); el editor del responsable en dev dibuja encima.
 
 ## Licencia

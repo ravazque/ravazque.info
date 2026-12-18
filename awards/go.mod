@@ -19,4 +19,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace ravazque.info/server => ../server
+replace ravazque.info/server => ../ravazque/server

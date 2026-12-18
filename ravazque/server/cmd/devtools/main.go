@@ -405,7 +405,7 @@ func blackholes(data map[string]any) {
 }
 
 func main() {
-	loadEnv("../.env") // make runs this from server/
+	loadEnv("../.env") // ravazque/.env: make runs this from server/
 	if len(os.Args) < 3 {
 		usage()
 	}
@@ -553,7 +553,7 @@ func moduleDir() (string, error) {
 func client42() (*api42.Client, error) {
 	apps := app.SettingsFromEnv().Apps()
 	if apps[0].UID == "" {
-		return nil, fmt.Errorf("FT_UID and FT_SECRET are not set (the root .env)")
+		return nil, fmt.Errorf("FT_UID and FT_SECRET are not set (ravazque/.env)")
 	}
 	keys := make([]api42.App, len(apps))
 	for i, a := range apps {
@@ -576,7 +576,7 @@ func campusReserve() int {
 func campus(out string) error {
 	apps := app.SettingsFromEnv().Apps()
 	if apps[0].UID == "" {
-		return fmt.Errorf("FT_UID and FT_SECRET are not set (the root .env)")
+		return fmt.Errorf("FT_UID and FT_SECRET are not set (ravazque/.env)")
 	}
 	keys := make([]api42.App, len(apps))
 	for i, a := range apps {
@@ -627,7 +627,7 @@ func campus(out string) error {
 func pool(out string) error {
 	apps := app.SettingsFromEnv().Apps()
 	if apps[0].UID == "" {
-		return fmt.Errorf("FT_UID and FT_SECRET are not set (the root .env)")
+		return fmt.Errorf("FT_UID and FT_SECRET are not set (ravazque/.env)")
 	}
 	keys := make([]api42.App, len(apps))
 	for i, a := range apps {
@@ -752,7 +752,7 @@ func save(c *api42.Client, uid int, out string, dev bool) error {
 	return nil
 }
 
-// fetchReal saves the real profiles of DEV_REAL_LOGINS (comma-separated, the root .env) missing from dir: one
+// fetchReal saves the real profiles of DEV_REAL_LOGINS (comma-separated, ravazque/.env) missing from dir: one
 // request finds their ids, then one extraction each. Delete a file to fetch it again.
 func fetchReal(dir string) error {
 	var missing []string

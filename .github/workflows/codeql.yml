@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: matrix.language == 'go'
         with:
-          go-version-file: server/go.mod
+          go-version-file: ravazque/server/go.mod
           cache: false
       - uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
@@ -39,5 +39,5 @@ jobs:
           config: |
             paths-ignore:
               - "**/vendor/**"
-              - server/core/testdata
+              - ravazque/server/core/testdata
       - uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4

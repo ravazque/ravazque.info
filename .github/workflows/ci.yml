@@ -19,14 +19,14 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: server
+        working-directory: ravazque/server
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: server/go.mod
+          go-version-file: ravazque/server/go.mod
           cache: false
       - run: go vet ./...
       - name: Tests (race detector on)
@@ -52,10 +52,10 @@ jobs:
           node-version: 26
           package-manager-cache: false
       - name: Browser app
-        working-directory: web
+        working-directory: ravazque/web
         run: npm ci --no-audit --no-fund && npx vue-tsc --noEmit && npx vitest run && npm run build
       - name: Known vulnerabilities in the browser app's dependencies
-        working-directory: web
+        working-directory: ravazque/web
         run: npm audit --audit-level=high
 
   image:
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t ravazque-info:ci .
+      - run: docker build -f ravazque/Dockerfile -t ravazque-info:ci .
       - name: The awards' image
         run: docker build -f awards/Dockerfile -t awards:ci .
       - name: Memoriam's image
@@ -83,6 +83,6 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f git --redact --no-banner /repo
       - name: Files that must never be tracked
         run: |
-          bad=$(git ls-files | grep -E '(^|/)\.env(\..+)?$|(^|/)report-tool/|^\.v1_old/|^\.claude/|^\.impeccable/|^\.superpowers/|^acerezo/|^tools/logtime-report/|\.db$|^\.development/|(^|/)web/certs/.+\.(pem|key)$|(^|/)web/preview/|^tools/evaluation-report/|^\.v1_old/\.golden/|(^|/)node_modules/|^server/internal/web/dist/' \
-            | grep -vE '(^|/)\.env\.example$|^server/internal/web/dist/\.gitkeep$' || true)
+          bad=$(git ls-files | grep -E '(^|/)\.env(\..+)?$|(^|/)report-tool/|^\.v1_old/|^\.claude/|^\.impeccable/|^\.superpowers/|^acerezo/|^tools/logtime-report/|\.db$|^\.development/|(^|/)web/certs/.+\.(pem|key)$|(^|/)web/preview/|^tools/evaluation-report/|^\.v1_old/\.golden/|(^|/)node_modules/|^ravazque/server/internal/web/dist/' \
+            | grep -vE '(^|/)\.env\.example$|^ravazque/server/internal/web/dist/\.gitkeep$' || true)
           if [ -n "$bad" ]; then echo "Tracked files that must stay local:"; echo "$bad"; exit 1; fi

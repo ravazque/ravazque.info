@@ -2,7 +2,7 @@
 # Run another branch's dev beside this one, to compare them (make dev-build-<branch>, dev-real-<branch>,
 # dev-live-<branch>, dev-down-<branch>, branches). Each branch gets a git worktree in .branches/<branch> (this checkout is
 # left alone), its own compose project and its own ports: https://localhost:8443+N and Vite on 5173+N, N a slot kept in
-# .branches/<branch>/.dev-slot. They share the root .env, the local certificates and web/preview's profiles; the
+# .branches/<branch>/.dev-slot. They share this checkout's .env files, the local certificates and web/preview's profiles; the
 # branch you have checked out here keeps 443 and 5173 (the plain make dev-* targets).
 # usage: tools/branch-dev.sh build|real|live|down <branch>   ·   tools/branch-dev.sh list
 set -euo pipefail
@@ -35,8 +35,8 @@ if [ "$branch" = "$(git branch --show-current)" ]; then
   exec make "dev-$level"
 fi
 
-s=$(slug "$branch"); dir=".branches/$s"; proj=$(project "$s")
-compose() { docker compose -p "$proj" --project-directory "$dir" -f "$dir/compose.yaml" -f "$dir/compose.dev.yaml" -f "$dir/compose.branch.yaml" "$@"; }
+s=$(slug "$branch"); dir=".branches/$s"; app="$dir/ravazque"; proj=$(project "$s")
+compose() { docker compose -p "$proj" --project-directory "$app" -f "$app/compose.yaml" -f "$app/compose.dev.yaml" -f "$app/compose.branch.yaml" "$@"; }
 
 if [ "$level" = down ]; then
   [ -d "$dir" ] || { echo "$branch has no dev here"; exit 0; }
@@ -67,19 +67,20 @@ fi
 n=$(cat "$dir/.dev-slot"); https=$((8443 + n)); vite=$((5173 + n))
 
 # what it shares with this checkout (all git-ignored): the .env, the local certificates, the saved profiles, node_modules
-[ -f .env ] || { echo "No root .env: make dev-build here creates it first" >&2; exit 1; }
-ln -sfn "$root/.env" "$dir/.env"
-mkdir -p "$dir/web"
-mkdir -p "$dir/web/certs"; cp -n "$root"/web/certs/*.pem "$dir/web/certs/" 2>/dev/null || true # copies: a link would point outside the container
-[ -e "$dir/web/preview" ] || ln -s "$root/web/preview" "$dir/web/preview"
-[ -f web/Caddyfile.local ] || make -s web/Caddyfile.local
-[ -d "$dir/web/Caddyfile.local" ] && rmdir "$dir/web/Caddyfile.local" # docker made it a folder when it was missing
-[ -e "$dir/web/Caddyfile.local" ] || ln -s "$root/web/Caddyfile.local" "$dir/web/Caddyfile.local"
-if [ ! -e "$dir/web/node_modules" ]; then
-  if cmp -s web/package-lock.json "$dir/web/package-lock.json"; then ln -s "$root/web/node_modules" "$dir/web/node_modules"
-  else (cd "$dir/web" && npm ci --no-audit --no-fund --silent); fi
+[ -f ravazque/.env ] || { echo "No ravazque/.env: make dev-build here creates it first" >&2; exit 1; }
+[ -d "$app" ] || { echo "$branch is from before the ravazque/ folder: run its own make in its worktree ($dir)" >&2; exit 1; }
+for a in ravazque awards; do [ ! -f "$a/.env" ] || ln -sfn "$root/$a/.env" "$dir/$a/.env"; done
+mkdir -p "$app/web"
+mkdir -p "$app/web/certs"; cp -n "$root"/ravazque/web/certs/*.pem "$app/web/certs/" 2>/dev/null || true # copies: a link would point outside the container
+[ -e "$app/web/preview" ] || ln -s "$root/ravazque/web/preview" "$app/web/preview"
+[ -f ravazque/web/Caddyfile.local ] || make -s -C ravazque web/Caddyfile.local
+[ -d "$app/web/Caddyfile.local" ] && rmdir "$app/web/Caddyfile.local" # docker made it a folder when it was missing
+[ -e "$app/web/Caddyfile.local" ] || ln -s "$root/ravazque/web/Caddyfile.local" "$app/web/Caddyfile.local"
+if [ ! -e "$app/web/node_modules" ]; then
+  if cmp -s ravazque/web/package-lock.json "$app/web/package-lock.json"; then ln -s "$root/ravazque/web/node_modules" "$app/web/node_modules"
+  else (cd "$app/web" && npm ci --no-audit --no-fund --silent); fi
 fi
-cat > "$dir/compose.branch.yaml" <<EOF
+cat > "$app/compose.branch.yaml" <<EOF
 # made by tools/branch-dev.sh: $branch on its own port
 services:
   caddy:
@@ -90,10 +91,10 @@ services:
 EOF
 # the worktree's own files stay out of its git status (info/exclude is shared by every worktree)
 ex="$(git rev-parse --git-common-dir)/info/exclude"
-for f in compose.branch.yaml .dev-slot .dev-data web/node_modules web/preview web/certs/*.pem web/Caddyfile.local; do grep -qx "$f" "$ex" 2>/dev/null || echo "$f" >> "$ex"; done
+for f in compose.branch.yaml .dev-slot .dev-data node_modules ravazque/web/preview 'ravazque/web/certs/*.pem' ravazque/web/Caddyfile.local; do grep -qx "$f" "$ex" 2>/dev/null || echo "$f" >> "$ex"; done
 
 case "$level" in build) profiles="/preview/test-*.json" ;; *) profiles="/preview/test-*.json /preview/real-*.json" ;; esac
-[ -n "$(ls web/preview/test-*.json 2>/dev/null)" ] || echo "No test profiles in web/preview yet: make dev-build here makes them"
+[ -n "$(ls ravazque/web/preview/test-*.json 2>/dev/null)" ] || echo "No test profiles in ravazque/web/preview yet: make dev-build here makes them"
 DEV_PROFILES="$profiles" compose up -d --build
 timeout 90 sh -c "until curl -sfk -o /dev/null https://localhost:$https/healthz; do sleep 1; done" || { echo "$branch did not answer: docker compose -p $proj logs api" >&2; exit 1; }
 
@@ -110,7 +111,7 @@ fi
 
 echo "Up: $branch at https://localhost:$https (this checkout: https://localhost) · stop it with make dev-down-$branch"
 if [ "$level" = live ]; then
-  cd "$dir/web"
+  cd "$app/web"
   API="https://localhost:$https" BROWSER="$chrome" exec node_modules/.bin/vite --port "$vite" --strictPort --open
 else
   nohup "$chrome" "https://localhost:$https" >/dev/null 2>&1 &

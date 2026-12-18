@@ -4,13 +4,13 @@
 # database in awards/.live (git- and docker-ignored): dev's synthetic data the first time, kept after.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f .env ] || { echo ".env is missing"; exit 1; }
+[ -f awards/.env ] || { echo "awards/.env is missing"; exit 1; }
 # the .env's plain KEY=value lines, without running it as a script
 while IFS= read -r line; do
   [[ $line =~ ^([A-Z_][A-Z0-9_]*)=(.*)$ ]] || continue
   v=${BASH_REMATCH[2]}; v=${v%\"}; v=${v#\"}; v=${v%\'}; v=${v#\'}
   export "${BASH_REMATCH[1]}=$v"
-done < .env
+done < awards/.env
 PORT=${AWARDS_LIVE_PORT:-8091}
 export AWARDS_DEV=1 AWARDS_LIVE=1 AWARDS_BASE_URL=http://localhost:$PORT AWARDS_ADDR=127.0.0.1:$PORT AWARDS_DB=$PWD/awards/.live/awards.db
 export AWARDS_NAME=${AWARDS_NAME:-Los X}
