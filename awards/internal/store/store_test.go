@@ -204,6 +204,13 @@ func TestPurge(t *testing.T) {
 	if ran, _ := s.Purge(30, now.AddDate(0, 0, 29)); ran {
 		t.Fatal("too early")
 	}
+	late := &Category{SectionID: c.SectionID, TitleEN: "Late", From: now, To: now.Add(time.Hour)}
+	must(t, s.SaveCategory(late))
+	if ran, _ := s.Purge(30, now.AddDate(0, 0, 31)); ran {
+		t.Fatal("a category still unpublished holds it back")
+	}
+	_, err = s.Release(late.ID, 0, true, Reveal{}, now.Add(2*time.Hour))
+	must(t, err)
 	ran, err := s.Purge(30, now.AddDate(0, 0, 31))
 	must(t, err)
 	if !ran {

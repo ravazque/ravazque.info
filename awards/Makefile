@@ -18,7 +18,7 @@ dev-live: .env # its own database, awards/.live
 test:
 	@go vet ./... && go test -race ./...
 
-production: .env
+production: on-main .env
 	@grep -q '^AWARDS_TUNNEL_TOKEN=.' .env || { echo "AWARDS_TUNNEL_TOKEN is empty in awards/.env: create the awards' tunnel in Cloudflare first"; exit 1; }
 	@grep -q '^AWARDS_NAME=.' .env || { echo "AWARDS_NAME is empty in awards/.env"; exit 1; }
 	@$(COMPOSE) --profile tunnel up -d --build

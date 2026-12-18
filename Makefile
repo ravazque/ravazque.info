@@ -26,8 +26,9 @@ $(filter-out test,$(SHARED)) $(OWN): ; @$(call run,ravazque,$@)
 $(foreach a,$(APPS),$(foreach c,$(SHARED),$(eval $a-$c: ; @$$(call run,$a,$c))))
 $(ALL:%=all-%): all-%: ; @for a in $(APPS); do echo "== $$a"; $(MAKE) --no-print-directory -C $$a $* || exit 1; done
 
-test: ## Every test: the three apps and tools/update.sh
+test: ## Every test: the three apps, tools/update.sh and the Makefiles
 	@bash tools/update.sh selftest
+	@bash tools/make-test.sh
 	@$(MAKE) --no-print-directory all-test
 
 # the dev commands list what is out of date (asked at most once a day, in the background); this applies it

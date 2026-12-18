@@ -343,7 +343,7 @@ It is served by ravazque.info's own tunnel (public hostname `memoriam.ravazque.i
 
 Every pull request and every push to `main` runs `.github/workflows/ci.yml`:
 
-- `go`: vet, tests with the race detector and govulncheck, of the server, the awards and memoriam;
+- `go`: vet, tests with the race detector and govulncheck, of the server, the awards and memoriam, and the Makefiles' checks;
 - `web`: type check, tests, build and `npm audit` of the browser app;
 - `image`: the three Docker images build;
 - `secrets`: gitleaks over the whole history, plus a guard that no private file (`.env`, build output, local folders)
@@ -377,7 +377,8 @@ GitHub's merge buttons write new commits on `main` and leave `develop` behind: d
 - the Go tests next to their code in `ravazque/server/`, `awards/` and `memoriam/`. The analysis is checked against saved golden files, key order
   included;
 - the browser app's tests in `ravazque/web/src/` (Vitest), which also check that every text key exists in both languages;
-- `tools/update.sh selftest`, the update script's own checks.
+- `tools/update.sh selftest`, the update script's own checks, and `tools/make-test.sh`: every command exists in the three
+  webs, production only starts from `main`, and `fclean` deletes nothing that must stay.
 
 Fixtures are anonymized or synthetic.
 

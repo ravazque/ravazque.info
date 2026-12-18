@@ -363,7 +363,7 @@ una búsqueda. En español por defecto, en inglés si se elige. La sirve el tún
 
 Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`:
 
-- `go`: vet, tests con el detector de carreras y govulncheck, del servidor, de los premios y de memoriam;
+- `go`: vet, tests con el detector de carreras y govulncheck, del servidor, de los premios y de memoriam, y las comprobaciones de los Makefile;
 - `web`: comprobación de tipos, tests, compilación y `npm audit` de la aplicación del navegador;
 - `image`: las tres imágenes de Docker compilan;
 - `secrets`: gitleaks sobre todo el historial, y un control de que no se sube ningún fichero privado (`.env`,
@@ -398,7 +398,8 @@ Los botones de fusionar de GitHub crean commits nuevos en `main` y dejan atrás 
   orden de las claves;
 - los tests de la aplicación del navegador en `ravazque/web/src/` (Vitest), que también comprueban que cada texto existe en
   los dos idiomas;
-- `tools/update.sh selftest`, las comprobaciones del propio script de actualización.
+- `tools/update.sh selftest`, las comprobaciones del propio script de actualización, y `tools/make-test.sh`: todos los
+  comandos existen en las tres webs, producción solo arranca desde `main` y `fclean` no borra nada que deba quedarse.
 
 Los datos de prueba están anonimizados o son sintéticos.
 

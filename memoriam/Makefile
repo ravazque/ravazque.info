@@ -22,7 +22,7 @@ dev-live: $(ENV)
 test:
 	@go vet ./... && go test -race ./...
 
-production: $(ENV) # served by ravazque.info's tunnel
+production: on-main $(ENV) # served by ravazque.info's tunnel
 	@docker network inspect ravazque-info_default >/dev/null 2>&1 || { echo "ravazque.info's network is missing: make production first"; exit 1; }
 	@$(COMPOSE) up -d --build
 	@echo "Public: https://memoriam.ravazque.info (Cloudflare: the ravazque.info tunnel's hostname memoriam.ravazque.info -> http://memoriam:8000; the 42 app's redirect URI https://memoriam.ravazque.info/auth/callback)"

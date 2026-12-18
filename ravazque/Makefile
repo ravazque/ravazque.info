@@ -70,7 +70,7 @@ dev-up: .env web/Caddyfile.local
 	 [ "$$before" != "$$(state '{{.State.StartedAt}}')" ] || echo "Nothing to update: attached to the running dev"
 	@[ ! -s ../.update-check ] || sed 's/^/  /' ../.update-check
 
-production: .env web/Caddyfile.local
+production: on-main .env web/Caddyfile.local
 	@grep -q '^TUNNEL_TOKEN=.' .env || { echo "TUNNEL_TOKEN is empty in ravazque/.env: create the tunnel in Cloudflare first (README)"; exit 1; }
 	@wait=$$(bash ../tools/campus-check.sh) || exit 1; CAMPUS_WAIT=$$wait $(COMPOSE) --profile tunnel up -d --build
 	@echo "Public: https://ravazque.info (the FT_UID app needs the redirect URI https://ravazque.info/auth/callback)"
@@ -83,7 +83,7 @@ production-recount: on-main .env ## Production: count 42 Madrid again now (~1,80
 	@echo "The api counts 42 Madrid a minute after it starts: follow it with make production-logs (Server stats shows it too). To go back: put campus.json.bak back as campus.json in the volume and recreate the api."
 
 test: # the server's Go tests, the browser app's type check and its tests
-	@cd server && go vet ./... && go test ./...
+	@cd server && go vet ./... && go test -race ./...
 	@cd web && npm ci --no-audit --no-fund --silent && npx vue-tsc --noEmit && npx vitest run
 
 preview: .env ## A real extraction for make snapshot (UID=<42 user id>, ~120 requests)
