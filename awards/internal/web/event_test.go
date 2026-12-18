@@ -1136,3 +1136,30 @@ func TestStaffInviteList(t *testing.T) {
 		t.Fatal("a link taken back no longer works", code)
 	}
 }
+
+// Once voting ends the landing's countdown stays, counting up from that moment with a minus (owner, 2026-12-18).
+func TestCountdownGoesBelowZero(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Format(time.RFC3339))
+	e.db.SetSetting("close_at", t0.Add(24*time.Hour).Format(time.RFC3339))
+	at := func(d time.Duration) string {
+		e.clock.Store(t0.Add(d).UnixNano())
+		_, body := get(t, e.client(), e.ts.URL+"/")
+		return body
+	}
+	minus := `<i class="cd-minus" hidden>−</i>`
+	if body := at(23 * time.Hour); !contains(body, minus) || !contains(body, `<b data-u="h">1</b>`) || !contains(body, "Voting closes") {
+		t.Fatal("an hour before the end", body)
+	}
+	for d, want := range map[time.Duration][2]string{24 * time.Hour: {"0", "0"}, 24*time.Hour + 26*time.Hour + 5*time.Second: {"1", "5"}} {
+		body := at(d)
+		if contains(body, minus) || !contains(body, `<i class="cd-minus">−</i>`) || !contains(body, `data-past`) || !contains(body, "Voting closed") ||
+			!contains(body, `<b data-u="d">`+want[0]+`</b>`) || !contains(body, `<b data-u="s">`+want[1]+`</b>`) {
+			t.Fatal("after the end", d, body)
+		}
+	}
+	e.db.SetSetting("hide_countdown", "1")
+	if contains(at(50*time.Hour), "data-countdown") {
+		t.Fatal("hidden by the admin")
+	}
+}

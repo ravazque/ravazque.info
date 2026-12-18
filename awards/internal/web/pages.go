@@ -32,17 +32,18 @@ func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	collab = shown
-	// the countdown: to the opening, then to the end of voting, then none
+	// the countdown: to the opening, then to the end of voting, then up from it with a minus
 	var until time.Time
 	if ev.HideCountdown {
 	} else if !ev.Open.IsZero() && now.Before(ev.Open) {
 		until = ev.Open
-	} else if !ev.Open.IsZero() && !ev.Close.IsZero() && now.Before(ev.Close) {
+	} else if !ev.Open.IsZero() && !ev.Close.IsZero() {
 		until = ev.Close
 	}
+	past := !until.IsZero() && !now.Before(until)
 	s.render(w, r, s.whoIs(r), "landing", http.StatusOK, map[string]any{
 		"Open": ev.Open, "Opened": !ev.Open.IsZero() && !now.Before(ev.Open), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
-		"Event": ev, "Until": until, "Left": left(until.Sub(now)), "Collaborators": collab,
+		"Event": ev, "Until": until, "Past": past, "Left": left(until.Sub(now).Abs()), "Collaborators": collab,
 	})
 }
 

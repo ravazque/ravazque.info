@@ -82,7 +82,8 @@ if (lines.length) {
   tick();
 }
 
-// The landing's countdown: ticks once a second (once a minute with reduced motion), reloads once at zero.
+// The landing's countdown: ticks once a second (once a minute with reduced motion), reloads once at zero; once voting has
+// ended it counts up from then, with a minus.
 const cd = document.querySelector("[data-countdown]");
 if (cd) {
   const end = Date.parse(cd.dataset.countdown);
@@ -90,7 +91,8 @@ if (cd) {
   const u = Object.fromEntries([...cd.querySelectorAll("[data-u]")].map((b) => [b.dataset.u, b]));
   if (slow) cd.querySelector(".cd-s").hidden = true;
   const tick = () => {
-    const n = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    const left = end - Date.now();
+    const n = Math.floor(Math.abs(left) / 1000);
     const set = (k, v) => {
       u[k].textContent = v;
       const l = u[k].nextElementSibling; // the unit's name, singular for 1
@@ -100,12 +102,11 @@ if (cd) {
     set("h", Math.floor((n % 86400) / 3600));
     set("m", Math.floor((n % 3600) / 60));
     set("s", n % 60);
-    if (n === 0) {
-      clearInterval(timer);
-      if (!sessionStorage.getItem("cd-reloaded")) {
-        sessionStorage.setItem("cd-reloaded", "1");
-        location.reload();
-      }
+    if (left > 0) return;
+    cd.querySelector(".cd-minus").hidden = false;
+    if (!("past" in cd.dataset) && !sessionStorage.getItem("cd-reloaded-" + end)) {
+      sessionStorage.setItem("cd-reloaded-" + end, "1"); // it just opened or closed: the page changes
+      location.reload();
     }
   };
   const timer = setInterval(tick, slow ? 60000 : 1000);

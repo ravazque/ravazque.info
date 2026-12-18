@@ -189,6 +189,7 @@
  "cd.closes_in": "Closes in",
  "count.opens": "Opens in",
  "count.closes": "Voting closes",
+ "count.closed": "Voting closed",
  "count.d": "days",
  "count.h": "hours",
  "count.m": "minutes",

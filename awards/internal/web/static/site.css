@@ -439,6 +439,11 @@ summary { cursor: pointer; font-weight: 700; }
 .cd-units span:first-child { border-left: 0; padding-left: 0; }
 .cd-units em { font-style: normal; overflow-wrap: normal; font-size: clamp(.8125rem, 3.6vw, 1rem); } /* a unit's name never split ("segundos" at 390 px) */
 .cd-units b { font-size: clamp(2.5rem, min(11vw, 13vh), 8.5rem); font-weight: 900; line-height: .85; letter-spacing: -.04em; color: var(--cd-num); font-variant-numeric: tabular-nums; }
+/* past the end: a minus before the days, on their line, as big as they are; a hundred days widen their cell on a phone */
+.countdown[data-past] .cd-units { grid-auto-columns: minmax(min-content, 1fr); }
+.cd-units span:has(.cd-minus:not([hidden])) { display: grid; grid-template-columns: auto 1fr; align-content: start; column-gap: 0; }
+.cd-minus:not([hidden]) + b + em { grid-column: 1 / -1; }
+.cd-minus { font-style: normal; font-size: clamp(2.5rem, min(11vw, 13vh), 8.5rem); font-weight: 900; line-height: .85; letter-spacing: -.04em; color: var(--cd-num); }
 .credits h2 { font-size: 1.125rem; border-bottom-width: 1px; margin: clamp(1.25rem, 4vh, 2.5rem) 0 1rem; }
 .credits ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 1.25rem 2.5rem; }
 .credits li { display: flex; align-items: center; gap: .85rem; max-width: none; }
@@ -603,7 +608,7 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
   .hero h1 { font-size: clamp(2.25rem, min(6vw, 9vh), 6rem); }
   .emblem { width: clamp(64px, min(18vw, 21vh), 260px); }
   .countdown { margin-top: 1rem; padding-top: .5rem; }
-  .cd-units b { font-size: clamp(2.5rem, min(10vw, 10vh), 8.5rem); }
+  .cd-units b, .cd-minus { font-size: clamp(2.5rem, min(10vw, 10vh), 8.5rem); }
   .cd-units span { gap: .25rem; }
   .hero-foot { margin-top: 1rem; }
   .credits h2 { margin: 1rem 0 .5rem; }
