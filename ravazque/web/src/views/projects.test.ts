@@ -366,7 +366,7 @@ test("your kickoff counts everyone or only who is still in (owner, 2026-12-14): 
   const pg = (kick?: string) => new Page(new Fmt("en"), { ...cardPage().v, promo: { ...cardPage().v.promo, alive } } as any, "home", kick ? { kick } : {});
   const tab = (html: string) => /data-module="promo"><h3 class="tab">(.*?)<\/h3>/s.exec(html)![1];
   expect(tab(profile(pg())[0].html)).toMatch(/role="switch" aria-checked="false"[^>]*href="[^"]*kick=alive/); // in the title's line, off
-  expect(tab(profile(pg("alive"))[0].html)).toMatch(/role="switch" aria-checked="true"[^>]*href="(?![^"]*kick=)[^"]*"/); // off again: no kick in the address
+  expect(tab(profile(pg("alive"))[0].html)).toMatch(/role="switch" aria-checked="true"[^>]*href="[^"]*kick=all/); // off is said in the address, so the browser keeps it
   expect(profile(pg())[0].html).not.toContain('class="seg'); // nothing under the figure
   expect(cardLines(pg())[1]).toBe(f.t("profile.promo_line", { pct: "99.5" }));
   expect(cardLines(pg("alive"))[1]).toBe(f.t("profile.promo_line_alive", { pct: "99.7" }));

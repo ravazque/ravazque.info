@@ -121,3 +121,20 @@ test("the view's switches stay in the browser: a page opened without one takes t
   expect(keptParams({ period: "piscine" }, store)).toEqual({ period: "piscine", skills: "bars" }); // the address wins, and is kept
   expect(keptParams({}, store).period).toBe("piscine");
 });
+
+test("\"Alive\" by your kickoff is kept in the browser, Profile's and Projects' each on its own (owner, 2026-12-18)", () => {
+  const box = new Map<string, string>();
+  const store = { get: (k: string) => box.get(k) ?? null, set: (k: string, v: string) => void box.set(k, v) };
+  const v = { period: "student", report: { projects: [] }, promo: { size: 9, alive: { size: 5 } } } as any;
+  const on = (key: "home" | "projects", query: Record<string, string> = {}) => new Page(new Fmt("en"), v, key, keptParams(query, store));
+  const press = (key: "home" | "projects") => { // what the switch's link asks for
+    const href = /href="([^"]*)"/.exec(on(key).kickSwitch("x"))![1].replace(/&amp;/g, "&");
+    on(key, Object.fromEntries(new URL(href, "https://x.test").searchParams));
+  };
+  const both = () => [on("home").kick, on("projects").kick];
+  expect(both()).toEqual(["all", "all"]);
+  press("home"); expect(both()).toEqual(["alive", "all"]);
+  press("projects"); expect(both()).toEqual(["alive", "alive"]);
+  press("home"); expect(both()).toEqual(["all", "alive"]); // off is kept too
+  press("projects"); expect(both()).toEqual(["all", "all"]);
+});

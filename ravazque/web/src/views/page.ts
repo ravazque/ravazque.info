@@ -61,8 +61,9 @@ const shortened = new WeakMap<View, View>();
 
 /** SPIKE: the proposals asked for with ?test=a,b (make dev-live only; production builds never turn one on). */
 /** The view's switches this browser keeps (owner, 2026-11-23): the period, Radar | Bars, Skills | RNCP, Received | Given
- * (Over time and the log), everyone or teammates, the circle's mode. Filters and searches are not kept. */
-const KEPT = ["period", "skills", "domains", "role", "log", "met", "mode"];
+ * (Over time and the log), everyone or teammates, the circle's mode, "Alive" by your kickoff (Profile's and Projects'
+ * apart, 2026-12-18). Filters and searches are not kept. */
+const KEPT = ["period", "skills", "domains", "role", "log", "met", "mode", "kick", "kick_projects"];
 
 /** The address's parameters over the ones kept: a page opened without a switch (the brand, Profile, the band's pages) takes
  * the last one chosen; what the address has wins and is kept for next time. */
@@ -101,7 +102,8 @@ export class Page {
   get allProjects(): any[] { return this.v.all_projects || this.D.projects; }
   /** Your kickoff: everyone who started the Cursus that week, or (?kick=alive) only who is still in (owner, 2026-12-14).
    * A report read before that day has no alive: everyone's figures meanwhile, and kickStale says to read it again. */
-  get kick(): "all" | "alive" { return this.v.promo ? (this.q("kick", "all", ["all", "alive"]) as "all" | "alive") : "all"; }
+  get kickParam() { return this.key === "projects" ? "kick_projects" : "kick"; } // each page its own
+  get kick(): "all" | "alive" { return this.v.promo ? (this.q(this.kickParam, "all", ["all", "alive"]) as "all" | "alive") : "all"; }
   get kickStale(): boolean { return this.kick === "alive" && !this.v.promo?.alive; }
   get promo(): any { return this.kick === "alive" && this.v.promo?.alive ? this.v.promo.alive : this.v.promo; }
   /** The small on/off switch by a kickoff's title (owner, 2026-12-14): on = only who is still in. */
@@ -109,7 +111,7 @@ export class Page {
     if (!this.v.promo) return "";
     const on = this.kick === "alive", tip = esc(this.f.t("standing.kick_tip"));
     return `<a class="switch mini kick-sw" role="switch" aria-checked="${on}" aria-label="${tip}" title="${tip}" data-keep`
-      + ` href="${esc(this.url(undefined, { kick: on ? "" : "alive" }))}#${target}"><span class="track"><span class="knob"></span></span>`
+      + ` href="${esc(this.url(undefined, { [this.kickParam]: on ? "all" : "alive" }))}#${target}"><span class="track"><span class="knob"></span></span>`
       + `<span class="sw-l">${esc(this.f.t("standing.kick_short"))}</span></a>`;
   }
 
