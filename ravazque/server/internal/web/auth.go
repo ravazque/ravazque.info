@@ -12,7 +12,7 @@ import (
 	"ravazque.info/server/internal/app"
 )
 
-// 42 OAuth (authorization code). The user's token only proves who they are: it is used for /v2/me and dropped.
+// 42 OAuth (authorisation code). The user's token only proves who they are: it is used for /v2/me and dropped.
 
 const (
 	stateCookie        = "__Host-oauth_state"

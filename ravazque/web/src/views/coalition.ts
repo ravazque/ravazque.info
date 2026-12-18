@@ -12,7 +12,7 @@ const isTig = (a: any) => a.key === "other" && a.points < 0;
 const SOURCES = ["evaluations", "projects", "exams", "logtime_50", "logtime_80", "wallet", "other", "tigs"];
 
 /** Each source's colour, the same in the sources and in the months (which need no key of their own): the page's accent,
- * a tone of it toward the text for the hours (the logtime bonuses: darker in light mode, lighter in dark), red for TIGs. */
+ * a tone of it towards the text for the hours (the logtime bonuses: darker in light mode, lighter in dark), red for TIGs. */
 const sourceColor = (key: string, base: string) =>
   key === "tigs" ? BAD : key.startsWith("logtime") ? `color-mix(in oklab, ${base} 55%, var(--ink))` : base;
 

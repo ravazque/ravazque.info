@@ -26,7 +26,7 @@ var HolyShapes = map[string]bool{"circle": true, "pill": true, "square": true, "
 
 // CheckHolyGraph tells whether raw is a holy graph as holygraph.json holds it (the editor's output, make dev to
 // production): the Piscine's rows, both tracks' seven rings, the Outer Core's roots, edges and boxes, every project they
-// draw in its own catalog, layout numbers in range, and nothing about anyone.
+// draw in its own catalogue, layout numbers in range, and nothing about anyone.
 func CheckHolyGraph(raw []byte) error {
 	var g struct {
 		Piscine    [][]string                   `json:"piscine"`
@@ -82,7 +82,7 @@ func CheckHolyGraph(raw []byte) error {
 	}
 	known := func(s string) error {
 		if g.Projects[s].Name == "" {
-			return fmt.Errorf("%q is not in its catalog", s)
+			return fmt.Errorf("%q is not in its catalogue", s)
 		}
 		return nil
 	}

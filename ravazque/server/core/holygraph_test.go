@@ -7,7 +7,7 @@ import (
 )
 
 // holygraph.json (tools/holygraph/build.py) agrees with tracks.json: every Common Core project sits on its milestone's
-// ring and on its track, and everything the graph draws has a name in its catalog.
+// ring and on its track, and everything the graph draws has a name in its catalogue.
 func TestHolyGraphAgreesWithTracks(t *testing.T) {
 	raw, err := Data.ReadFile("data/holygraph.json")
 	if err != nil {
@@ -93,7 +93,7 @@ func TestHolyGraphAgreesWithTracks(t *testing.T) {
 }
 
 // A holy graph made in the editor (make dev) is taken only if it is one: both tracks' seven rings, every project it draws
-// in its own catalog, layout numbers in range, nothing about anyone.
+// in its own catalogue, layout numbers in range, nothing about anyone.
 func TestCheckHolyGraph(t *testing.T) {
 	raw, err := Data.ReadFile("data/holygraph.json")
 	if err != nil {

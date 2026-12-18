@@ -1,6 +1,6 @@
 // The landing's accent field, drawn on a canvas behind the mark, in one of four moods chosen by ui.json
 // (components.site.field, or ?field=… to try one): "seats", "shapes", "bubbles" or "cubes". The pointer pushes things
-// around and the mark tilts toward it; a click spins the mark. With reduced motion the field is one still frame.
+// around and the mark tilts towards it; a click spins the mark. With reduced motion the field is one still frame.
 // Ported from v1's landing.js: startLanding(plan) draws it and returns the function that stops it.
 export function startLanding(plan) {
   let stopped = false;
@@ -26,7 +26,7 @@ export function startLanding(plan) {
 
   // ---------- bodies shared by shapes and cubes: drift, soft elastic collisions, walls, the pointer ----------
   // Smooth cruising: each body keeps a speed and a heading that turns slowly along a sine, and its velocity eases
-  // toward that course; a collision or a push sets the new heading, so nothing tugs back. No per-frame noise.
+  // towards that course; a collision or a push sets the new heading, so nothing tugs back. No per-frame noise.
   let clock = 0;
   function move(bodies, dt, {cap = .05, push = 140} = {}) {
     clock += dt;
@@ -178,7 +178,7 @@ export function startLanding(plan) {
       this.img = this.off.getContext("2d").createImageData(this.off.width, this.off.height);
     },
     step(dt) {
-      if (pointer) for (const b of this.items) {  // the pointer pulls blobs a little, so they stretch toward it
+      if (pointer) for (const b of this.items) {  // the pointer pulls blobs a little, so they stretch towards it
         const dx = pointer.x - b.x, dy = pointer.y - b.y, d = Math.hypot(dx, dy) || 1;
         if (d < 220) { b.vx += dx / d * .0009 * dt; b.vy += dy / d * .0009 * dt; }
       }

@@ -1,6 +1,6 @@
 "use strict";
 // Accent tokens from the chosen accent: the intra blue by default, or the signed-in user's coalition colour.
-// The raw colour fills large areas; every token that carries text or data is nudged toward black or white
+// The raw colour fills large areas; every token that carries text or data is nudged towards black or white
 // until it meets WCAG contrast against the page's own backgrounds (read from ui.json's tokens when available).
 
 const INTRA = "#00babc";  // the intra's turquoise blue: the default accent

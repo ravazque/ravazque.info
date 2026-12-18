@@ -454,7 +454,7 @@ html body:not(.site) .graph .bubble.net-node.staff circle { fill: var(--sunken);
 :where(body:not(.site)) .best-menu a { flex: none; }
 @media (min-width: 960px) { :where(body:not(.site)) .best-menu a span { white-space: nowrap; } }
 
-/* Card tags (owner's pick 2026-11-22): the theme's ground and text, a frame in the kind's colour mixed toward the ground
+/* Card tags (owner's pick 2026-11-22): the theme's ground and text, a frame in the kind's colour mixed towards the ground
    so it stays quiet in dark mode: the coalition its own (inline --tag), milestone and grade the accent, track slate,
    groups the accent turned to violet. One line; "+N" opens the rest in the float (Dashboard fitTags) */
 :where(body:not(.site)) .badge.tag { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tag, var(--rule-strong)) 72%, var(--ground)); }
@@ -1138,8 +1138,8 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
 /* links in the page's text are underlined: the accent-coloured key words are not links */
 :where(body:not(.site)) #main section :is(p, li, td, dd) a:not(.btn) { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
-/* a second series beside the accent (charts.ts S1_SOFT, owner 2026-12-02): lighter than it in both themes, toward the
-   page's ground in light and toward white in dark (mixing toward a dark ground read as a darker blue) */
+/* a second series beside the accent (charts.ts S1_SOFT, owner 2026-12-02): lighter than it in both themes, towards the
+   page's ground in light and towards white in dark (mixing towards a dark ground read as a darker blue) */
 :root { --accent-soft: color-mix(in oklab, var(--accent-data) 50%, var(--ground)); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --accent-soft: color-mix(in oklab, var(--accent-data) 55%, #fff); } }
 :root[data-theme="dark"] { --accent-soft: color-mix(in oklab, var(--accent-data) 55%, #fff); }
@@ -1177,7 +1177,7 @@ html body:not(.site) .donut path.dn-sep { stroke: var(--ground); stroke-width: 1
 :where(body:not(.site)) .more-rows { margin: 12px 0 0; } /* Profile's widgets: the link to every row (evaluations.ts capped) */
 
 /* the awards' notice: a card at the top right under the band (absolute at its place in the flow, so it scrolls away with
-   the page), the accent on its top rule, its time and its link; minimized, a pill in the same corner */
+   the page), the accent on its top rule, its time and its link; minimised, a pill in the same corner */
 .awards-notice { position: absolute; right: max(12px, var(--c-page-padding-x)); z-index: 22; margin-top: 12px; color: var(--ink); } /* under the band (30) and its menus, over the sticky index (20) */
 .awards-card { width: min(340px, calc(100vw - 24px)); background: var(--ground); border: 2px solid var(--rule-strong); border-top: 6px solid var(--awards); padding: 12px 14px 14px; }
 .awards-head { display: flex; align-items: center; gap: 8px; }

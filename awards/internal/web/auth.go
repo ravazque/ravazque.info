@@ -13,7 +13,7 @@ import (
 	"ravazque.info/awards/internal/store"
 )
 
-// 42 OAuth (authorization code), as ravazque.info: the user's token only proves who they are, is used for /v2/me
+// 42 OAuth (authorisation code), as ravazque.info: the user's token only proves who they are, is used for /v2/me
 // and dropped.
 
 const stateCookie = "__Host-oauth_state"

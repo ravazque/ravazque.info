@@ -126,7 +126,7 @@ var texts = map[string]map[string]string{
 		"pol_rights":   "Access, rectification, erasure, restriction, objection and portability: write to {email}; requests are answered within one month. The data comes from the intra, so it is corrected there. You can also lodge a complaint with the Spanish data protection authority (www.aepd.es).",
 		"pol_host_t":   "Where it goes through",
 		"pol_host":     "The server runs on Amazon Web Services in the EU (Stockholm) and is reached through Cloudflare, where the HTTPS encryption ends: your IP address and what you request and receive pass through its network, possibly outside the EU. Nothing is sold or shared, and there are no analytics or advertising.",
-		"pol_42":       "An independent project built on the 42 API: not run, authorized or endorsed by 42.",
+		"pol_42":       "An independent project built on the 42 API: not run, authorised or endorsed by 42.",
 		"js_last":      "Last 12 months",
 		"js_all":       "Since the start",
 		"js_by":        "By kickoff",

@@ -673,7 +673,7 @@ func pool(out string) error {
 	return os.Rename(out+".tmp", out)
 }
 
-// catalog writes the raw project catalog tools/holygraph/build.py reads: the 42cursus and C Piscine projects and 42 Madrid's
+// catalog writes the raw project catalogue tools/holygraph/build.py reads: the 42cursus and C Piscine projects and 42 Madrid's
 // sessions of both (their XP, hours and inscription rules). 14 requests (2026-11-25).
 func catalog(out string) error {
 	c, err := client42()

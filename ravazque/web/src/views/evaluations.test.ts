@@ -31,7 +31,7 @@ test("the long bars of a histogram name their evaluations: project, the other si
   const got = longOnes(f, [recv("webserv", "peer01", 135), recv("cub3d", "peer02", 200), recv("libft", "peer03", 60), recv("minirt", "peer04", 150, "canceled"),
     recv("inception", "peer05", 170)], "received", "duration_min", edges, 120);
   expect(got.slice(0, 7).every((b) => !b.length)).toBe(true); // short ones, none
-  expect(got[7]).toEqual(["inception · peer05 · 170m", "webserv · peer01 · 135m"]); // the canceled one is not in the chart either
+  expect(got[7]).toEqual(["inception · peer05 · 170m", "webserv · peer01 · 135m"]); // the cancelled one is not in the chart either
   expect(got[8]).toEqual(["cub3d · peer02 · 200m"]);
   const team = { project: "ft_transcendence", correcteds: [{ login: "peer06" }, { login: "peer07" }, { login: "peer08" }], lead_h: 30.5 };
   expect(longOnes(f, [team], "given", "lead_h", [0, 1, 3, 6, 12, 24, 48, 96], 12)[5]).toEqual(["ft_transcendence · peer06 +2 · 30:30h"]);
@@ -172,7 +172,7 @@ test("a login opens its page on acerezo.top in a new tab; deleted and hidden one
 });
 
 const cancelPage = (cp: any) => new Page(new Fmt("en"), { period: "student", layout: {}, report: { profile: { login: "me" }, correction_points: cp,
-  // handed in (closed) before the booking and not finished then: the only ones a defense can be booked for
+  // handed in (closed) before the booking and not finished then: the only ones a defence can be booked for
   projects: [{ name: "Inception", exam: false, attempts: [{ locked: "2026-01-20 12:00", closed: "2026-02-15 10:00", status: "finished", end_ms: Date.parse("2026-03-01T10:00:00Z") }] },
     { name: "CPP Module 05", exam: false, attempts: [{ locked: "2026-02-10 12:00", closed: "2026-02-20 10:00", status: "finished", end_ms: Date.parse("2026-02-21T10:00:00Z") }] }, // still being written
     { name: "Work Experience I - Company Final Evaluation", exam: false, attempts: [{ locked: "2026-01-01 10:00", closed: "2026-02-01 10:00", status: "waiting_for_correction" }] }, // the company fills it in

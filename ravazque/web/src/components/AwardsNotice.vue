@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The awards' notice while the owner has it on (the server reads the awards' /announce.json; /api/session carries it
 // until the event ends): a card at the top right under the band, with the event's name, its announcement, the time
-// left and a link. Minimized it is a small pill in the same corner (the choice kept for this event); phones start with
-// the pill, so the page's title stays clear. `inline` (the landing): one wide row above the sign-in, never minimized.
+// left and a link. Minimised it is a small pill in the same corner (the choice kept for this event); phones start with
+// the pill, so the page's title stays clear. `inline` (the landing): one wide row above the sign-in, never minimised.
 import { computed, onBeforeUnmount, ref } from "vue";
 import { fmt, state } from "../state";
 
@@ -21,7 +21,7 @@ const announce = computed(() => (a.value ? (es.value ? a.value.announce_es : a.v
 const key = "awards-min";
 const stored = (() => { try { return localStorage.getItem(key); } catch { return null; } })();
 const phone = typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
-// "<id>" = minimized for this event, "open:<id>" = opened again; none: phones start minimized
+// "<id>" = minimised for this event, "open:<id>" = opened again; none: phones start minimised
 const choice = ref(stored);
 const min = computed(() => !props.inline && (choice.value === id.value ? true : choice.value === `open:${id.value}` ? false : phone));
 // it slides in once, when the page shows it; switching between the card and the pill swaps them at once

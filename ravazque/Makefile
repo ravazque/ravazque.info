@@ -89,7 +89,7 @@ test: # the server's Go tests, the browser app's type check and its tests
 preview: .env ## A real extraction for make snapshot (UID=<42 user id>, ~120 requests)
 	@mkdir -p web/preview && $(DEVTOOLS) fetch $(UID) $(CURDIR)/web/preview/data.json
 
-holygraph: .env ## The built-in holy graph from 42's project catalog (14 requests; structure: tools/holygraph/build.py)
+holygraph: .env ## The built-in holy graph from 42's project catalogue (14 requests; structure: tools/holygraph/build.py)
 	@$(DEVTOOLS) catalog $(CURDIR)/.holygraph-raw.json && python3 -I ../tools/holygraph/build.py $(CURDIR)/.holygraph-raw.json server/core/data/holygraph.json > server/core/data/holygraph.json.tmp \
 		&& mv server/core/data/holygraph.json.tmp server/core/data/holygraph.json && rm -f $(CURDIR)/.holygraph-raw.json && echo "server/core/data/holygraph.json rebuilt"
 

@@ -165,7 +165,7 @@ func (e *env) signIn(t *testing.T, login string) (*http.Client, string) {
 	c.Jar = jar
 	c.CheckRedirect = func(r *http.Request, via []*http.Request) error {
 		if !strings.HasPrefix(r.URL.String(), e.ts.URL) {
-			return http.ErrUseLastResponse // the 42 authorize page: stop there
+			return http.ErrUseLastResponse // the 42 authorise page: stop there
 		}
 		return nil
 	}
@@ -419,7 +419,7 @@ func TestFormActionAllowsOAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 	r.Body.Close()
-	// browsers apply form-action to the redirect after the sign-in form: /auth/login → 42's authorize page
+	// browsers apply form-action to the redirect after the sign-in form: /auth/login → 42's authorise page
 	if !strings.Contains(r.Header.Get("Content-Security-Policy"), "form-action 'self' https://*.42.fr") {
 		t.Fatal("the sign-in form's redirect to 42 must be allowed", r.Header.Get("Content-Security-Policy"))
 	}

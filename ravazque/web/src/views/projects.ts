@@ -14,7 +14,7 @@ import holy from "@data/holygraph.json";
  * Core and the Outer Core projects in it; "Work Experience" is the internship's, for every part of it). */
 const PROJECT_SKILLS = projectSkills as Record<string, string[]>;
 
-/** The students above you in Your promo: the slate faded toward the ground. */
+/** The students above you in Your promo: the slate faded towards the ground. */
 const ABOVE = "color-mix(in oklab, var(--slate) 45%, var(--ground))";
 
 /** The skills 42's transcript gives your validated projects, each with its projects (one project counts in each of its

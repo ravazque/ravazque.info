@@ -72,7 +72,7 @@ const adding = ref<Record<string, string>>({});
 const slugOf = (typed: string) => (draft.value.projects[typed] ? typed : names.value.find((n) => n.name.toLowerCase() === typed.trim().toLowerCase())?.slug);
 function add(k: number) {
   const s = slugOf(adding.value[`${track.value}:${k}`] || "");
-  if (!s) { note.value = t("That project is not in the catalog.", "Ese proyecto no está en el catálogo."); return; }
+  if (!s) { note.value = t("That project is not in the catalogue.", "Ese proyecto no está en el catálogo."); return; }
   change((d) => { d.common_core[track.value][k].push(s); });
   adding.value = { ...adding.value, [`${track.value}:${k}`]: "" };
 }
@@ -83,14 +83,14 @@ watch(() => draft.value.outer.edges, (e) => { edgesText.value = e.map(([a, b]) =
 function moveRoot(i: number, by: number) { change((d) => { const r = d.outer.roots, j = i + by; if (j < 0 || j >= r.length) return; [r[i], r[j]] = [r[j], r[i]]; }); }
 function removeRoot(i: number) { change((d) => { d.outer.roots.splice(i, 1); }); }
 const newRoot = ref("");
-function addRoot() { const s = slugOf(newRoot.value); if (!s) { note.value = t("That project is not in the catalog.", "Ese proyecto no está en el catálogo."); return; } change((d) => { d.outer.roots.push(s); }); newRoot.value = ""; }
+function addRoot() { const s = slugOf(newRoot.value); if (!s) { note.value = t("That project is not in the catalogue.", "Ese proyecto no está en el catálogo."); return; } change((d) => { d.outer.roots.push(s); }); newRoot.value = ""; }
 function applyEdges() {
   const pairs: [string, string][] = [], bad: string[] = [];
   for (const line of edgesText.value.split("\n").map((l) => l.trim()).filter(Boolean)) {
     const [a, b] = line.split(">").map((x) => slugOf(x.trim() || "") || "");
     if (!a || !b) bad.push(line); else pairs.push([a, b]);
   }
-  if (bad.length) { note.value = `${t("Not in the catalog", "No están en el catálogo")}: ${bad.slice(0, 3).join(" · ")}`; return; }
+  if (bad.length) { note.value = `${t("Not in the catalogue", "No están en el catálogo")}: ${bad.slice(0, 3).join(" · ")}`; return; }
   change((d) => { d.outer.edges = pairs; });
   note.value = t("Links applied.", "Conexiones aplicadas.");
 }
@@ -506,7 +506,7 @@ function moveGroup(i: number, by: number) { editGroups((gs) => { const j = i + b
 const groupAdding = ref<Record<number, string>>({});
 function addToGroup(i: number) {
   const s = slugOf(groupAdding.value[i] || "");
-  if (!s) { note.value = t("That project is not in the catalog.", "Ese proyecto no está en el catálogo."); return; }
+  if (!s) { note.value = t("That project is not in the catalogue.", "Ese proyecto no está en el catálogo."); return; }
   editGroups((gs) => { gs.forEach((g) => { g.slugs = g.slugs.filter((x) => x !== s); }); gs[i].slugs.push(s); });
   groupAdding.value = { ...groupAdding.value, [i]: "" };
 }

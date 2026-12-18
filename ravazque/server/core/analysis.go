@@ -1183,7 +1183,7 @@ func (r *report) correctionPointsSection() *OMap {
 		ro.Set(keyStr(k), M("count", int(reasons[k].count), "sum", reasons[k].sum))
 	}
 	// cancelled evaluations by kind (42 deletes the evaluation; the history keeps its id, scale_team_id):
-	//   corrector  "Evaluator cancelled a defense" beside a booking of yours: your defense, its point given back
+	//   corrector  "Evaluator cancelled a defense" beside a booking of yours: your defence, its point given back
 	//   you        the same reason with no booking of yours: one you were to give and cancelled (−1)
 	//   self       a booking of yours alone, whose evaluation no longer exists: you cancelled it (no refund is written)
 	//   absent     "Refund for evaluator missing": your corrector didn't come (the evaluation stays, st names it)

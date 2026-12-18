@@ -5,7 +5,7 @@
 Statistics for **42 Madrid Fundación Telefónica** students, built on the 42 API. Sign in with your 42 account and see your own history in
 one place: the hours you logged and where you sat, every project and retry, your exams, every evaluation you gave and
 received, the people you crossed paths with, your promo and your coalition. English and Spanish, light and dark, in
-the 42 blue or your coalition's color.
+the 42 blue or your coalition's colour.
 
 Live at **https://ravazque.info**. An independent project: not made, run or endorsed by 42 or 42 Madrid Fundación Telefónica.
 
@@ -24,7 +24,7 @@ address, so any view can be bookmarked or shared.
   the card (photo, name, title, coalition, milestone, C or Python track, grade, groups), its four figures (your level
   and place among Madrid's students, your rank in your kickoff, wallet, correction points), three summary modules,
   your path on a timeline and your widgets: a new profile starts with a few (pace, community, rhythm, logtime bonus,
-  the evaluation log, canceled evaluations, feedback, where evaluations happen); add more from the picker at the
+  the evaluation log, cancelled evaluations, feedback, where evaluations happen); add more from the picker at the
   bottom, remove, resize, drag and fold them; kept in your browser.
 - **Projects**: your pace (time in the Cursus, XP per month, your promo by level), skills, every project and attempt
   in one register with its milestone (0 = Libft … 6, for the C and the Python Common Core; a project done in both
@@ -46,8 +46,8 @@ address, so any view can be bookmarked or shared.
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
   ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
-  piscines are set apart; 42's automatic feedback is named as such and left out of the averages), correction points, canceled evaluations (the ones of your projects you canceled, with the
-  project they were when it can be told; the ones your corrector canceled; the ones you were to give and canceled; the times your
+  piscines are set apart; 42's automatic feedback is named as such and left out of the averages), correction points, cancelled evaluations (the ones of your projects you cancelled, with the
+  project they were when it can be told; the ones your corrector cancelled; the ones you were to give and cancelled; the times your
   corrector didn't come), the projects you corrected and the full evaluation log: search and filters by flag (absences
   too), the project's milestone, project and seat (not logged, logged in late, by cluster), who marked whom absent, how
   late the evaluated side logged in (an estimate: 3 minutes or less don't count), and a team's leader with the rest one
@@ -73,16 +73,16 @@ Things worth trying:
 - **Refresh** your data once an hour; the extraction runs in the background with the progress in the band. The copy
   the server keeps draws the page at once when you come back, and one over a day old is refreshed by itself.
 - The **enlarge** button by a chart that shares its row opens it large.
-- **Settings** (the gear): accent (the default 42 blue or your coalition's color, adjusted for contrast in both
+- **Settings** (the gear): accent (the default 42 blue or your coalition's colour, adjusted for contrast in both
   themes), theme (system, light or dark), period and language.
 - **Delete my data**: removes everything the server holds about you, at once, and what this browser keeps.
 
 Some figures are inferences, and the app says so where they appear: the logtime bonus rule (inferred from the
 awards: the intra does not publish it, checked against 11 students over 12 days; sessions on two computers at once
 count twice there, while logged time merges them as the intra does), the alumni date, XP per domain, the
-seats and lateness worked out from login sessions, and which canceled evaluations you canceled yourself (with the
+seats and lateness worked out from login sessions, and which cancelled evaluations you cancelled yourself (with the
 project they were when it can be told: one handed in and waiting for its evaluations then, else the one you booked again
-within two hours; "–" otherwise). 42 deletes a canceled evaluation, so those are read from your correction points; when the
+within two hours; "–" otherwise). 42 deletes a cancelled evaluation, so those are read from your correction points; when the
 student you were to evaluate cancels, nothing is written on your side and it can't be counted.
 
 <details>
@@ -191,7 +191,7 @@ Only ravazque.info has these:
 make dev-build           # dev plus the synthetic test profiles
 make dev-real            # dev-build plus the real profiles of DEV_REAL_LOGINS (fetched once, ~120 requests each)
 make certs               # HTTPS certificates for https://localhost (mkcert if present, else openssl)
-make holygraph           # rebuild the holy graph's data from the API's project catalog (14 requests)
+make holygraph           # rebuild the holy graph's data from the API's project catalogue (14 requests)
 make production-recount  # count 42 Madrid again now (~1,800 requests; closed to all but the owner up to an hour)
 make preview             # web/preview/data.json from a real extraction, for make snapshot (UID=<42 user id>, ~120 requests)
 make snapshot            # the .io's data/42.json from that report: what the publish button would send
@@ -382,14 +382,14 @@ GitHub's merge buttons write new commits on `main` and leave `develop` behind: d
 - `tools/update.sh selftest`, the update script's own checks, and `tools/make-test.sh`: every command exists in the three
   webs, production only starts from `main`, and `fclean` deletes nothing that must stay.
 
-Fixtures are anonymized or synthetic.
+Fixtures are anonymised or synthetic.
 
-## Customizing
+## Customising
 
-- `ravazque/server/core/data/colors.json`: the site's colors, light and dark. First the ones changed one at a time by a plain
+- `ravazque/server/core/data/colors.json`: the site's colours, light and dark. First the ones changed one at a time by a plain
   name (piscine, common-core, outer-core, alumni, frozen, black-hole, ok, outstanding, fail), each saying who or what it
-  marks, then the rest; VS Code shows a color picker beside each value (`colors.schema.json`).
-- `ravazque/server/core/data/ui.json`: the neutral colors, type, spacing, breakpoints and panel layout; with `colors.json`,
+  marks, then the rest; VS Code shows a colour picker beside each value (`colors.schema.json`).
+- `ravazque/server/core/data/ui.json`: the neutral colours, type, spacing, breakpoints and panel layout; with `colors.json`,
   served as `/ui.css`.
 - `ravazque/web/src/styles/spacing.css`: every distance and line of each page, section by section, to tune by hand (negative
   values bring things closer).
@@ -406,7 +406,7 @@ Fixtures are anonymized or synthetic.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
-## License
+## Licence
 
 [AGPL-3.0](LICENSE). If you run a modified version as a network service, you must offer its source to its users.
 

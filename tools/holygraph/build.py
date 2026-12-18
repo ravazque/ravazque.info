@@ -118,7 +118,7 @@ AccessibleDirectory > MicroForensX
 ft_ping > ft_traceroute > ft_nmap
 ft_ping > ft_ssl_md5 > ft_ssl_des > ft_ssl_rsa
 """
-# the modules of a box that the catalog doesn't parent: by name
+# the modules of a box that the catalogue doesn't parent: by name
 AI_RUSHES = ["LeakLab", "BrickDepth", "PrompTrial", "grAff-it", "SpinDetect", "CVForge", "ChromaCraft", "GraphForge", "InterviewSim", "FaceSwap42"]
 MODULE_NAMES = {"Piscine ocaml": r"^OCAML\b", "Piscine Deep Learning": r"^Deep Learning - \d"}
 
@@ -221,7 +221,7 @@ def main(raw_path, keep_path=None):
         "outer": {"roots": roots, "edges": edges, "boxes": boxes, "parts": parts},
         "projects": catalog,
     }
-    # the owner's editor drawing (nodes, links, layout, Outer Core groups) survives a rebuild of the catalog
+    # the owner's editor drawing (nodes, links, layout, Outer Core groups) survives a rebuild of the catalogue
     if keep_path and os.path.exists(keep_path):
         old = json.load(open(keep_path))
         for k in ("layout", "nodes", "links"):

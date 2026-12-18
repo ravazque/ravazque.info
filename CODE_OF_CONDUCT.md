@@ -2,7 +2,7 @@
 
 This applies to the repository: issues, pull requests, reviews and commits.
 
-- Be respectful. Criticize the code or the idea, never the person.
+- Be respectful. Criticise the code or the idea, never the person.
 - No harassment, insults, discrimination or sexual content, in public or in private.
 - Never share anyone's private information, 42 data included: logins, names, photos, seats, marks or messages.
 - Accept that the maintainer decides what goes in, and that a "no" is about the change.
