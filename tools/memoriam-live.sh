@@ -4,12 +4,12 @@
 # requests, once a day) and kept with the photos in memoriam/.live (git- and docker-ignored: other students' data).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f .env ] || { echo ".env is missing"; exit 1; }
+[ -f ravazque/.env ] || { echo "ravazque/.env is missing"; exit 1; }
 while IFS= read -r line; do
   [[ $line =~ ^([A-Z_][A-Z0-9_]*)=(.*)$ ]] || continue
   v=${BASH_REMATCH[2]}; v=${v%\"}; v=${v#\"}; v=${v%\'}; v=${v#\'}
   export "${BASH_REMATCH[1]}=$v"
-done < .env
+done < ravazque/.env
 PORT=${MEMORIAM_LIVE_PORT:-8092}
 export MEMORIAM_DEV=1 MEMORIAM_BASE_URL=http://localhost:$PORT MEMORIAM_ADDR=127.0.0.1:$PORT MEMORIAM_DATA=$PWD/memoriam/.live
 mkdir -p memoriam/.live && chmod 700 memoriam/.live

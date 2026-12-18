@@ -1,15 +1,15 @@
-# The image only needs web/ and server/; .env, certs, local data and builds stay out
+# The images only need the three apps' code; .env, certs, local data and builds stay out
 *
-!web
-!server
+!ravazque
 !awards
 !memoriam
-web/node_modules
+ravazque/web/node_modules
 awards/.live
 memoriam/.live
-web/certs
-web/preview
-web/dist-offline
-web/Caddyfile.local
-server/internal/web/dist/*
-!server/internal/web/dist/.gitkeep
+ravazque/web/certs
+ravazque/web/preview
+ravazque/web/dist-offline
+ravazque/web/Caddyfile.local
+ravazque/server/internal/web/dist/*
+!ravazque/server/internal/web/dist/.gitkeep
+**/.env

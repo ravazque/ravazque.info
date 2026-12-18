@@ -1,7 +1,7 @@
 # Secrets: only .env.example is committed
 .env
-web/certs/*
-!web/certs/.gitkeep
+ravazque/web/certs/*
+!ravazque/web/certs/.gitkeep
 
 # Local tools and their data (other students' data) are never published
 report-tool/
@@ -9,8 +9,8 @@ report-tool/
 
 
 # Generated
-web/Caddyfile.local
-web/preview/
+ravazque/web/Caddyfile.local
+ravazque/web/preview/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -24,14 +24,14 @@ node_modules/
 *.egg-info/
 # The first version (Python) stays on the owner's machine
 .v1_old/
-server/internal/web/dist/*
-!server/internal/web/dist/.gitkeep
-web/dist-offline/
+ravazque/server/internal/web/dist/*
+!ravazque/server/internal/web/dist/.gitkeep
+ravazque/web/dist-offline/
 
 # make update's last check (tools/update.sh)
 .update-check
 .update-check.tmp
-/.holygraph-raw.json
+/ravazque/.holygraph-raw.json
 .branches/
 awards/.live/
 memoriam/.live/

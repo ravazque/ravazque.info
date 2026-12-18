@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Builds server/core/data/holygraph.json: the holy graph's structure (the C Piscine grid, the Common Core's rings for the
+"""Builds ravazque/server/core/data/holygraph.json: the holy graph's structure (the C Piscine grid, the Common Core's rings for the
 C and the Python tracks, the Outer Core's branches) and, for every project in it, its name, XP and estimated hours.
 
 The structure below is the owner's (2026-11-25): the intra's holy graph screenshots, cross-checked with the inscription
 rules of 42 Madrid's project sessions (prerequisites, alternatives, milestone and track). The catalog comes from the API:
 `go run ./cmd/devtools catalog RAW` (14 requests) writes RAW, this script reads it (no request of its own).
 
-    python3 tools/holygraph/build.py RAW > server/core/data/holygraph.json   (make holygraph does both)
+    python3 tools/holygraph/build.py RAW > ravazque/server/core/data/holygraph.json   (make holygraph does both)
 
 Outer names are the intra's display names; they are resolved to slugs through the catalog, preferring the `42cursus-`
 slug when a name exists twice (the Outer versions of Call Me Maybe, RAG and Agent smith).

@@ -34,7 +34,7 @@ To bring a count instead (no requests to 42, the site stays open):
      Server stats (/app/stats) > Import a count…, and pick that campus.json;
      or put the file in the volume yourself (from the folder that holds campus.json), then restart the api:
        docker run --rm -v $vol:/d -v "\$PWD":/s alpine sh -c 'cp /s/campus.json /d/campus.json && chown 1000:1000 /d/campus.json && chmod 600 /d/campus.json'
-       docker compose restart api
+       (cd ravazque && docker compose restart api)
 EOF
 
 answer=n

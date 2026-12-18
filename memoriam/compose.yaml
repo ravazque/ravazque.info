@@ -2,20 +2,26 @@ name: memoriam
 
 # Run through the root Makefile (make memoriam-production). https://memoriam.ravazque.info through ravazque.info's own
 # tunnel: memoriam joins that project's network as "memoriam" and the tunnel's public hostname memoriam.ravazque.info
-# points to http://memoriam:8000 (Cloudflare's dashboard). Reads the one root .env (FT_UID…, SESSION_SECRET,
-# CONTACT_EMAIL, OPTOUT_LOGINS). The list and the photos read from 42 are the memoriam volume.
+# points to http://memoriam:8000 (Cloudflare's dashboard). No .env of its own: it signs in with ravazque.info's
+# 42 app, so make passes ../ravazque/.env and it gets only the settings named here. The list and the photos read from 42 are the memoriam volume.
 services:
   memoriam:
     build: {context: .., dockerfile: memoriam/Dockerfile}
-    env_file:
-      - path: ../.env
-        required: false
     environment:
       MEMORIAM_DATA: /data
       MEMORIAM_BASE_URL: ${MEMORIAM_BASE_URL:-https://memoriam.ravazque.info}
-      TUNNEL_TOKEN: ""
-      AWARDS_TUNNEL_TOKEN: ""
-      GITHUB_TOKEN: ""
+      FT_UID: ${FT_UID:-}
+      FT_SECRET: ${FT_SECRET:-}
+      FT_SECRET_NEXT: ${FT_SECRET_NEXT:-}
+      FT_UID_2: ${FT_UID_2:-}
+      FT_SECRET_2: ${FT_SECRET_2:-}
+      FT_SECRET_2_NEXT: ${FT_SECRET_2_NEXT:-}
+      FT_UID_3: ${FT_UID_3:-}
+      FT_SECRET_3: ${FT_SECRET_3:-}
+      FT_SECRET_3_NEXT: ${FT_SECRET_3_NEXT:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      OPTOUT_LOGINS: ${OPTOUT_LOGINS:-}
     volumes: ["memoriam:/data"]
     networks:
       ravazque:
