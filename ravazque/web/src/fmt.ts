@@ -74,7 +74,7 @@ export class Fmt {
     if (text === undefined) return key;
     if (Array.isArray(text)) return text.join(" ");
     if (typeof text === "object") text = v.count === 1 && text.one ? text.one : text.other;
-    text = text.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (all, k, one, other) => (k in v ? (String(v[k]).replace(/<[^>]*>/g, "") === "1" ? one : other) : all));
+    text = text.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (all, k, one, other) => (k in v ? (/^(<[^>]*>)*1(<[^>]*>)*$/.test(String(v[k])) ? one : other) : all));
     for (const [k, val] of Object.entries(v)) text = text.split(`{${k}}`).join(String(val));
     return text;
   };
