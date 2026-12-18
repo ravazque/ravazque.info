@@ -202,7 +202,7 @@ func (p page) Input(t time.Time) string {
 	return t.In(core.Madrid).Format("2006-01-02T15:04")
 }
 
-// hue: the colour of a person without a photo (a login, or a credit's name), one of twelve (site.css .av.h0…h11: the
+// hue: the color of a person without a photo (a login, or a credit's name), one of twelve (site.css .av.h0…h11: the
 // CSP allows no inline style), steady for a login.
 func hue(login string) int {
 	h := fnv.New32a()

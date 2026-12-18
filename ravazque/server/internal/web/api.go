@@ -20,7 +20,7 @@ const maxReport = 16 << 20
 
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{3,8}$`)
 
-// safeColor: colours from the API reach styles only as plain hex.
+// safeColor: colors from the API reach styles only as plain hex.
 func safeColor(c string) bool { return hexColor.MatchString(c) }
 
 type statusOut struct {

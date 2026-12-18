@@ -237,7 +237,7 @@ h2 { font-weight: 800; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02
 h3 { font-weight: 700; font-size: 1.125rem; margin: 2rem 0 .5rem; }
 p, li { max-width: 62ch; }
 .lead { font-size: clamp(1.125rem, 2vw, 1.375rem); line-height: 1.4; color: var(--ink-2); }
-.lead.in { color: var(--brass); font-weight: 600; } /* signed in: the event's gold, neither the title's ink nor the grey */
+.lead.in { color: var(--brass); font-weight: 600; } /* signed in: the event's gold, neither the title's ink nor the gray */
 .muted { color: var(--ink-2); }
 .note { border: 2px solid var(--rule); padding: .75rem 1rem; margin: 0 0 1.5rem; max-width: 62ch; }
 .note.ok { border-color: var(--brass); background: var(--brass-tint); }
@@ -342,7 +342,7 @@ main:has(.hero) { padding-block: clamp(1rem, 4vh, 2.5rem); }
 .pick-search { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-block: .75rem; display: grid; gap: .35rem; }
 .picker { border: 0; padding: 0; margin: .5rem 0 0; min-width: 0; display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
 .picker label { content-visibility: auto; contain-intrinsic-size: auto 5rem; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .85rem; align-items: center; padding: .85rem 1rem; border: 2px solid var(--hair); cursor: pointer; font-weight: 400; }
-.picker label { --frame: color-mix(in srgb, var(--ink) 50%, var(--paper)); border-color: var(--frame); } /* the photo's frame: the card's own border colour, in every state */
+.picker label { --frame: color-mix(in srgb, var(--ink) 50%, var(--paper)); border-color: var(--frame); } /* the photo's frame: the card's own border color, in every state */
 .picker label:hover { border-color: var(--rule); --frame: var(--rule); }
 .picker label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .picker label:has(input:checked) { border-color: var(--brass-fill); background: var(--brass-tint); --frame: var(--brass-fill); }
@@ -516,7 +516,7 @@ h1, .card .card-t, .card-desc, .lead, .choice, .adm-group-head h3 { overflow-wra
 /* a category's countdown: a line on its card under the dates, the page's big figures beside its description */
 .cd-line { margin: 0; font-size: .875rem; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .cd-u b { color: var(--cd-num); font-weight: 800; }
-.cd-u i { font-style: normal; margin: 0 .35em 0 .05em; color: var(--cd-num); font-weight: 700; } /* the units in the figures' colour */
+.cd-u i { font-style: normal; margin: 0 .35em 0 .05em; color: var(--cd-num); font-weight: 700; } /* the units in the figures' color */
 .card-meta:has(+ .cd-line) { padding-bottom: .35rem; }
 .card > .cd-line { padding-bottom: 1rem; }
 .cat-head { display: grid; gap: 1.5rem; margin: 0 0 2rem; }
@@ -617,8 +617,8 @@ details.collab > summary .face { outline: 2px solid var(--brass-fill); outline-o
 
 /* a category's banner: over its title and on its card */
 .banner { display: block; width: 100%; height: clamp(96px, 22vh, 240px); object-fit: cover; margin: 1rem 0 1.25rem; border-bottom: 6px solid var(--brass-fill); background: var(--hair); }
-/* the picker: a nominee's 42 photo in the initials' place; the vetoed struck through, greyed, not to be picked */
-/* a figure on its own colour for whoever has no photo (layout.html "av"), framed like a photo */
+/* the picker: a nominee's 42 photo in the initials' place; the vetoed struck through, grayed, not to be picked */
+/* a figure on its own color for whoever has no photo (layout.html "av"), framed like a photo */
 .mono.av { overflow: hidden; padding: 0; background: linear-gradient(180deg, oklch(.56 .11 var(--h)), #1b1b1f); }
 .av.h0 { --h: 0; } .av.h1 { --h: 30; } .av.h2 { --h: 60; } .av.h3 { --h: 90; } .av.h4 { --h: 120; } .av.h5 { --h: 150; } .av.h6 { --h: 180; } .av.h7 { --h: 210; } .av.h8 { --h: 240; } .av.h9 { --h: 270; } .av.h10 { --h: 300; } .av.h11 { --h: 330; }
 .mono.av svg { display: block; width: 100%; height: 100%; fill: #f2e6c8; }

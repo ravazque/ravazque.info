@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The accent in Settings (owner, 2026-12-01): one row of swatches (42's blue, 42 Madrid's four coalitions, your own) and,
-// for your own, a hue strip, a lightness strip and its hex code. Dragging recolours the page once a frame (previewAccent);
+// for your own, a hue strip, a lightness strip and its hex code. Dragging recolors the page once a frame (previewAccent);
 // letting go, a key or a typed code keeps it (the `custom` event).
 import { computed, ref, watch } from "vue";
 import { fmt } from "../state";
@@ -11,7 +11,7 @@ const props = defineProps<{ accent: string; custom: string; coalitions: Coalitio
 const emit = defineEmits<{ pick: [slug: string]; custom: [hex: string] }>();
 const f = computed(() => fmt.value);
 
-// the colour's own saturation is kept (no jump on the first drag), at least 40 so the hue strip still means something
+// the color's own saturation is kept (no jump on the first drag), at least 40 so the hue strip still means something
 const h = ref(0), s = ref(80), l = ref(50), hex = ref(props.custom);
 function fromHex(c: string) { const x = hexHsl(c); h.value = x.h; s.value = Math.max(40, x.s); l.value = Math.min(90, Math.max(10, x.l)); hex.value = c; }
 fromHex(props.custom);

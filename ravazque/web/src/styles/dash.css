@@ -23,7 +23,7 @@
    screen readers */
 :where(body:not(.site)) form:is([data-filter="log"], [data-filter="projects-table"], [data-filter="who"], [data-filter="sessions"]) .field > span {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-/* a title's count sits on the title's own line (baseline): centred, its smaller type looked raised; the buttons stay centred */
+/* a title's count sits on the title's own line (baseline): centered, its smaller type looked raised; the buttons stay centered */
 :where(body:not(.site)) h2:has(> .count) { align-items: baseline; }
 :where(body:not(.site)) h2:has(> .count) > :not(.count) { align-self: center; }
 /* phones: a title with its count and buttons wraps, the count on a line of its own under them */
@@ -35,7 +35,7 @@
 :where(body:not(.site)) h2.fit { flex-wrap: nowrap !important; white-space: nowrap; }
 :where(body:not(.site)) h2.fit > .count { display: inline !important; order: 0 !important; flex-basis: auto !important; margin-top: 0 !important; }
 /* phones: no "· N evaluations" by a title, it shrank the title out of line with its buttons and ⓘ (owner, 2026-11-24);
-   without it the title lines up as the others: its buttons centred, its ⓘ on the first line */
+   without it the title lines up as the others: its buttons centered, its ⓘ on the first line */
 @media (max-width: 599.98px) {
   :where(body:not(.site)) main section[id] h2 > .count { display: none !important; }
   :where(body:not(.site)) main section[id] h2:has(> .count) { align-items: center; }
@@ -80,7 +80,7 @@
 :where(body:not(.site)) details.pop { position: relative; }
 
 /* the best stats: a star drawn like the band's other buttons; it turns gold, on a dark tile that reads on any coalition
-   colour, under the pointer or while its menu is open */
+   color, under the pointer or while its menu is open */
 :where(body:not(.site)) .best { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 10px 0 12px; background: transparent; color: var(--on-accent);
   border: 2px solid var(--on-accent); border-radius: var(--radius-m);
   transition: background-color var(--motion-fast) ease-out, color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out; }
@@ -328,7 +328,7 @@
 @media (min-width: 1100px) { :where(body:not(.site)) .stat-visitors { grid-template-columns: 1fr 1fr; align-items: start; } }
 :where(body:not(.site)) .stat-visitors .block > h3 { margin: 0 0 10px; }
 :where(body:not(.site)) .stat-visitors .table-wrap { max-height: 520px; overflow-y: auto; }
-:where(body:not(.site)) .radar-pair { display: flex; gap: 28px; align-items: center; justify-content: center; margin-top: 10px; } /* radar and bars as one centred group */
+:where(body:not(.site)) .radar-pair { display: flex; gap: 28px; align-items: center; justify-content: center; margin-top: 10px; } /* radar and bars as one centered group */
 :where(body:not(.site)) .radar-fig { flex: 0 0 auto; width: min(100%, 480px); }
 :where(body:not(.site)) .radar-fig .radar { display: block; width: 100%; height: auto; max-height: 480px; }
 :where(body:not(.site)) .radar-bars { flex: 0 1 600px; min-width: 0; border-left: var(--divider-line) solid var(--rule); padding-left: 28px; } /* every skill shown, no scroll (owner, 2026-12-11) */
@@ -374,8 +374,8 @@
 :where(body:not(.site)) .dir-key.out line { stroke: var(--control); }
 :where(body:not(.site)) .dir-key.both line { stroke: var(--ink); stroke-width: 5; }
 :where(body:not(.site)) .dir-key.both line.gap { stroke: var(--ground); stroke-width: 1.5; }
-/* with you in focus the arrowheads give way to ink: in solid, out grey, and a hollow double line for both ways; no blue by the
-   states' colours (owner, 2026-11-26) */
+/* with you in focus the arrowheads give way to ink: in solid, out gray, and a hollow double line for both ways; no blue by the
+   states' colors (owner, 2026-11-26) */
 :where(body:not(.site)) .net.focus-me .net-arrows path.hl { display: none; }
 :where(body:not(.site)) .net.focus-me .net-links path.hl[data-dir="in"] { stroke: var(--ink); }
 :where(body:not(.site)) .net.focus-me .net-links path.hl[data-dir="out"] { stroke: var(--control); }
@@ -486,7 +486,7 @@
   :where(body:not(.site)) [data-panel="where-clusters"] .ch-x span { visibility: visible; display: block; white-space: normal; line-height: 1.2; }
 }
 
-/* bars read from the left: labels only as wide as the longest one needs, not a wide centred column */
+/* bars read from the left: labels only as wide as the longest one needs, not a wide centered column */
 :where(body:not(.site)) .hchart { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); column-gap: 12px; align-items: center; }
 :where(body:not(.site)) .hchart .hb-row { display: contents; }
 :where(body:not(.site)) .hb-label { text-align: left; max-width: min(240px, 34vw); }
@@ -589,7 +589,7 @@
 
 /* your latest points beside the coalitions: as tall as them, the rest scrolls */
 :where(body:not(.site)) [data-panel="coal-recent"] .list li > span:first-child { min-width: 0; font-size: 17px; }
-/* the points: on the right, centred on their line, a little larger */
+/* the points: on the right, centered on their line, a little larger */
 :where(body:not(.site)) [data-panel="coal-recent"] .list li { align-items: center; }
 :where(body:not(.site)) [data-panel="coal-recent"] .list li .when { font: 700 17px var(--type-font-display); color: var(--ink); }
 /* Projects you corrected as tall as the table by milestone beside it (side by side from 960px): more rows scroll, fewer
@@ -614,7 +614,7 @@
 :where(body:not(.site)) .hchart.big .hb-label { white-space: normal; overflow-wrap: anywhere; max-width: min(var(--c-chart-big-label-max), 40vw); line-height: 1.2; }
 
 /* when you work: the day in three parts, in the order the line below reads them */
-/* When you work: the 24 hours of the day as bars, each in its part of the day's colour, the parts' shares under them */
+/* When you work: the 24 hours of the day as bars, each in its part of the day's color, the parts' shares under them */
 @media (min-width: 600px) { :where(body:not(.site)) .kpis > .wide { grid-column: span 2; } }
 :where(body:not(.site)) .kpis .day24 { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: max(0px, var(--hours-gap, 2px)); height: 64px; margin: var(--hours-title-gap, 16px) 0 0; }
 :where(body:not(.site)) .kpis .wide .v { margin-bottom: 0; }  /* the space under the big text is --hours-title-gap alone */
@@ -628,7 +628,7 @@
 :where(body:not(.site)) .kpis .day24-axis b:first-child { transform: none; }
 :where(body:not(.site)) .kpis .day24-axis b:last-child { transform: translateX(-100%); }
 :where(body:not(.site)) .kpis .parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; width: fit-content; max-width: 100%;
-  margin: var(--hours-key-gap, 12px) auto 0; padding: 5px 12px; border: var(--key-box) solid var(--rule); }  /* the shares in a framed key, centred under the day */
+  margin: var(--hours-key-gap, 12px) auto 0; padding: 5px 12px; border: var(--key-box) solid var(--rule); }  /* the shares in a framed key, centered under the day */
 /* Rhythm on a laptop: the two figures as wide as their lines need, the day's hours the rest (its key on one line) */
 @media (min-width: 1280px) {
   :where(body:not(.site)) #rhythm .kpis { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(0, 2.25fr); }
@@ -722,7 +722,7 @@ html body:not(.site) [data-panel="low-feedback"]:only-child { grid-column: span 
    rather than the chips breaking into two rows (owner, 2026-11-24) */
 @media (max-width: 599.98px) { :where(body:not(.site)) .marks { flex-wrap: nowrap; max-width: none; } }
 
-/* your circle: the key and the ring as one centred group */
+/* your circle: the key and the ring as one centered group */
 :where(body:not(.site)) .net-wrap { max-width: 1200px; margin: 0 auto; justify-content: center; }
 
 /* a pressed choice stays as it is under the pointer */
@@ -735,7 +735,7 @@ html body:not(.site) .seg > a[aria-pressed="true"]:hover, html body:not(.site) .
 :where(body:not(.site)) .nw { white-space: nowrap; }
 :where(body:not(.site)) td.when { white-space: nowrap; }
 
-/* connections: each group on its own grey ground */
+/* connections: each group on its own gray ground */
 :where(body:not(.site)) .graph .group-bg { fill: var(--sunken); }
 
 /* a chart in the middle of its panel when the panel beside it is taller */

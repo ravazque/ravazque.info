@@ -3,7 +3,7 @@ import { accentOf, faviconSvg, hexHsl, hslHex, mixHex, parseHex, stripValue } fr
 
 const coals = [{ slug: "zefiria", name: "Zefiria", color: "#E39F0B" }, { slug: "marventis", name: "Marventis", color: "#1E88E5" }];
 
-test("the accent: 42's blue unless a coalition of 42 Madrid, yours or a colour of your own is chosen and plain hex", () => {
+test("the accent: 42's blue unless a coalition of 42 Madrid, yours or a color of your own is chosen and plain hex", () => {
   expect(accentOf(null, null, coals)).toEqual({ pick: "intra", color: "#00babc" });
   expect(accentOf("marventis", null, coals)).toEqual({ pick: "marventis", color: "#1E88E5" });
   expect(accentOf("tiamant", null, coals)).toEqual({ pick: "intra", color: "#00babc" }); // not in the bloc yet
@@ -32,7 +32,7 @@ test("hsl and hex round-trip", () => {
   expect(Math.abs(h - 240)).toBeLessThanOrEqual(1);
   expect(Math.abs(s - 80)).toBeLessThanOrEqual(1);
   expect(Math.abs(l - 60)).toBeLessThanOrEqual(1);
-  expect(hexHsl("#808080")).toEqual({ h: 0, s: 0, l: 50 }); // a grey has no hue
+  expect(hexHsl("#808080")).toEqual({ h: 0, s: 0, l: 50 }); // a gray has no hue
 });
 
 test("parseHex takes #rgb or #rrggbb, with or without #, and nothing else", () => {

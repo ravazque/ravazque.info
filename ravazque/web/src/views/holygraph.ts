@@ -181,7 +181,7 @@ const kindSwitch = (pg: Page, kind: Kind, title: string, kinds: readonly Kind[],
 
 // ---- the campus figures (the weekly count): rings, donuts and 100% bars instead of long tables
 
-/** The reasons, grouped so a bar has a handful of colours (the panel and the tips keep every reason): the negative flags
+/** The reasons, grouped so a bar has a handful of colors (the panel and the tips keep every reason): the negative flags
  * first, the worst first, then the rest (FLAG_GROUPS of them are flags). */
 const REASON_GROUPS: [string, string[]][] = [
   ["cheat", ["cheat", "forbidden_function"]], ["tech", ["crash", "leaks", "invalid_compilation", "incomplete_work", "empty_work"]], ["norme", ["norme"]],
@@ -224,7 +224,7 @@ function projectDonut(pg: Page, name: string, r: Row | undefined, under: string)
   if (r.registered === null) return donut([{ cls: "few", value: 1, label: "" }], f.t("holy.under5"), name, f.t("holy.dn_few"),
     `${name}\n${f.t("holy.t.few")}${r.logins?.length ? `\n${f.t("holy.t.who", { who: r.logins.join(", ") })}` : ""}`);
   // the whole ring is everyone who handed in (owner, 2026-12-02 and 12-11): passed with 3 Outstandings in deep green, on the
-  // first try in green, after a retry in pale green, failed in red, out of days in the black hole's grey, still on it in
+  // first try in green, after a retry in pale green, failed in red, out of days in the black hole's gray, still on it in
   // slate, the rest (frozen, closed, closed without a mark) the empty track; the share passed in the middle, every figure
   // exact in the tip. shortcut: a count without first_try (before 2026-11-25) shows every pass as a first try
   const reg = num(r.registered), passed = outcome(r, "passed"), out = Math.min(num(r.outstanding_3), passed);
@@ -305,7 +305,7 @@ function whyBars(pg: Page, groups: [string, (Row | undefined)[]][], target = "wh
   const now = same([]) ? "" : same(restKeys) ? restKeys.join(",") : same(flagKeys) ? flagKeys.join(",") : "-";
   const presets = `<div class="seg" role="group" aria-label="${esc(f.t("holy.why_show"))}">` + ([["", f.t("holy.why_all")], [restKeys.join(","), f.t("holy.side_flag")], [flagKeys.join(","), f.t("holy.side_noflag")]] as const)
     .map(([v, t]) => `<a href="${esc(href(v ? v.split(",") : [], false))}" data-keep role="button" aria-pressed="${v === now}">${esc(t)}</a>`).join("") + "</div>";
-  // a multiple choice of the reasons (owner, 2026-12-11): each with its colour and its count of failed attempts, a side at once
+  // a multiple choice of the reasons (owner, 2026-12-11): each with its color and its count of failed attempts, a side at once
   const everyRow = groups.flatMap(([, rs]) => rs), total = reasonParts(everyRow);
   // what a group of several flags holds, flag by flag (owner, 2026-12-11): "Crash 1,200 · Leaks 300 …", none at 0
   const sub = (k: string, rows: (Row | undefined)[]) => {

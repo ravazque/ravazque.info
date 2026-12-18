@@ -1,6 +1,6 @@
 // The campus figures of the Holy graph page, drawn in the graph's own vocabulary: rings that fill to the share who got
 // that far, a donut per project, and bars split at one axis for why attempts failed and where each start year stands. Every mark has
-// a data-tip and every figure an aria-label; colours are ui.json tokens.
+// a data-tip and every figure an aria-label; colors are ui.json tokens.
 import { esc, tipAttr } from "./h";
 
 const f1 = (v: number) => v.toFixed(1);
@@ -36,7 +36,7 @@ export type Slice = { cls: string; value: number; label: string };
 /** A donut: its slices in order round from the top, the share in the middle, a name and a line under it. */
 export function donut(slices: Slice[], middle: string, name: string, under: string, tip: string): string {
   const total = slices.reduce((a, s) => a + Math.max(0, s.value), 0), r = 30;
-  // the slices cover the whole ring, a 1 px line of the page's colour between two (white or black by theme, owner
+  // the slices cover the whole ring, a 1 px line of the page's color between two (white or black by theme, owner
   // 2026-12-10); a slice is at least 1.5% of the ring so a tiny one shows as a sliver, not a gap (its figure is in the tip)
   const shown = slices.filter((s) => s.value > 0);
   const MIN = 0.015, w = shown.map((s) => Math.max(s.value / (total || 1), MIN)), sum = w.reduce((a, b) => a + b, 0);
@@ -51,11 +51,11 @@ export function donut(slices: Slice[], middle: string, name: string, under: stri
     const x = Math.sin(2 * Math.PI * t), y = -Math.cos(2 * Math.PI * t);
     return `<path class="dn-sep" d="M${f1(x * (r - 6))} ${f1(y * (r - 6))}L${f1(x * (r + 6))} ${f1(y * (r + 6))}"/>`;
   }).join("") : "";
-  // nothing to show: the ring's outline alone; a ring with no colour at all (everyone in the empty track) keeps the outline
+  // nothing to show: the ring's outline alone; a ring with no color at all (everyone in the empty track) keeps the outline
   // too, so it doesn't read as a figure cut or missing (owner, 2026-12-02)
   const edge = `<circle class="dn-edge" r="${r + 5}"/><circle class="dn-edge" r="${r - 5}"/>`;
-  const coloured = slices.some((s) => s.value > 0 && s.cls !== "none");
-  const ring = parts ? `${parts}${coloured ? "" : edge}` : edge;
+  const colored = slices.some((s) => s.value > 0 && s.cls !== "none");
+  const ring = parts ? `${parts}${colored ? "" : edge}` : edge;
   return `<li class="donut${parts ? "" : " empty"}" data-cell${tipAttr(tip)}><svg viewBox="-40 -40 80 80" role="img" aria-label="${esc(spoken(tip))}">${ring}`
     + `<text x="0" y="6" text-anchor="middle">${esc(middle)}</text></svg><b>${esc(name).replace(/([_-])/g, "$1<wbr>").replace(/([a-z])([A-Z])/g, "$1<wbr>$2")}</b><span>${esc(under)}</span></li>`;
 }

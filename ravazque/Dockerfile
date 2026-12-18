@@ -19,7 +19,7 @@ FROM gcr.io/distroless/static-debian12@sha256:d75cdd72874d4790092fcb1b058493ecf6
 COPY --from=server /out/ravazque-info /ravazque-info
 # the consent log's volume: uid 1000, as v1's image, so production's existing volume stays writable
 COPY --from=server --chown=1000:1000 /out/data /data
-# the reports' volume (encrypted analysed reports, a week from the last use): a new volume takes this owner
+# the reports' volume (encrypted analyzed reports, a week from the last use): a new volume takes this owner
 COPY --from=server --chown=1000:1000 /out/reports /reports
 USER 1000:1000
 EXPOSE 8000

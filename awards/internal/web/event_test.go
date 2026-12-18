@@ -539,7 +539,7 @@ func TestSectionNamedAfterEvent(t *testing.T) {
 	}
 }
 
-// Nobody without a photo is drawn by their initials: a figure on a colour of their own (the same login, the same colour).
+// Nobody without a photo is drawn by their initials: a figure on a color of their own (the same login, the same color).
 func TestAvatarWithoutPhoto(t *testing.T) {
 	e := setup(t)
 	e.db.SetSetting("open_at", t0.Add(-48*time.Hour).Format(time.RFC3339))
@@ -554,7 +554,7 @@ func TestAvatarWithoutPhoto(t *testing.T) {
 	if _, body = get(t, ana, e.ts.URL+"/me"); !contains(body, `class="face mono me-face av h`+strconv.Itoa(hue("ana"))+`"`) {
 		t.Fatal("your own figure on Your data", body)
 	}
-	// a collaborator without a photo: the figure on the landing and in the admin, coloured by login, else by name
+	// a collaborator without a photo: the figure on the landing and in the admin, colored by login, else by name
 	e.db.SaveCollaborator(&store.Collaborator{Name: "Zoe Name"})
 	zoe := `class="face mono av h` + strconv.Itoa(hue("Zoe Name"))
 	if _, body = get(t, e.client(), e.ts.URL+"/"); !contains(body, zoe+`"`) || contains(body, `>ZN<`) {
@@ -565,7 +565,7 @@ func TestAvatarWithoutPhoto(t *testing.T) {
 		t.Fatal("the admin's figure", body)
 	}
 	if hue("bob") != hue("bob") || hue("bob") < 0 || hue("bob") > 11 {
-		t.Fatal("a steady colour, one of twelve")
+		t.Fatal("a steady color, one of twelve")
 	}
 }
 

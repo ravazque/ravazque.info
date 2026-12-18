@@ -19,7 +19,7 @@
      --sections         the section above → this section's title
      --title-gap        the title's line → the text under it (its description, a note, a row of facts or the filters).
                         A description or a note between two lines sits halfway: the same --title-gap goes under it, to
-                        its own line or to the next chart's line, so it can't drift off centre
+                        its own line or to the next chart's line, so it can't drift off center
      --charts-top       the title's line → the charts or tables (the lines over them), when nothing comes between them
      --info-line        a line under the description (its thickness; no line unless the section lists it)
      --info-gap         that line → what comes under it (only where the description has its own line)
@@ -73,7 +73,7 @@
   --chart-gap-all: 20px;       /* a block's title → its chart, with nothing beside the title */
   --grid-gap-all: 30px;        /* a block's title → its grid or calendar (weekday × hour, every day) */
   --filters-gap-all: 24px;     /* the filters or the search → the table under them (Projects, Evaluation log, Everyone you met) */
-  --kpi-pad-all: 10px;         /* the line over each figure → its name (Contribution, Cancelled evaluations, Rhythm, Logtime bonus) */
+  --kpi-pad-all: 10px;         /* the line over each figure → its name (Contribution, Canceled evaluations, Rhythm, Logtime bonus) */
   --key-frame-all: 1;          /* a frame around every chart's key: 1 frames them all (true); 0 (false) leaves it to each
                                   chart's own --…-key-frame in its section (1 framed, 0 not) */
   --bar-max: 96px;             /* the widest a chart's bar gets: few bars grow up to this, many get thinner on their own (a section can set its own) */
@@ -86,10 +86,10 @@
   --foot-credit-gap-phone: 28px; /* footer on phones: the Code · LinkedIn · GitHub buttons → "Project by ravazque…" under them */
   --foot-links-gap-phone: 8px; /* footer on phones: "Project by ravazque…" → About · Privacy · Report an issue */
   --lede-size-phone: clamp(15px, 4.1vw, 17px); /* a section's description on phones (18px from 600 px up): 15px at 360, 17px at 414 */
-  --title-count-color: var(--muted);  /* "· 90 evaluations" beside a title: the soft grey (55% of it read 2.3:1, under AA) */
+  --title-count-color: var(--muted);  /* "· 90 evaluations" beside a title: the soft gray (55% of it read 2.3:1, under AA) */
   --title-count-size: .7em;    /* its size, against the title's (.5em: half) */
   --status-box-line: 1px;      /* the box around "Reading the 42 API…" while a page loads (0: none) */
-  --status-box-color: var(--rule); /* its frame's colour */
+  --status-box-color: var(--rule); /* its frame's color */
   --status-box-pad-y: 12px;    /* the room inside it, above and below */
   --status-box-pad-x: 16px;    /* the room inside it, left and right */
   --title-tools-off-dark: 50%;  /* the frame of × (remove a widget): the charts' red darkened this much, 0% none, 100% black */
@@ -108,7 +108,7 @@ main[data-page="web-home"] {
    follows the window's width (1vw is 1% of it). A plain value (40px) fixes a size on every screen. */
 #profile, #path {
   --card-photo: clamp(72px, 10.4vw, 150px);    /* the photo's side */
-  --card-photo-frame: 4px;                     /* the soft grey frame around it (0: none) */
+  --card-photo-frame: 4px;                     /* the soft gray frame around it (0: none) */
   --card-gap: clamp(16px, 2.2vw, 32px);        /* the photo → your name */
   --card-name: clamp(28px, 5vw, 72px);         /* your name */
   --card-sub: clamp(14px, 1.32vw, 19px);       /* the lines under it: your title or login and campus; coalition, group, track */
@@ -127,14 +127,14 @@ main[data-page="web-home"] {
   --card-time-rule-pad: 40px;                  /* that line → the timeline's box */
   /* the box around the timeline */
   --card-time-box-line: 1px;                   /* its frame (0: none) */
-  --card-time-box-color: var(--rule);          /* the frame's colour: var(--rule) light grey, var(--rule-strong) dark, or any colour */
+  --card-time-box-color: var(--rule);          /* the frame's color: var(--rule) light gray, var(--rule-strong) dark, or any color */
   --card-time-box-pad-y: 30px;                 /* the room inside, above and below the timeline's names */
   --card-time-box-pad-x: 24px;                 /* the room inside, left and right */
-  --card-time-box-width: 100%;                 /* how wide it is, centred: 100% the whole card, or a value (1000px, 80%) */
+  --card-time-box-width: 100%;                 /* how wide it is, centered: 100% the whole card, or a value (1000px, 80%) */
   --card-time-height: 160px;                   /* the timeline, with its names above and below the line */
   --card-time-line: 5px;                       /* the timeline's thickness */
   --card-time-dot: 22px;                       /* each ring on it (the milestones are a little bigger, with a double ring) */
-  /* the names on the timeline, laptops and tablets (phones list them): each hangs from its stop, centred on it (near the
+  /* the names on the timeline, laptops and tablets (phones list them): each hangs from its stop, centered on it (near the
      ends lined up with its edge so it stays in the card); stops sit in % of the width, so these shifts hold at every width.
      -y moves a name away from the line (negative: closer), -x to the right (negative: to the left) */
   --card-time-label-gap: 12px;                 /* every name → its stop's ring */
@@ -147,11 +147,11 @@ main[data-page="web-home"] {
   --card-line-pad: 0px;                        /* the four figures → the three modules (Projects, Evaluations, Logged time), → or that line when it shows; less brings them closer, negative closer still */
   --card-time-bottom: 0px;                     /* the timeline (its names under the line) → the first widget under it: more separates them, negative brings them closer */
 }
-/* the picker of sections to add, always last on the page, centred under a line */
+/* the picker of sections to add, always last on the page, centered under a line */
 #widgets {
   --picker-top: 48px;              /* the last widget → the line over the picker */
   --picker-line: 2px;              /* that line's thickness (0 hides it) */
-  --picker-line-color: var(--rule); /* its colour: var(--rule) light grey, var(--rule-strong) dark, or any colour (#c8ccd0) */
+  --picker-line-color: var(--rule); /* its color: var(--rule) light gray, var(--rule-strong) dark, or any color (#c8ccd0) */
   --picker-pad: 28px;              /* the line → the picker */
 }
 main[data-page="web-home"] #activity {
@@ -281,7 +281,7 @@ main[data-page="web-projects"] #timeline {
 }
 
 /* ================================================ EVALUATIONS ============================================== */
-/* top to bottom: Contribution, Milestones and projects, Evaluation log, Cancelled evaluations (when there are any),
+/* top to bottom: Contribution, Milestones and projects, Evaluation log, Canceled evaluations (when there are any),
    Correction points, Feedback, Over time, When */
 main[data-page="web-evaluations"] {
   --page-line: 6px;            /* under the big page title */
@@ -337,12 +337,12 @@ main:is([data-page="web-evaluations"], [data-page="web-home"]) #log {
   --table-row-line: 1px;       /* between the table's rows */
 }
 main[data-page="web-evaluations"] #cancelled {
-  --sections: 56px;            /* Evaluation log → "Cancelled evaluations", phones */
+  --sections: 56px;            /* Evaluation log → "Canceled evaluations", phones */
   --sections-laptop: var(--sections-all-laptop, 60px); /* the same, laptops: the global value; 60px when it is off */
-  --charts-top: 36px;          /* "Cancelled evaluations": its title's line → the lines over its four cards */
+  --charts-top: 36px;          /* "Canceled evaluations": its title's line → the lines over its four cards */
   /* lines (0 hides one) */
-  --title-line: 4px;           /* under "Cancelled evaluations" */
-  --title-pad: 12px;           /* "Cancelled evaluations" → its line */
+  --title-line: 4px;           /* under "Canceled evaluations" */
+  --title-pad: 12px;           /* "Canceled evaluations" → its line */
   --kpi-line: 2px;             /* over each of the four cards */
   --kpi-pad: var(--kpi-pad-all, 10px);             /* each card's line → its name */
 }
@@ -351,7 +351,7 @@ main[data-page="web-evaluations"] #cancelled {
                                   and as a Profile widget */
 }
 main[data-page="web-evaluations"] #points {
-  --sections: 56px;            /* Cancelled evaluations (or the log) → "Correction points", phones */
+  --sections: 56px;            /* Canceled evaluations (or the log) → "Correction points", phones */
   --sections-laptop: var(--sections-all-laptop, 88px); /* the same, laptops: the global value; 88px when it is off */
   --title-gap: 20px;           /* "Correction points": its title's line → its description, and the description → the
                                   charts' lines (the same, so the description sits halfway between them) */
@@ -577,7 +577,7 @@ main[data-page="web-people"] #circle {
   --ring-line: 2px;            /* over the ring and its key */
   --block-pad: 12px;           /* each of those lines → what is under it */
   --list-line: 1px;            /* between the rows of the key */
-  --ring-key-gap: 200px;        /* the key → the ring, side by side (laptops; both stay centred as one group) */
+  --ring-key-gap: 200px;        /* the key → the ring, side by side (laptops; both stay centered as one group) */
   --ring-key-gap-y: 24px;      /* the key → the ring under it (tablets; phones show no key) */
 }
 /* the bubbles of Connections, in the graph's units (about px on a laptop; the graph scales with the screen):
@@ -637,7 +637,7 @@ main[data-page="web-campus"] #days {
   --every-day-line: 2px;       /* over "Every day" */
   --every-day-gap: var(--grid-gap-all, 30px);       /* "Every day" → the calendar */
   --calendar-box-line: 1px;    /* the box around each of Every day's years (0: no box) */
-  --calendar-box-color: var(--rule); /* its frame's colour */
+  --calendar-box-color: var(--rule); /* its frame's color */
   --calendar-box-pad-y: 20px;  /* the room inside each box, above and below */
   --calendar-box-pad-x: 24px;  /* the room inside each box, left and right */
   --calendar-box-gap: 12px;    /* one year's box → the next */

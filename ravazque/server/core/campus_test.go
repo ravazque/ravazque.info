@@ -903,7 +903,7 @@ func TestCampusSignedUpOnlyStandsApart(t *testing.T) {
 // The black hole cancels whatever was open (owner, 2026-12-11): the intra closes it with a 0 and no evaluation ("Project
 // has been cancelled"), so a closed attempt of someone black-holed whose last try had no evaluation ran out of days; one
 // evaluated and failed stays a fail, and a closed attempt with no evaluation of someone still active stays a fail too.
-func TestCampusBlackHoleCancelledAttemptIsLost(t *testing.T) {
+func TestCampusBlackHoleCanceledAttemptIsLost(t *testing.T) {
 	c := NewCampusCount(nil, campusNow)
 	var people []any
 	people = append(people, many(900001, 5, "", "2023-09-01T08:00:00Z", "2024-03-01T00:00:00Z", false)...) // black hole
@@ -925,7 +925,7 @@ func TestCampusBlackHoleCancelledAttemptIsLost(t *testing.T) {
 	if p["registered"] != 15.0 || p["lost_blackhole"] != 5.0 || p["failed"] != 10.0 {
 		t.Fatalf("row %v", p)
 	}
-	// a cancelled try is not a failed one: why attempts fail leaves it out
+	// a canceled try is not a failed one: why attempts fail leaves it out
 	if r := p["reasons"].(map[string]any); p["failed_attempts"] != 10.0 || r["no_evaluation"] != 5.0 || r["eval_marks"] != 5.0 {
 		t.Fatalf("failed attempts %v, reasons %v", p["failed_attempts"], r)
 	}

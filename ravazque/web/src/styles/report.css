@@ -1,4 +1,4 @@
-/* Layout of the report pages; the shared base and controls are in controls.css. Every colour and size comes from ui.json
+/* Layout of the report pages; the shared base and controls are in controls.css. Every color and size comes from ui.json
    (turned into CSS variables by core42.ui.css_from_ui and loaded before this file). */
 
 /* ---------- page layout ---------- */
@@ -240,7 +240,7 @@
 :where(body:not(.site)) tbody.pair tr:first-child td { border-bottom: 0; }
 :where(body:not(.site)) tbody.pair tr.detail td { padding-top: 0; }
 /* the log and the projects' table: a fine dashed line between a row and its second line ("Comment and 1 feedback", "1
-   attempt · team and correctors"), centred between it and the solid line under it; between rows a solid one */
+   attempt · team and correctors"), centered between it and the solid line under it; between rows a solid one */
 :where(body:not(.site)) :is([data-panel="table-log"], [data-panel="projects-table"]) tbody.pair tr.detail td { border-top: 1px dashed var(--c-table-border); padding-top: var(--c-table-cell-padding-y); }
 :where(body:not(.site)) tbody.pair:hover td, :where(body:not(.site)) tbody tr:hover td { background: var(--c-table-row-hover); }
 /* the comment preview must not widen the table: it takes whatever width the columns leave */
@@ -457,10 +457,10 @@
 /* ---------- your circle (network.js) ---------- */
 :where(body:not(.site)) .net-links path { fill: none; stroke: var(--control); stroke-opacity: .35; transition: stroke-opacity var(--motion-fast) ease-out; }
 :where(body:not(.site)) .focused .net-links path { stroke-opacity: .06; }
-:where(body:not(.site)) .focused .net-links path.hl { stroke: var(--ink); stroke-opacity: .9; } /* the lines in ink: colour is the people's state (owner, 2026-11-26) */
+:where(body:not(.site)) .focused .net-links path.hl { stroke: var(--ink); stroke-opacity: .9; } /* the lines in ink: color is the people's state (owner, 2026-11-26) */
 :where(body:not(.site)) .net-node circle { stroke-width: 1.5; }
 :where(body:not(.site)) .net-node.me circle { fill: var(--accent-data); stroke: var(--ink); stroke-width: 3px; } /* you, in the accent with an ink ring: never alumni's beige nor a Common Core teal (owner, 2026-12-01) */
-/* a person's state, one colour everywhere (ui.json state-*): Common Core, Outer Core, Alumni, black hole, Piscine only */
+/* a person's state, one color everywhere (ui.json state-*): Common Core, Outer Core, Alumni, black hole, Piscine only */
 :where(body:not(.site)) .net-node.rank circle { fill: color-mix(in oklab, var(--state-cc) var(--bubble-fill), var(--surface)); stroke: var(--state-cc); }
 :where(body:not(.site)) .net-node.outer circle { fill: color-mix(in oklab, var(--state-outer) var(--bubble-fill), var(--surface)); stroke: var(--state-outer); }
 :where(body:not(.site)) .net-node.alumni circle { fill: var(--state-alumni); stroke: var(--alumni-edge); }

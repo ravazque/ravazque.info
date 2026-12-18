@@ -130,7 +130,7 @@ const csvButtons = (pg: Page, kind: string, title: string, button: string) =>
   `<span class="head-actions csv-top"><button class="btn secondary" type="button" data-preview="${kind}" data-title="${esc(title)}" aria-haspopup="dialog">${esc(pg.f.t("common.preview"))}</button>`
   + `<button class="btn secondary" type="button" data-download="${kind}">${esc(button)}</button></span>`;
 
-/** One exam try: its mark in green (passed) or red, or a grey "–" when it has none. */
+/** One exam try: its mark in green (passed) or red, or a gray "–" when it has none. */
 export const tryChip = (f: Page["f"], x: any) =>
   `<span class="mark${x.mark === null || x.mark === undefined ? "" : x.passed ? " pass" : " fail"}" title="${esc(f.day(x.date))}">${esc(x.mark ?? "–")}</span>`;
 

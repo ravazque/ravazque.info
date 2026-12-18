@@ -134,7 +134,7 @@ test("a donut's tip in sections: the shares first (passed, failed, out of days, 
   expect(tip).toContain("0% closed without a mark · 0"); // 0 has its line too: every tip reads the same (owner, 2026-12-02)
 });
 
-test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it grey, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
+test("a donut's ring is everyone who signed up: 3 Outstandings deep green, passed green, failed red, on it gray, the rest empty; the share passed in the middle (owner, 2026-12-02)", () => {
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 100, passed: 50, outstanding_3: 10, failed: 20, lost_blackhole: 5, in_progress: 15, frozen: 0, closed: 5, closed_unmarked: 5 }]);
   const ring = donutOf(html, "libasm");
   expect([...ring.matchAll(/<path class="dn-(?!sep)([a-z]+)"/g)].map((m) => m[1])).toEqual(["out", "pass", "failed", "lost", "open", "none"]); // out of days apart (owner, 2026-12-11)
@@ -300,7 +300,7 @@ test("a bigger project names nobody, even an outcome of 1 to 4 people of a count
   expect(tip).not.toContain("peer");
 });
 
-test("a small project's ring says < 5 in the middle, its tip every figure and who did it, never how each did (owner, 2026-12-10); a ring with no colour keeps its outline", () => {
+test("a small project's ring says < 5 in the middle, its tip every figure and who did it, never how each did (owner, 2026-12-10); a ring with no color keeps its outline", () => {
   const html = outerOf([{ slug: "b", name: "B", milestone: "outer-core", registered: 3, passed: 0, failed: 3, in_progress: 0, attempts: 3, failed_attempts: 3,
     logins: ["peer01", "peer02", "peer03"], reasons: { cheat: 3 }, who: { failed: ["peer01", "peer02", "peer03"] }, who_reasons: { cheat: ["peer01", "peer02", "peer03"] } },
     { slug: "cc1", name: "cc1", milestone: "outer-core", registered: 6, passed: 0, failed: 0, in_progress: 0, frozen: 0, closed: 6 }]);
@@ -375,7 +375,7 @@ test("a donut counts who handed in; who only signed up stands apart, under it an
 });
 
 // owner, 2026-12-11: a pass after a retry shows apart from one on the first try (a small project of three who all passed,
-// one at the second go, is no longer a ring all one green), and who ran out of days takes the black hole's colour
+// one at the second go, is no longer a ring all one green), and who ran out of days takes the black hole's color
 test("a donut tells a pass on the first try from one after a retry, and who ran out of days", () => {
   const html = outerOf([{ slug: "libasm", name: "libasm", milestone: "outer-core", registered: 3, passed: 3, first_try: 2, failed: 0, in_progress: 0, attempts: 4 },
     { slug: "42cursus-famine", name: "famine", milestone: "outer-core", registered: 10, passed: 4, first_try: 4, failed: 2, lost_blackhole: 3, in_progress: 1, attempts: 12 }]);

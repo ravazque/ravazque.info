@@ -9,7 +9,7 @@ import (
 )
 
 // Audit (2026-12-04): a coalition cover came as a 933×533 JPEG of ~500 KB shown as a thin strip; served again at a
-// lower quality it weighs a fraction, same size and colours.
+// lower quality it weighs a fraction, same size and colors.
 func TestShrinkJPEGWeighsLessAndStillDecodes(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 933, 533))
 	for y := 0; y < 533; y++ {

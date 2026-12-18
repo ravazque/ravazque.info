@@ -11,13 +11,13 @@ const when = (pg: Page, iso: string) => `<span class="nw">${esc(pg.f.stamp(msOf(
 const isTig = (a: any) => a.key === "other" && a.points < 0;
 const SOURCES = ["evaluations", "projects", "exams", "logtime_50", "logtime_80", "wallet", "other", "tigs"];
 
-/** Each source's colour, the same in the sources and in the months (which need no key of their own): the page's accent,
+/** Each source's color, the same in the sources and in the months (which need no key of their own): the page's accent,
  * a tone of it toward the text for the hours (the logtime bonuses: darker in light mode, lighter in dark), red for TIGs. */
 const sourceColor = (key: string, base: string) =>
   key === "tigs" ? BAD : key.startsWith("logtime") ? `color-mix(in oklab, ${base} 55%, var(--ink))` : base;
 
 /** The sources of your points: one bar split by share (points given), then a row for every source, the ones at nothing
- * too (an empty square, grey), with its colour, points, share and awards (TIGs in red, last). */
+ * too (an empty square, gray), with its color, points, share and awards (TIGs in red, last). */
 function sourcesShare(f: Page["f"], src: any[], tone: (k: string) => string): string {
   const sum = src.reduce((t, s) => t + Math.max(0, s.points), 0), share = (p: number) => (sum && p > 0 ? (100 * p) / sum : 0);
   const name = (s: any) => f.t(`coal.src.${s.key}`);
@@ -141,7 +141,7 @@ export function coalition(pg: Page, madrid = MADRID): Section[] {
     const base = S1, tone = (k: string) => sourceColor(k, base); // the page's accent: the 42 blue, or the coalition's when chosen
     const minus = src.some((s: any) => s.points < 0) || months.some((m: any) => m.logtime < 0 || m.other < 0);
     const tigName = f.t("coal.src.tigs"), anyTig = months.some((m: any) => m.tigs < 0);
-    // every month stacked by source, in the sources' colours (TIGs in red at their size); a report saved before every award
+    // every month stacked by source, in the sources' colors (TIGs in red at their size); a report saved before every award
     // was kept falls back to logtime and the rest
     const order = [...given.map((s: any) => s.key), ...Object.keys(bySource || {}).filter((k) => !given.some((s: any) => s.key === k))];
     const monthSeries: [string, number[], string][] = bySource
@@ -155,7 +155,7 @@ export function coalition(pg: Page, madrid = MADRID): Section[] {
       coalition: D.profile?.coalition?.name || "–", span: split.length ? f.t("coal.span", { first: month(split[0].month), last: month(split[split.length - 1].month) }) : f.t("empty.period") });
     out.push({ id: "coal-points", nav: f.t("nav.coal"), html: section("coal-points", f.t("coal.title"), cols(
       // what your points are made of: one bar split by source, then every source with its points, share and awards, in its
-      // colour (the key to the months beside it)
+      // color (the key to the months beside it)
       block("coal-sources", sourcesShare(f, src, tone), f.t("coal.sources")),
       // stacked by source, the bars beside are its key; the older two-part chart keeps a key of its own
       ((chart: string) => (bySource ? block("coal-months", chart, f.t("coal.months")) : headBlock("coal-months", f.t("coal.months"), legend(monthSeries.map(([n, , c]) => [n, c])), chart)))(

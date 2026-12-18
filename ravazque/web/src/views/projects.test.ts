@@ -22,7 +22,7 @@ test("achievements of one series show their highest level first and keep the oth
   ]);
 });
 
-test("an exam try with no mark is a grey chip, not a red one", () => {
+test("an exam try with no mark is a gray chip, not a red one", () => {
   const f = new Fmt("en");
   expect(tryChip(f, { mark: null, passed: false, date: "2026-03-02" })).toMatch(/^<span class="mark" title="[^"]+">–<\/span>$/);
   expect(tryChip(f, { mark: 0, passed: false, date: "2026-03-02" })).toContain('class="mark fail"');
@@ -116,9 +116,9 @@ test("the card names who you are beside your name, and lists coalition, mileston
     summary: { validated: 0, projects: 0, attempts: 0, retries: 0, received: 0, given: 0 }, logtime: { total_seconds: 0, days_present: 0 }, projects: [] }, all_projects: [] } as any, "home", {});
   const student = profile(pg(null))[0].html;
   expect(student).toContain(`<span class="pf-status">${f.t("profile.st_student")}</span>`);
-  expect(student).toMatch(/<span class="badge tag k-coal" style="--tag:[^"]+">Zefiria<\/span>/); // its name alone: no dot, no place, framed in its colour
+  expect(student).toMatch(/<span class="badge tag k-coal" style="--tag:[^"]+">Zefiria<\/span>/); // its name alone: no dot, no place, framed in its color
   expect(student).not.toContain(f.t("home.nth", { n: 3 }));
-  expect(student).toContain(`<span class="badge tag k-milestone g-cc">${f.t("groups.rank-03")}</span>`); // its state's colour: Common Core
+  expect(student).toContain(`<span class="badge tag k-milestone g-cc">${f.t("groups.rank-03")}</span>`); // its state's color: Common Core
   expect(student).toContain('<span class="badge tag k-group">Mentor</span>');
   expect(profile(pg("Transcender"))[0].html).toContain(`<span class="pf-status">${f.t("profile.st_outer")}</span>`);
   expect(profile(pg("Alumni"))[0].html).toContain(`<span class="pf-status">${f.t("profile.st_alumni")}</span>`);
@@ -235,7 +235,7 @@ test("Pace for a transcender: how long the Common Core took, and how far the alu
   expect(pace({ period: "piscine" })).not.toContain(f.t("pace.transcended"));
 });
 
-test("the grade tag takes its state's colour, as in Connections: Transcender orange, Alumni blue, a Cadet green", () => {
+test("the grade tag takes its state's color, as in Connections: Transcender orange, Alumni blue, a Cadet green", () => {
   const f = new Fmt("en");
   const card = (grade: string, quests: any[]) => profile(new Page(f, { period: "student", report: {
     profile: { login: "peer01", name: "Pat Peer" }, extras: { ...extras, titles: [], cursus: [{ name: "42cursus", level: 12, grade }], quests },

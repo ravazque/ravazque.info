@@ -183,7 +183,7 @@ function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): num
     const full = look.milestone(k) && items.every((it) => itemDone(it, look));
     back.push(`<circle class="hg-ring${full ? " full" : ""}" cx="0" cy="0" r="${f1(R)}"/>`); // no milestone number on the ring (owner, 2026-12-01)
     // the items share the whole ring: the room their widths leave goes evenly between them; each ring starts a little
-    // further round than the one inside, so neighbours on two rings don't line up
+    // further round than the one inside, so neighbors on two rings don't line up
     let cum = 0;
     const spare = (2 * Math.PI * R - widths.reduce((x, y) => x + y, 0)) / items.length, start = -Math.PI / 2 + P.ring_spin + k * P.ring_turn;
     items.forEach((it, i) => { drawItem(c, it, R, start + (cum + (widths[i] + spare) / 2) / R, look, back); cum += widths[i] + spare; });
@@ -191,7 +191,7 @@ function commonCore(c: Canvas, rings: Item[][], look: Look, back: string[]): num
   const end = R + P.cc_node + 40; // the circle that closes the Common Core
   if (P.ring_fill > 0 && R > 0) {
     // under everything, up to the close and no further: the accent from the middle, fading in one smooth curve to 40% at
-    // the close; at most 35% (ring_fill 1), so a line or a validated project in the same colour still reads on it
+    // the close; at most 35% (ring_fill 1), so a line or a validated project in the same color still reads on it
     const id = `hg-fill-${++fills}`, top = 0.35 * P.ring_fill, N = 10;
     const stops = Array.from({ length: N + 1 }, (_, i) => [i / N, pyRound(top * (0.4 + 0.3 * (1 + Math.cos((Math.PI * i) / N))), 3)])
       .map(([o, op]) => `<stop offset="${pyRound(o, 4)}" style="stop-color:var(--accent);stop-opacity:${op}"/>`).join("");

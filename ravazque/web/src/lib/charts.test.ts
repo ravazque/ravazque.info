@@ -43,7 +43,7 @@ test("a running-total line: a dot per label joined by a line, each label's strip
 });
 
 test("a stack's parts grow one after the other: each one present gets its turn, from the bottom up", () => {
-  const html = vbars(new Fmt("en"), ["Jan"], [["a", [3], "red"], ["b", [0], "blue"], ["c", [2], "green"], ["d", [1], "grey"]], { label: "x", stacked: true });
+  const html = vbars(new Fmt("en"), ["Jan"], [["a", [3], "red"], ["b", [0], "blue"], ["c", [2], "green"], ["d", [1], "gray"]], { label: "x", stacked: true });
   expect([...html.matchAll(/--k:(\d)/g)].map((m) => m[1])).toEqual(["0", "1", "2"]); // the empty one takes no turn
 });
 
@@ -82,13 +82,13 @@ test("a long line chart names months evenly, counted back from the month the dat
 });
 
 test("lanes: bars side by side each get their whole lane and a tip of their own series, built from the values", () => {
-  const html = vbars(new Fmt("en"), ["0–1h", "1+h"], [["Received", [3, 0], "blue"], ["Given", [1, 2], "grey"]], { label: "x", lanes: true, fmt: String });
+  const html = vbars(new Fmt("en"), ["0–1h", "1+h"], [["Received", [3, 0], "blue"], ["Given", [1, 2], "gray"]], { label: "x", lanes: true, fmt: String });
   expect([...html.matchAll(/<span class="lane"[^>]*data-tip="([^"]+)"/g)].map((m) => m[1])).toEqual(["0–1h\nReceived: 3", "0–1h\nGiven: 1", "1+h\nReceived: 0", "1+h\nGiven: 2"]);
   expect(html).not.toMatch(/class="ch-col"[^>]*data-tip/);
 });
 
 test("bar tips: each bar's whole lane, above it too, opens its own series' tip; the column none", () => {
-  const html = vbars(new Fmt("en"), ["c1", "c2"], [["You", [3, 0], "blue"], ["Them", [1, 2], "grey"]],
+  const html = vbars(new Fmt("en"), ["c1", "c2"], [["You", [3, 0], "blue"], ["Them", [1, 2], "gray"]],
     { label: "x", barTips: [["c1 you", "c2 you"], ["c1 them", "c2 them"]] });
   expect([...html.matchAll(/<span class="lane"[^>]*data-tip="([^"]+)"[^>]*><i /g)].map((m) => m[1])).toEqual(["c1 you", "c1 them", "c2 you", "c2 them"]);
   expect(html).not.toMatch(/<i [^>]*data-tip/);
@@ -153,7 +153,7 @@ test("a bar chart's labels are counted back from the last, which always shows, n
   }
 });
 
-test("a colour means one thing everywhere: green is OK or passed (deep green Outstanding), so in progress is a grey", async () => {
+test("a color means one thing everywhere: green is OK or passed (deep green Outstanding), so in progress is a gray", async () => {
   const { GOOD, NEUTRAL, OUTSTANDING } = await import("./charts");
   expect([GOOD, OUTSTANDING]).toEqual(["var(--ok)", "var(--ok-deep)"]);
   expect(NEUTRAL).not.toMatch(/--ok/);

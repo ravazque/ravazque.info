@@ -1,8 +1,8 @@
 {
  "_notes": {
-  "outcomes": "The outcome colours (ok, ok-deep, critical, done, why-*, group) live in colors.json with the states and the accent: core.LoadUI adds them to the tokens.",
-  "states": "One colour per state of a person: colors.json (state-*).",
-  "how": "Edit any value and reload the page. Colours accept #hex, rgb()/rgba(), transparent or a reference like \"@ink\" (another variable). Sizes accept px, rem, em, vh, vw, % or ch.",
+  "outcomes": "The outcome colors (ok, ok-deep, critical, done, why-*, group) live in colors.json with the states and the accent: core.LoadUI adds them to the tokens.",
+  "states": "One color per state of a person: colors.json (state-*).",
+  "how": "Edit any value and reload the page. Colors accept #hex, rgb()/rgba(), transparent or a reference like \"@ink\" (another variable). Sizes accept px, rem, em, vh, vw, % or ch.",
   "breakpoints": "Minimum viewport width in px where each step starts. Below 'desktop' the band wraps its page links onto a second row.",
   "components": "Values directly inside a component apply from 0 px up; an object named after a breakpoint (\"desktop\", \"large\"…) overrides them from that width up.",
   "chart.big": "Bars read by name (Skills as bars, Technical domains): big-font-size is the names and figures, big-row-height each bar's row, big-label-max the widest a name gets before it wraps.",

@@ -15,7 +15,7 @@ export function startLanding(plan) {
   let W = 0, H = 0, ink = "17, 20, 23", pointer = null, frame = 0, last = 0;
   const PAPER = "255, 255, 255";
 
-  function readColour() {  // the text colour on the accent, as r, g, b for the canvas
+  function readColor() {  // the text color on the accent, as r, g, b for the canvas
     const probe = document.createElement("i");
     probe.style.cssText = "position:absolute;visibility:hidden;color:var(--on-accent)";
     plan.append(probe);
@@ -75,13 +75,13 @@ export function startLanding(plan) {
         a.vx += k * mb * nx; a.vy += k * mb * ny; b.vx -= k * ma * nx; b.vy -= k * ma * ny;
         a.heading = Math.atan2(a.vy, a.vx); b.heading = Math.atan2(b.vy, b.vx);
       }
-      for (const o of [a, b]) {  // a push from a neighbour never takes anyone through a wall
+      for (const o of [a, b]) {  // a push from a neighbor never takes anyone through a wall
         o.x = Math.min(Math.max(o.x, o.r), W - o.r); o.y = Math.min(Math.max(o.y, o.r), H - o.r);
       }
     }
   }
 
-  // ---------- the mark as an obstacle: a rounded square at the centre, turned by the spin ----------
+  // ---------- the mark as an obstacle: a rounded square at the center, turned by the spin ----------
   // Each body is a circle; the mark's corners sweep while it spins, so its surface speed kicks what it touches.
   const solid = {x: 0, y: 0, half: 0, round: 0, angle: 0, spin: 0};
   function measureMark() {
@@ -106,7 +106,7 @@ export function startLanding(plan) {
       let nx = lx - cx, ny = ly - cy, d = Math.hypot(nx, ny);
       const reach = b.r + solid.round;
       if (d >= reach) continue;
-      if (d < 1e-6) {  // the centre is inside the square's core: out along the nearest side
+      if (d < 1e-6) {  // the center is inside the square's core: out along the nearest side
         const ex = inner - Math.abs(lx), ey = inner - Math.abs(ly);
         [nx, ny] = ex < ey ? [Math.sign(lx) || 1, 0] : [0, Math.sign(ly) || 1];
         d = 0;
@@ -277,12 +277,12 @@ export function startLanding(plan) {
     if (!stopped) frame = requestAnimationFrame(loop);
   }
 
-  readColour();
+  readColor();
   resize();
   const ro = new ResizeObserver(resize);
   ro.observe(plan);
   if (still) return () => {};
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColour);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColor);
   frame = requestAnimationFrame(loop);
   const onVisible = () => {
     cancelAnimationFrame(frame); last = 0;

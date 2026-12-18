@@ -36,14 +36,14 @@ export function sortBodies<T extends Element>(bodies: T[], index: number, dir: n
 let tipFor: Element | null = null;
 const tipEl = () => document.getElementById("tip") as HTMLElement | null;
 
-/** The way out from a ring's centre at an angle (degrees, 0 = right, 90 = down), in eighths: -1, 0 or 1 across and down. */
+/** The way out from a ring's center at an angle (degrees, 0 = right, 90 = down), in eighths: -1, 0 or 1 across and down. */
 export function outward(deg: number): [number, number] {
   const a = (deg * Math.PI) / 180, x = Math.cos(a), y = Math.sin(a), q = (v: number) => (Math.abs(v) < 0.38 ? 0 : Math.sign(v));
   return [q(x), q(y)];
 }
 
 /** beside the mark it explains, never over it: right, else left; a mark too wide for either gets it above or below. A node
- * of a ring (data-angle) gets it right next to it, outwards from the ring's centre, turned the other way on a side the
+ * of a ring (data-angle) gets it right next to it, outwards from the ring's center, turned the other way on a side the
  * window has no room on */
 function placeTip(el: HTMLElement, x: number | null = null) {
   const tip = tipEl();
@@ -352,7 +352,7 @@ export function settle(root: ParentNode) {
   $$("[data-roving]", root).forEach((g) => $$("[data-cell]", g).forEach((c, i) => { c.tabIndex = i ? -1 : 0; }));
   hintScroll(root);
   $$<HTMLSelectElement>("select", root).forEach((s) => enhanceSelect(s));
-  // an image that cannot load (offline, the CDN down) leaves its place: a banner to its colour, a logo to a square
+  // an image that cannot load (offline, the CDN down) leaves its place: a banner to its color, a logo to a square
   $$<HTMLImageElement>("img[data-fallback]", root).forEach((img) => {
     const drop = () => (img.classList.contains("logo") ? img.replaceWith(Object.assign(document.createElement("i"), { className: "logo" })) : img.remove());
     if (img.complete && !img.naturalWidth) drop(); else img.addEventListener("error", drop, { once: true });

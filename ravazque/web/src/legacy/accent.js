@@ -1,6 +1,6 @@
 "use strict";
-// Accent tokens from the chosen accent: the intra blue by default, or the signed-in user's coalition colour.
-// The raw colour fills large areas; every token that carries text or data is nudged toward black or white
+// Accent tokens from the chosen accent: the intra blue by default, or the signed-in user's coalition color.
+// The raw color fills large areas; every token that carries text or data is nudged toward black or white
 // until it meets WCAG contrast against the page's own backgrounds (read from ui.json's tokens when available).
 
 const INTRA = "#00babc";  // the intra's turquoise blue: the default accent
@@ -29,7 +29,7 @@ function contrast(a, b) {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-// The same hue, lighter by share w: mixing with white would wash a dark colour out to grey on a dark page
+// The same hue, lighter by share w: mixing with white would wash a dark color out to gray on a dark page
 function lighter(rgb, w) {
   const [r, g, b] = rgb.map((v) => v / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), l = (hi + lo) / 2;
   const s = hi === lo ? 0 : (hi - lo) / (1 - Math.abs(2 * l - 1)), L = l + (1 - l) * w;
@@ -37,7 +37,7 @@ function lighter(rgb, w) {
   return rgb.map((v) => 255 * (L + (hi === lo ? 0 : ((v / 255 - mid) / (hi - lo)) * chroma)));
 }
 
-// Darken (mix with black) or lighten (same hue) in 4% steps until the colour passes `ok`
+// Darken (mix with black) or lighten (same hue) in 4% steps until the color passes `ok`
 function mixUntil(rgb, toward, ok) {
   for (let w = 0; w <= 1.0001; w += 0.04) {
     const c = toHex(toward === "black" ? mixRgb(rgb, [0, 0, 0], Math.min(w, 1)) : lighter(rgb, Math.min(w, 1)));
@@ -75,7 +75,7 @@ function accentTokens(hex, bg = BG) {
   const lightData = apart(reach(rgb, [L.surface, L.ground], MARKS), L, "black");
   const darkData = apart(reach(rgb, [Dk.surface, Dk.ground], MARKS), Dk, "white");
   const darkInk = reach(rgb, [Dk.surface, Dk.ground], TEXT);
-  // what is picked on the band (page, open menu, the logo's tile) reverses the band's colours; white on a dark accent
+  // what is picked on the band (page, open menu, the logo's tile) reverses the band's colors; white on a dark accent
   // would be a bright block in dark mode, so there it takes the page's own ground
   const darkPick = on === "#ffffff" ? {"--band-pick": Dk.ground, "--band-pick-ink": darkInk} : {"--band-pick": on, "--band-pick-ink": fill};
   return {

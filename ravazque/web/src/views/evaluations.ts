@@ -1,4 +1,4 @@
-// Evaluations: what you give back and by milestone, the full log, cancelled evaluations, correction points, feedback,
+// Evaluations: what you give back and by milestone, the full log, canceled evaluations, correction points, feedback,
 // and received and given over time, when and how long.
 import type { Fmt } from "../fmt";
 import { GOOD, BAD, OUTSTANDING, S1, S1_SOFT, type Series, legend, lines, qline, vbars } from "../lib/charts";
@@ -112,7 +112,7 @@ export function evaluations(pg: Page): Section[] {
       + `<span class="frac">${esc(f.t("stats.of", { n: r.n, total: r.total }))}</span></p>${bar(r.n, r.total, " bad")}<p class="k">${esc(f.t(key))}</p></div>`;
     const recip = (n: number, total: number, text: string) => `<div class="recip-row">${bar(n, total, " good")}<p class="s">${esc(text)}</p></div>`;
     const R = st.outstanding_reciprocity;
-    // every group, always, in order (as Points by source has every source): the ones with nothing greyed
+    // every group, always, in order (as Points by source has every source): the ones with nothing grayed
     const groupOf = new Map<string, string>((pg.v.connections || []).map((c: any) => [c.login, c.group]));
     const by = staffApart(deletedApart(st.by_group || {}, D.received, D.given, D.profile?.login), D.received, D.given, D.profile?.login, groupOf), none = { received: 0, received_out: 0, given: 0, given_out: 0 };
     // staff, deleted accounts and pisciners only when you met any (owner, 2026-11-12 and 13)
@@ -253,10 +253,10 @@ export function evaluations(pg: Page): Section[] {
 
   out.push(pointsSection(pg));
 
-  const cancelled = cancelledSection(pg);
-  if (cancelled) out.push(cancelled);
+  const canceled = canceledSection(pg);
+  if (canceled) out.push(canceled);
   out.push(logSection(pg));
-  // the page's order (owner, 2026-11-09): what you give back and by milestone, then the log, what was cancelled and the
+  // the page's order (owner, 2026-11-09): what you give back and by milestone, then the log, what was canceled and the
   // correction points it is read from, the feedback, and over time and when at the bottom
   const ORDER = ["community", "by-group", "log", "cancelled", "points", "feedback", "over-time", "when"];
   return out.sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
@@ -397,18 +397,18 @@ export function pointsSection(pg: Page): Section {
   CP.series.length ? { head: `<h2>${esc(f.t("points.title"))} ${info(f.t("points.lede", { earned: CP.earned, spent: CP.spent, max: CP.max }))}</h2>` } : { lede: esc(f.t("empty.points")) }) };
 }
 
-/** Cancelled evaluations, read from your correction points (42 deletes the evaluation; core's correction_points
- * `cancels`, one kind each): four cards, the evaluations of your projects you cancelled (40%, with a possible project, an
- * estimate), the ones your corrector cancelled, the ones you were to give and cancelled, and the times your corrector
+/** Canceled evaluations, read from your correction points (42 deletes the evaluation; core's correction_points
+ * `cancels`, one kind each): four cards, the evaluations of your projects you canceled (40%, with a possible project, an
+ * estimate), the ones your corrector canceled, the ones you were to give and canceled, and the times your corrector
  * didn't come. Each card's tip lists them by date, newest first. When the student you were to evaluate cancels, nothing
  * is written on your side: no card can count it. Reports saved before the dates were kept count what the reasons tell. */
-export function cancelledSection(pg: Page): Section | null {
+export function canceledSection(pg: Page): Section | null {
   const f = pg.f, D = pg.D, CP = D.correction_points || {}, why = CP.reasons || {};
   const cs: any[] | undefined = CP.cancels, r = why["Evaluator cancelled a defense"], miss = why["Refund for evaluator missing"];
   if (!cs && !r && !miss) return null;
   const of = (kind: string) => (cs ? cs.filter((c) => (c.kind || (c.booked ? "corrector" : "you")) === kind) : null);
   const count = (kind: string, old: number | null) => { const l = of(kind); return l ? l.length : old; };
-  // yours you cancelled, at the time you booked it (the cancel itself leaves no trace): of your projects handed in (the
+  // yours you canceled, at the time you booked it (the cancel itself leaves no trace): of your projects handed in (the
   // team closed: closed_at; locked_at is when it was formed) and still waiting for their evaluations then (never an exam,
   // nor a work experience part but the peer video), leaving out one with every evaluation it had already booked; the
   // only one left, else the one with a booking that stayed within two hours of it (you booked it again), else none: it

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// The CSS of ui.json and ui.go, with the colours frozen in testdata/golden/colors.json: the owner changes colors.json as
+// The CSS of ui.json and ui.go, with the colors frozen in testdata/golden/colors.json: the owner changes colors.json as
 // often as they like without touching this; a change to ui.json is regenerated with
 // go run ./cmd/uicss -colors core/testdata/golden/colors.json > core/testdata/golden/ui.css
 func TestCSSFromUIMatchesV1(t *testing.T) {
@@ -70,7 +70,7 @@ func TestOrderedJSONRoundTripKeepsEmptyLists(t *testing.T) {
 	}
 }
 
-// The main colours live in colors.json for the owner to edit (2026-11-26): first the ones changed one at a time, by a plain
+// The main colors live in colors.json for the owner to edit (2026-11-26): first the ones changed one at a time, by a plain
 // name (who or what each marks), then the rest by token name; LoadUI adds them all to ui.json's tokens. Each is in both
 // themes, described, and in one place only.
 func TestColorsFileJoinsTheTokens(t *testing.T) {
@@ -85,7 +85,7 @@ func TestColorsFileJoinsTheTokens(t *testing.T) {
 	uiRaw, _ := Data.ReadFile("data/ui.json")
 	plain, _ := ParseOrdered(uiRaw)
 	cfg, _ := LoadUI()
-	hex := regexp.MustCompile(`^#[0-9a-fA-F]{6}$`) // a colour picker may write capitals
+	hex := regexp.MustCompile(`^#[0-9a-fA-F]{6}$`) // a color picker may write capitals
 	main := colors.Obj("main")
 	if got := strings.Join(main.Keys(), ","); got != "piscine,common-core,outer-core,alumni,alumni-edge,frozen,black-hole,ok,outstanding,fail" {
 		t.Fatalf("main = %s", got)

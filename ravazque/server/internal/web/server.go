@@ -149,7 +149,7 @@ func (s *Server) FollowCoalitions() {
 	}
 }
 
-// extractJob is the queued extraction: the 42 data, analysed, saved as the user's report.
+// extractJob is the queued extraction: the 42 data, analyzed, saved as the user's report.
 func (s *Server) extractJob(ctx context.Context, uid int) error {
 	return app.RunExtraction(ctx, s.Store, s.Stats, uid, func(ctx context.Context, progress func(float64)) ([]byte, error) {
 		before, started := s.API.Requests(), s.now()

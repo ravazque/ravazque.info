@@ -46,7 +46,7 @@ export function seatPlan(f: Fmt, layout: Layout, values: Record<string, number>,
     }
     out.push(`<figure class="cluster"><figcaption><b>${esc(c)}<i class="n"> - ${f.num(shape.rows * shape.seats)}</i></b><span>${esc(f.nb(toUnit(total), o.unit))}</span></figcaption>${rows.join("")}</figure>`);
   }
-  // computers outside the clusters: under the plan, centred in a framed key, each name beside a square in its shade
+  // computers outside the clusters: under the plan, centered in a framed key, each name beside a square in its shade
   const other = entries.filter(([h]) => !seen.has(h));
   const off = other.length ? `<div class="plan-other"><b>${esc(f.t("plan.off"))}</b>${other.map(([h, v]) => {
     const label = o.detail(h, v);
@@ -84,7 +84,7 @@ export function calendar(f: Fmt, days: string[], hours: number[]): string {
   const firstDay = days[0], lastDay = days[days.length - 1];
   for (const [y, data] of years) {
     // every year is a full rectangle of weeks, Monday to Sunday: the days outside the data (before the start, after
-    // the last day, in the neighbouring years) are plain empty cells, so the current year fills in as the days come
+    // the last day, in the neighboring years) are plain empty cells, so the current year fills in as the days come
     const have = new Map(data);
     const jan1 = dayNo(`${y}-01-01`), len = dayNo(`${+y + 1}-01-01`) - jan1;
     const offset = (new Date(Date.UTC(+y, 0, 1)).getUTCDay() + 6) % 7;
@@ -283,7 +283,7 @@ function trim(x1: number, y1: number, cx: number, cy: number, by: number) {
 
 export type Net = { nodes: { login: string; group: string }[]; links: { source: string; target: string; count: number }[] };
 
-/** Your circle: you in the centre, contacts on a ring ordered by group; arrows go from corrector to evaluated. */
+/** Your circle: you in the center, contacts on a ring ordered by group; arrows go from corrector to evaluated. */
 export function ring(f: Fmt, net: Net, o: { width: number; height: number; compact: boolean; uid?: string; label?: (login: string) => string }): string {
   const show = o.label || ((l: string) => l);
   const pairs = new Map<string, { a: string; b: string; ab: number; ba: number }>();
@@ -332,7 +332,7 @@ export function ring(f: Fmt, net: Net, o: { width: number; height: number; compa
       + ` stroke-width="${Math.min(5, 1 + (c.ab + c.ba) / 3).toFixed(1)}" d="${d}"><title>${esc(tip)}</title></path>`);
     arrows.push(`<path data-a="${esc(c.a)}" data-b="${esc(c.b)}"${dir}${ends} d="${d}"/>`);
   }
-  const marks: string[] = [], centre: string[] = [];
+  const marks: string[] = [], center: string[] = [];
   for (const n of at.values()) {
     const d = degree[n.login] || 0;
     const tip = n.group === "me" ? n.login : [show(n.login), f.t(`groups.${n.group}`), f.t("network.tip", { count: d, n: d })].join(" · ");
@@ -344,9 +344,9 @@ export function ring(f: Fmt, net: Net, o: { width: number; height: number; compa
       const sin = Math.sin(n.a);
       text = `<text x="${((n.r + 7) * Math.cos(n.a)).toFixed(1)}" y="${((n.r + 7) * sin + 4 + 6 * sin).toFixed(1)}" text-anchor="${anchor}">${esc(show(n.login))}</text>`;
     }
-    // the tip opens outwards from the centre, so it never covers the rest of the circle
+    // the tip opens outwards from the center, so it never covers the rest of the circle
     const side = n.group === "me" ? "" : ` data-angle="${((n.a * 180) / Math.PI).toFixed(1)}"`;
-    (n.group === "me" ? centre : marks).push(`<g class="net-node ${netClass(n.group)}" data-login="${esc(n.login)}" data-cell role="img"${side}`
+    (n.group === "me" ? center : marks).push(`<g class="net-node ${netClass(n.group)}" data-login="${esc(n.login)}" data-cell role="img"${side}`
       + ` aria-label="${esc(tip)}" data-tip="${esc(tip)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">`
       + `<title>${esc(tip)}</title><circle class="core" r="${n.r.toFixed(1)}"/>${text}</g>`);
     if (n.group === "me") // chords pass over you; over your circle the pointer still means you
@@ -355,8 +355,8 @@ export function ring(f: Fmt, net: Net, o: { width: number; height: number; compa
   }
   const defs = `<defs><marker id="${marker}" viewBox="0 0 10 10" refX="10" refY="5" markerUnits="userSpaceOnUse" markerWidth="${o.compact ? 8 : 11}" markerHeight="${o.compact ? 8 : 11}" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="arrowhead"/></marker></defs>`;
   return `<svg class="graph net" data-me="${esc(meLogin || "")}" viewBox="0 0 ${o.width} ${o.height}"${roving(f, f.t("network.title"))}>${defs}`
-    + `<g class="net-me">${centre.join("")}</g><g class="net-links">${chords.join("")}</g><g class="net-arrows">${arrows.join("")}</g><g class="net-nodes">${marks.join("")}</g></svg>`;
+    + `<g class="net-me">${center.join("")}</g><g class="net-links">${chords.join("")}</g><g class="net-arrows">${arrows.join("")}</g><g class="net-nodes">${marks.join("")}</g></svg>`;
 }
 
-/** A group's colour beside its name in a table, the same as its bubbles and circle nodes (ui.json state-*). */
+/** A group's color beside its name in a table, the same as its bubbles and circle nodes (ui.json state-*). */
 export const groupDot = (g: string) => `<i class="gdot ${netClass(g)}" aria-hidden="true"></i>`;

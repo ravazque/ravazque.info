@@ -1,5 +1,5 @@
 // The maintenance notice's third game: a minesweeper. The mines go down on the first open, away from it and its
-// neighbours, so the first move always opens an area. Pure, so it is tested without a screen.
+// neighbors, so the first move always opens an area. Pure, so it is tested without a screen.
 export type Level = "easy" | "medium" | "hard";
 export const LEVELS: Record<Level, { w: number; h: number; mines: number }> = {
   easy: { w: 9, h: 9, mines: 10 }, medium: { w: 12, h: 12, mines: 24 }, hard: { w: 16, h: 16, mines: 44 },
@@ -29,7 +29,7 @@ function lay(b: Board, first: number, rand: () => number): Board {
   return { ...b, mines, count, started: true };
 }
 
-/** Open a cell: a mine ends it, a zero opens its neighbours, every safe cell open wins. */
+/** Open a cell: a mine ends it, a zero opens its neighbors, every safe cell open wins. */
 export function reveal(b: Board, i: number, rand = Math.random): Board {
   if (b.over || b.open[i] || b.flags.has(i)) return b;
   const s = b.started ? b : lay(b, i, rand);

@@ -30,7 +30,7 @@ export const PAGES = pagesFor(MADRID);
 export const CAMPUS_TABS = ["madrid", "exams", "cc", "piscine"] as const;
 export type PageKey = (typeof ALL)[number] | (typeof CAMPUS_TABS)[number];
 export const onCampus = (k: PageKey | undefined) => (CAMPUS_TABS as readonly string[]).includes(k || "");
-/** Before your whole history is read, the band has what the light summary draws, nothing locked or greyed (owner,
+/** Before your whole history is read, the band has what the light summary draws, nothing locked or grayed (owner,
  * 2026-11-29): Profile, the holy graph and 42 Madrid; every page once it is read. */
 export const SIMPLE: readonly PageKey[] = MADRID ? ["home", "holygraph", "madrid"] : ["home"];
 export const bandPages = (simple: boolean): readonly PageKey[] => (simple ? SIMPLE : PAGES);
@@ -222,7 +222,7 @@ export function negativeFlags(evs: any[]): Map<string, string> {
   return new Map([...by].map(([m, c]) => [m, [...c].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n, k]) => (k > 1 ? `${n} ×${k}` : n)).join(", ")]));
 }
 
-/** A mark's colour (owner, 2026-11-25): red for a negative flag, a 0 or anything under 80; the counts keep `failed`. */
+/** A mark's color (owner, 2026-11-25): red for a negative flag, a 0 or anything under 80; the counts keep `failed`. */
 export const redMark = (e: any) => !!(e.negative_flag || e.negative) || (e.mark !== null && e.mark !== undefined && e.mark < 80);
 export const failed = (e: any) => e.negative_flag || (e.mark !== null && e.mark !== undefined && e.mark < 50);
 

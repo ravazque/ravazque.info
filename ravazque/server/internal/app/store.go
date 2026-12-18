@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-// Store keeps per user: the analysed report (memory for the hour, encrypted on disk for a week from the last use), the
+// Store keeps per user: the analyzed report (memory for the hour, encrypted on disk for a week from the last use), the
 // extraction status and the refresh cooldown.
 type Store struct {
 	m        *Memory
@@ -59,7 +59,7 @@ func (s *Store) DigestString(v string) string {
 func (s *Store) cooldownKey(uid int) string { return "cooldown:" + s.Digest(uid) }
 func (s *Store) deletedKey(uid int) string  { return "deleted:" + s.Digest(uid) }
 
-// reportLife: how long an analysed report stays on disk after its last use (owner, 2026-11-25: 7 days, no copy in the
+// reportLife: how long an analyzed report stays on disk after its last use (owner, 2026-11-25: 7 days, no copy in the
 // browser); every use starts it again.
 const reportLife = 7 * 24 * time.Hour
 

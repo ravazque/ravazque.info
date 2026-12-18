@@ -266,9 +266,9 @@ func (c *campusFold) handed() map[int]bool {
 	return out
 }
 
-// cancelled: the last try closed without a single evaluation, as the black hole leaves whatever was open ("Project has
+// canceled: the last try closed without a single evaluation, as the black hole leaves whatever was open ("Project has
 // been cancelled", a 0).
-func (c *campusFold) cancelled(a campusAttempt) bool {
+func (c *campusFold) canceled(a campusAttempt) bool {
 	if len(a.teams) == 0 {
 		return false
 	}
@@ -432,7 +432,7 @@ func (c *CampusCount) Result() map[string]any {
 					highest[a.uid] = i + 1 // 0: none validated
 				}
 			}
-		case !a.open && !(who.state == "blackholed" && c.cancelled(a)):
+		case !a.open && !(who.state == "blackholed" && c.canceled(a)):
 			p.failed++
 		case who.state == "blackholed":
 			p.lost++
@@ -453,10 +453,10 @@ func (c *CampusCount) Result() map[string]any {
 		default:
 			p.open++ // a student, or a transcender on the Outer Core (their work experience too)
 		}
-		cancelled := who.state == "blackholed" && c.cancelled(a) // the black hole closed its last try: not a fail
+		canceled := who.state == "blackholed" && c.canceled(a) // the black hole closed its last try: not a fail
 		for i, t := range a.teams {
 			p.outstanding += c.flags[t.id].out
-			if t.failed() && !(cancelled && i == len(a.teams)-1) {
+			if t.failed() && !(canceled && i == len(a.teams)-1) {
 				r := c.reason(a.slug, t)
 				p.reasons[r]++
 				p.failedTeams++
