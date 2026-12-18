@@ -35,3 +35,10 @@ test("the site says Cursus, never 42cursus (owner, 2026-12-02)", async () => {
   expect(cursusLabel("42cursus")).toBe("Cursus");
   expect(cursusLabel("C Piscine")).toBe("C Piscine");
 });
+
+test("every {n:one|other} has its figure {n} in the same text, and exactly two forms", () => {
+  for (const [l, d] of Object.entries({ en, es })) for (const [k, v] of Object.entries(d as Record<string, unknown>)) {
+    if (typeof v !== "string") continue;
+    for (const m of v.matchAll(/\{(\w+):([^{}]*)\}/g)) expect(v.includes(`{${m[1]}}`) && m[2].split("|").length === 2, `${l} ${k}: ${m[0]}`).toBe(true);
+  }
+});

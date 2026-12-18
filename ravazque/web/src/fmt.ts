@@ -68,12 +68,13 @@ export class Fmt {
     this.weekdays = String(this.d._weekdays).split(" ");
   }
 
-  /** The text for key with {vars} filled; plural texts pick "one" when count is 1. */
+  /** The text for key with {vars} filled; plural texts pick "one" when count is 1, and {n:one|other} by its own figure. */
   t = (key: string, v: Vars = {}): string => {
     let text = this.d[key];
     if (text === undefined) return key;
     if (Array.isArray(text)) return text.join(" ");
     if (typeof text === "object") text = v.count === 1 && text.one ? text.one : text.other;
+    text = text.replace(/\{(\w+):([^|{}]*)\|([^{}]*)\}/g, (all, k, one, other) => (k in v ? (String(v[k]).replace(/<[^>]*>/g, "") === "1" ? one : other) : all));
     for (const [k, val] of Object.entries(v)) text = text.split(`{${k}}`).join(String(val));
     return text;
   };

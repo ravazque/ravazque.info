@@ -970,7 +970,7 @@ func TestStaffNominees(t *testing.T) {
 	}
 	b, _ := io.ReadAll(r.Body)
 	r.Body.Close()
-	if !contains(string(b), "2 staff (current and former): 3 added to 2 staff categories, 1 photo(s)") {
+	if !contains(string(b), "2 staff (current and former) · added: 3 · staff categories: 2 · photos: 1") {
 		t.Fatal("the outcome", string(b))
 	}
 	for id, want := range map[int64]int{1: 0, 2: 2, 3: 2} {
@@ -1121,7 +1121,7 @@ func TestStaffInviteList(t *testing.T) {
 	if body := post("/admin/invite", url.Values{"logins": {"sam"}}); !contains(body, "sam: already has a link") || !slices.Contains(links(body), first[0]) {
 		t.Fatal("the same link again, not a new one", body)
 	}
-	if body := post("/admin/invite/all", url.Values{}); !contains(body, "2 staff (current and former): 0 new links") || !contains(body, first[0]) || !contains(body, "users/old") {
+	if body := post("/admin/invite/all", url.Values{}); !contains(body, "2 staff (current and former) · new links: 0") || !contains(body, first[0]) || !contains(body, "users/old") {
 		t.Fatal("every staff member, current and former, at once", body)
 	}
 	left := links(post("/admin/invite/sam/delete", url.Values{}))

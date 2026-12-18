@@ -59,3 +59,12 @@ test("hours read as hours and minutes, not decimals: 30.88 is 30:53, grouped lik
   expect(en.nb(1.6, "h")).toBe("1:36h");
   expect(en.nb(15, "m")).toBe("15m");
 });
+
+test("a text with several figures picks singular or plural for each: {n:one|other}", () => {
+  const es = new Fmt("es"), en = new Fmt("en");
+  expect(es.t("who.tip_outer", { ok: 2, out: 1 })).toBe("Proyectos del Outer: 2 OK · 1 Outstanding");
+  expect(es.t("who.tip_outer", { ok: 0, out: 0 })).toBe("Proyectos del Outer: 0 OK · 0 Outstandings");
+  expect(es.t("home.out", { received: "1", given: "1.234" })).toBe("1 Outstanding recibido · 1.234 dados");
+  expect(en.t("cancel.self_tip", { n: "<b>1</b>" })).toContain("<b>1</b> time:");
+  expect(es.t("holy.t.out3", { n: 1 })).toBe("Aprobados con 3 Outstandings: 1"); // always three of them
+});

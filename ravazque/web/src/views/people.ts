@@ -99,7 +99,7 @@ export function people(pg: Page): Section[] {
     `<div class="block" data-panel="correctors"><div class="block-head"><h3>${esc(f.t("who.top_title"))}</h3>${legend(bySeries.map(([t, , c]) => [t, c] as [string, string]))}</div>`
     + hbars(f, top.map((p: any) => (erased(p.login) ? f.t("who.erased") : p.login)), bySeries,
       { label: f.t("who.top_title"), tips: top.map(tip), emptyText: f.t("empty.period"), end: (_i, v) => String(v), min: 8,
-        extra: (i) => (top[i].outstanding_to_me ? `${top[i].outstanding_to_me} ${f.t("flag.outstanding")}` : "") }) + "</div>"), { lede }) });
+        extra: (i) => (top[i].outstanding_to_me ? f.plural(top[i].outstanding_to_me, "count.outstanding") : "") }) + "</div>"), { lede }) });
 
   const rate = (v: any) => (v === null || v === undefined ? "–" : f.num(v, 2));
   // everyone you met, or only your teammates: one switch, one search; the switch by the title, on phones under its line
