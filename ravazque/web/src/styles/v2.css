@@ -135,7 +135,7 @@
 :where(body:not(.site)) .vchart:has(.peak) { margin-top: 34px; }
 /* month ticks under timelines and line charts: every other one on narrow phones, so neighbours never touch */
 @media (max-width: 479.98px) { :where(body:not(.site)) .ch-months span:not(:nth-last-child(3n+1)) { display: none; } }  /* the last one stays */
-@media (min-width: 1280px) and (max-width: 1599.98px) { :where(body:not(.site)) .topbar .pages a { padding: 0 12px; } :where(body:not(.site)) .topbar { gap: 20px; } }
+@media (min-width: 1280px) and (max-width: 1599.98px) { :where(body:not(.site)) .topbar .pages a { padding: 0 11px; } :where(body:not(.site)) .topbar { gap: 20px; } }
 /* poster titles on a phone: as big as the screen allows, a long word never pushing the page sideways */
 @media (max-width: 419.98px) { :where(body:not(.site)) .page-head h1 { font-size: 13vw; overflow-wrap: anywhere; } }
 
