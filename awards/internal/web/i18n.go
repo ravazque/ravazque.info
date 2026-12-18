@@ -309,7 +309,7 @@ func (s *Server) setMode(w http.ResponseWriter, r *http.Request) {
 func goBack(w http.ResponseWriter, r *http.Request) {
 	back := r.URL.Query().Get("back")
 	// browsers read \ as / and drop control characters: "/<tab>/evil.test" would leave the site
-	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.ContainsFunc(back, func(c rune) bool { return c == '\\' || unicode.IsControl(c) }) {
+	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") || strings.ContainsFunc(back, unicode.IsControl) {
 		back = "/"
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)
