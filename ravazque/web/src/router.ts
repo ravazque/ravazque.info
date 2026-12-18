@@ -37,6 +37,7 @@ export const router = createRouter({
   },
 });
 
-// the public pages and the app have their own stylesheets' scope (body.site): set before the page renders
+// the public pages and the app have their own stylesheets' scope (body.site): changed once the new page
+// is here and before it renders: any sooner, the old page stays a moment without its styles (a star as wide as the window)
 const SITE = ["/", "/about", "/privacy", "/refused"];
-router.beforeEach((to) => { document.body.classList.toggle("site", SITE.includes(to.path)); });
+router.afterEach((to, _from, failure) => { if (!failure) document.body.classList.toggle("site", SITE.includes(to.path)); });
