@@ -163,7 +163,7 @@ La política completa está en la página de Privacidad de la aplicación. Probl
 
 ## Compilar y arrancar
 
-Una carpeta por sitio; todos los comandos se lanzan desde la raíz (`make awards-…` y `make memoriam-…` para los otros dos):
+Una carpeta por sitio; todos los comandos se lanzan desde la raíz:
 
 ```
 ravazque/   https://ravazque.info: server/ (Go), web/ (Vue), Dockerfile, ficheros compose, Makefile, .env
@@ -172,35 +172,46 @@ memoriam/   https://memoriam.ravazque.info: entra con la app de ravazque.info, a
 tools/      scripts comunes a las tres · docs/ · .github/ (CI)
 ```
 
+Tres webs, los mismos comandos: `make <comando>` es ravazque.info, `make awards-<comando>` y `make memoriam-<comando>` las
+otras dos, y `make all-<comando>` las tres a la vez. `make` los lista.
+
 ```
-make                 # lista los comandos
-make certs           # certificados HTTPS para https://localhost (mkcert si está, si no openssl)
-make dev             # compila, arranca y abre https://localhost en Chrome sin perfiles guardados (solo inicio de sesión real con 42)
-make dev-build       # dev más los perfiles de prueba sintéticos
-make dev-real        # dev-build más los perfiles reales de DEV_REAL_LOGINS (se descargan una vez, ~120 peticiones cada uno)
-make dev-live        # dev-real más edición en vivo: abre en Chrome la app del navegador desde web/src en http://localhost:5173
-make dev-logs        # sigue los logs de dev
-                     # cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el código, los ajustes o el nivel; make dev-down baja de nivel
-make dev-down        # para dev (los informes guardados se quedan)
-make dev-fclean      # dev-down más la imagen, los volúmenes y los informes guardados de dev (web/preview): dev-build empieza de cero
-make branches        # el dev de otra rama al lado de esta: dev-build-<rama>, dev-real-<rama>, dev-live-<rama>, dev-down-<rama>
-make test            # tests de Go, comprobación de tipos, Vitest y tests de tools/update.sh
-make holygraph       # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
-make update          # actualiza imágenes base, paquetes npm y Actions (parches y menores) y pasa make test; cada nivel de dev lista lo desactualizado
-make production      # compila y arranca https://ravazque.info a través del túnel de Cloudflare; avisa si falta el recuento de 42 Madrid
-make production-down # para producción (el registro de aceptación se queda en su volumen)
-make logs            # sigue los logs de producción
-make production-recount # vuelve a contar 42 Madrid ahora en producción (~1.800 peticiones; el sitio se cierra a todos salvo al dueño hasta una hora)
-make preview         # web/preview/data.json a partir de una extracción real, para make snapshot (UID=<id de 42>, ~120 peticiones)
-make snapshot        # data/42.json del sitio a partir del informe guardado: lo que enviaría el botón de publicar
-make site-sync       # ui.css y fonts.css del sitio a partir del aspecto de la app (el sitio clonado en ../ravazque.github.io)
-make clean           # dev-down y los ficheros generados
-make fclean          # clean, la imagen, volúmenes e informes guardados de dev, y web/node_modules
-make re              # fclean y dev-build
+            dev                                      producción (solo la rama main)
+arrancar    make dev         (en vivo: make dev-live)  make production
+parar       make dev-down                            make production-down
+logs        make dev-logs                            make production-logs
+qué corre   make ps
+
+make test    # todos los tests (make awards-test… para una)
+make clean   # para dev y borra lo que genera la compilación
+make fclean  # clean, y la imagen, bases de prueba y usuarios descargados de dev; el holy graph y los recuentos se quedan
+make re      # fclean y volver a arrancar
+make update  # imágenes base, paquetes npm y Actions (parches y menores), y después los tests
 ```
 
-`clean`, `fclean`, `re` y `test` nunca tocan producción: solo lo hacen `make production`,
-`make production-recount`, `make production-down` y `make logs`.
+| | dev | en vivo, cada cambio guardado se ve |
+|---|---|---|
+| ravazque.info | https://localhost | http://localhost:5173 |
+| premios | http://localhost:8090 (dev-admin, dev-student, dev-staff, datos sintéticos) | http://localhost:8091 |
+| memoriam | http://localhost:8093 (lista real de 42, "dev: entrar sin 42") | http://localhost:8092 |
+
+Solo ravazque.info tiene estos:
+
+```
+make dev-build           # dev más los perfiles de prueba sintéticos
+make dev-real            # dev-build más los perfiles reales de DEV_REAL_LOGINS (se descargan una vez, ~120 peticiones cada uno)
+make certs               # certificados HTTPS para https://localhost (mkcert si está, si no openssl)
+make holygraph           # reconstruye los datos del holy graph desde el catálogo de proyectos de la API (14 peticiones)
+make production-recount  # vuelve a contar 42 Madrid ahora (~1.800 peticiones; cerrado a todos salvo al dueño hasta una hora)
+make preview             # web/preview/data.json a partir de una extracción real, para make snapshot (UID=<id de 42>, ~120 peticiones)
+make snapshot            # data/42.json del .io a partir de ese informe: lo que enviaría el botón de publicar
+make site-sync           # ui.css y fonts.css del .io a partir del aspecto de la app (clonado en ../ravazque.github.io)
+```
+
+`make dev-live` sirve los perfiles de dev-real. Cada nivel de dev se engancha a un dev ya levantado, salvo que cambien el
+código, los ajustes o el nivel. **Otra rama** al lado de esta: `make dev-live BRANCH=<rama>` (también dev, dev-build, dev-real,
+dev-down, y awards-dev-live y memoriam-dev-live), con su propio worktree y puertos; `make branches` las lista y
+`make fclean BRANCH=<rama>` quita una, nunca la rama en sí. Solo los comandos de producción tocan producción.
 
 Requisitos: Docker con el plugin de Compose, `make`, y `mkcert` u `openssl`. Go 1.27, Node 26 y Python 3.12 solo
 para `make test` y las herramientas de desarrollo.
@@ -261,7 +272,7 @@ GITHUB_REPO, GITHUB_BRANCH   #   GITHUB_TOKEN y GITHUB_REPO estén definidos)
 En la máquina que la sirve:
 
 ```
-git pull --rebase    # el código nuevo (y lo que haya subido el botón de publicar)
+git pull --ff-only   # main, la única rama que ejecuta
 make production-down # opcional: para los contenedores; los volúmenes (el registro de aceptación) se quedan
 make production      # reconstruye la imagen con el código que tienes y la vuelve a arrancar
 ```
@@ -331,16 +342,6 @@ con login puede ser co-admin, que lleva el panel salvo esas dos secciones. ravaz
 la cuenta atrás mientras el admin lo tenga activado: su servidor lee el `/announce.json` público de los premios cada 15
 minutos (`AWARDS_URL`).
 
-```
-make awards-dev        # http://localhost:8090 en modo dev: dev-admin, dev-student y dev-staff entran sin 42 (datos sintéticos)
-make awards-dev-reset  # borra la base de datos de dev y empieza de nuevo
-make awards-dev-live   # http://localhost:8091 compilado desde el árbol, se rehace con cada cambio guardado; las páginas se recargan solas
-make awards-test       # go vet y go test -race de awards/
-make awards-production # https://awards.ravazque.info por su propio túnel (AWARDS_TUNNEL_TOKEN)
-make awards-down       # para dev y producción (los votos se quedan en el volumen awards)
-make awards-logs       # sigue los logs de producción
-```
-
 Sus ajustes van en `awards/.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (y
 `AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, `AWARDS_STAFF_VOTES_KEY`,
 `CONTROLLER_NAME` y `CONTACT_EMAIL`; `awards/.env.example` explica cada uno. El `AWARDS_URL` de ravazque.info está en `ravazque/.env`.
@@ -357,14 +358,6 @@ mientras su dueño esté en la lista. `OPTOUT_LOGINS` deja gente fuera (foto inc
 página de Privacidad y la de ravazque.info lo cuentan. Por defecto salen los últimos 12 meses; también todos, un kickoff o
 una búsqueda. En español por defecto, en inglés si se elige. La sirve el túnel de ravazque.info (hostname público
 `memoriam.ravazque.info` -> `http://memoriam:8000`).
-
-```
-make memoriam-dev-live   # http://localhost:8092, lista real, "dev: entrar sin 42"; se rehace con cada cambio guardado
-make memoriam-test       # go vet y go test -race de memoriam/
-make memoriam-production # https://memoriam.ravazque.info (la producción de ravazque.info tiene que estar en marcha)
-make memoriam-down       # la para (la lista y las fotos se quedan en el volumen memoriam)
-make memoriam-logs       # sigue sus logs
-```
 
 ## CI/CD
 
@@ -383,8 +376,19 @@ menor, y después `make test`; las versiones mayores solo se listan. Cada `make 
 consulta como mucho una vez al día). Las Actions van fijadas por SHA de commit.
 
 La aplicación web no la despliega el CI: producción corre en una sola máquina (hoy un EC2 de AWS) y se actualiza allí
-con `make production`, `make awards-production` y `make memoriam-production`. `main` es lo desplegado: el trabajo va en
-ramas cortas (`web/…`, `awards/…`, `memoriam/…`, `repo/…`) que llegan a ella por un pull request con el CI en verde.
+con `make production`, `make awards-production` y `make memoriam-production` (o `make all-production`).
+
+**Ramas.** `develop` es donde se trabaja y existe siempre, aunque sea igual que `main`; las ramas cortas son opcionales y
+acaban en ella. `main` es la única que baja el servidor, y `make production` rechaza cualquier otra. Solo avanza hasta un
+`develop` con el CI en verde:
+
+```
+git push origin develop && gh pr create --base main --head develop --fill   # el CI corre en el pull request
+gh pr checks develop --watch && git push origin develop:main                # fast-forward: el pull request queda como fusionado
+ssh <servidor>, git pull --ff-only, make all-production                     # o solo la web que cambió
+```
+
+Los botones de fusionar de GitHub crean commits nuevos en `main` y dejan atrás a `develop`: aquí no se usan.
 
 ## Tests
 

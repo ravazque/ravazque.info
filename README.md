@@ -151,7 +151,7 @@ The full policy is on the Privacy page of the app. Security issues: see [SECURIT
 
 ## Build and run
 
-One folder per site; every command runs from the root (`make awards-…` and `make memoriam-…` for the other two):
+One folder per site; every command runs from the root:
 
 ```
 ravazque/   https://ravazque.info: server/ (Go), web/ (Vue), Dockerfile, compose files, Makefile, .env
@@ -160,35 +160,46 @@ memoriam/   https://memoriam.ravazque.info: signs in with ravazque.info's applic
 tools/      scripts shared by the three · docs/ · .github/ (CI)
 ```
 
+Three webs, the same commands: `make <command>` is ravazque.info, `make awards-<command>` and `make memoriam-<command>` the
+other two, and `make all-<command>` the three at once. `make` lists them.
+
 ```
-make                 # list the commands
-make certs           # HTTPS certificates for https://localhost (mkcert if present, else openssl)
-make dev             # build, start and open https://localhost in Chrome with no saved profiles (real 42 sign-in only)
-make dev-build       # dev plus the synthetic test profiles
-make dev-real        # dev-build plus the real profiles of DEV_REAL_LOGINS (fetched once, ~120 requests each)
-make dev-live        # dev-real plus editing live: opens the browser app from web/src at http://localhost:5173 in Chrome
-make dev-logs        # follow dev's logs
-                     # every dev level attaches to a dev already up, unless the code, settings or level changed; make dev-down lowers a level
-make dev-down        # stop dev (saved reports stay)
-make dev-fclean      # dev-down plus dev's image, volumes and saved reports (web/preview): dev-build starts from scratch
-make branches        # another branch's dev beside this one: dev-build-<branch>, dev-real-<branch>, dev-live-<branch>, dev-down-<branch>
-make test            # Go tests, type check, Vitest and tools/update.sh's tests
-make holygraph       # rebuild the holy graph's data from the API's project catalog (14 requests)
-make update          # update base images, npm packages and Actions (patch and minor), then make test; every dev level lists what is out of date
-make production      # build and start https://ravazque.info through the Cloudflare tunnel; says when 42 Madrid's count is missing
-make production-down # stop production (the consent log stays in its volume)
-make logs            # follow production's logs
-make production-recount # count 42 Madrid again now in production (~1,800 requests; the site is closed to all but the owner up to an hour)
-make preview         # web/preview/data.json from a real extraction, for make snapshot (UID=<42 user id>, ~120 requests)
-make snapshot        # the site's data/42.json from the saved report: what the publish button would send
-make site-sync       # the site's ui.css and fonts.css from this app's look (the site checked out in ../ravazque.github.io)
-make clean           # dev-down and generated files
-make fclean          # clean, dev's image, volumes and saved reports, and web/node_modules
-make re              # fclean and dev-build
+            dev                                     production (branch main only)
+start       make dev         (live: make dev-live)  make production
+stop        make dev-down                           make production-down
+logs        make dev-logs                           make production-logs
+what runs   make ps
+
+make test    # every test (make awards-test… for one)
+make clean   # stop dev, delete what the build made
+make fclean  # clean, and dev's image, test databases and downloaded users; the holy graph and the 42 counts stay
+make re      # fclean and start again
+make update  # base images, npm packages and Actions (patch and minor), then the tests
 ```
 
-`clean`, `fclean`, `re` and `test` never touch production: only `make production`, `make production-recount`,
-`make production-down` and `make logs` do.
+| | dev | live, every saved change shows |
+|---|---|---|
+| ravazque.info | https://localhost | http://localhost:5173 |
+| awards | http://localhost:8090 (dev-admin, dev-student, dev-staff, synthetic data) | http://localhost:8091 |
+| memoriam | http://localhost:8093 (real list from 42, "dev: entrar sin 42") | http://localhost:8092 |
+
+Only ravazque.info has these:
+
+```
+make dev-build           # dev plus the synthetic test profiles
+make dev-real            # dev-build plus the real profiles of DEV_REAL_LOGINS (fetched once, ~120 requests each)
+make certs               # HTTPS certificates for https://localhost (mkcert if present, else openssl)
+make holygraph           # rebuild the holy graph's data from the API's project catalog (14 requests)
+make production-recount  # count 42 Madrid again now (~1,800 requests; closed to all but the owner up to an hour)
+make preview             # web/preview/data.json from a real extraction, for make snapshot (UID=<42 user id>, ~120 requests)
+make snapshot            # the .io's data/42.json from that report: what the publish button would send
+make site-sync           # the .io's ui.css and fonts.css from this app's look (checked out in ../ravazque.github.io)
+```
+
+`make dev-live` serves dev-real's profiles. Every dev level attaches to a dev already up unless the code, settings or level
+changed. **Another branch** beside this one: `make dev-live BRANCH=<branch>` (also dev, dev-build, dev-real, dev-down, and
+awards-dev-live and memoriam-dev-live), on its own worktree and ports; `make branches` lists them and
+`make fclean BRANCH=<branch>` removes one, never the branch itself. Only the production commands touch production.
 
 Requirements: Docker with the Compose plugin, `make`, and `mkcert` or `openssl`. Go 1.27, Node 26 and Python 3.12 only
 for `make test` and the dev tools.
@@ -248,7 +259,7 @@ GITHUB_REPO, GITHUB_BRANCH   #   GITHUB_TOKEN and GITHUB_REPO are set)
 On the machine that serves it:
 
 ```
-git pull --rebase    # the new code (and anything the publish button committed)
+git pull --ff-only   # main, the only branch it runs
 make production-down # optional: stops the containers; the volumes (the consent log) stay
 make production      # rebuilds the image from the code you have and starts it again
 ```
@@ -312,16 +323,6 @@ opens and ends (the landing counts down to either), and the collaborators credit
 login can be a co-admin, who runs the panel but not those two sections. ravazque.info shows a one-line notice with the
 countdown while the admin has it on: its server reads the awards' public `/announce.json` every 15 minutes (`AWARDS_URL`).
 
-```
-make awards-dev        # http://localhost:8090 in dev mode: dev-admin, dev-student and dev-staff enter without 42 (synthetic data)
-make awards-dev-reset  # drop the dev database and start again
-make awards-dev-live   # http://localhost:8091 built from the tree, rebuilt on every saved change; pages reload by themselves
-make awards-test       # go vet and go test -race of awards/
-make awards-production # https://awards.ravazque.info through its own tunnel (AWARDS_TUNNEL_TOKEN)
-make awards-down       # stop dev and production (the votes stay in the awards volume)
-make awards-logs       # follow production's logs
-```
-
 Its settings live in `awards/.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID`, `AWARDS_FT_SECRET` (and
 `AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, `AWARDS_STAFF_VOTES_KEY`,
 `CONTROLLER_NAME` and `CONTACT_EMAIL`; `awards/.env.example` explains each. ravazque.info's own `AWARDS_URL` is in `ravazque/.env`.
@@ -337,14 +338,6 @@ every read, one every two seconds, and kept while their owner is on the list. `O
 included, once memoriam restarts). Its own Privacy page and ravazque.info's say all this. The last 12 months by default, everyone,
 one kickoff or a search, in columns; a speed control, drag and wheel that glide; Spanish by default, English on request.
 It is served by ravazque.info's own tunnel (public hostname `memoriam.ravazque.info` -> `http://memoriam:8000`).
-
-```
-make memoriam-dev-live   # http://localhost:8092, real list, "dev: entrar sin 42"; rebuilt on every saved change
-make memoriam-test       # go vet and go test -race of memoriam/
-make memoriam-production # https://memoriam.ravazque.info (ravazque.info's production must be running)
-make memoriam-down       # stop it (the list and photos stay in the memoriam volume)
-make memoriam-logs       # follow its logs
-```
 
 ## CI/CD
 
@@ -363,8 +356,19 @@ are only listed. Every `make dev*` lists what is out of date (asked at most once
 SHAs.
 
 The web app itself is not deployed by CI: production runs on one machine (today an AWS EC2) and is updated there with
-`make production`, `make awards-production` and `make memoriam-production`. `main` is what is deployed: work goes in
-short branches (`web/…`, `awards/…`, `memoriam/…`, `repo/…`) that reach it through a pull request with CI green.
+`make production`, `make awards-production` and `make memoriam-production` (or `make all-production`).
+
+**Branches.** `develop` is where work happens and it always exists, even when it equals `main`; short branches are optional
+and end in it. `main` is the only one the server pulls, and `make production` refuses any other. It only moves forward to a
+`develop` whose CI is green:
+
+```
+git push origin develop && gh pr create --base main --head develop --fill   # CI runs on the pull request
+gh pr checks develop --watch && git push origin develop:main                # fast-forward: the pull request closes as merged
+ssh <server>, git pull --ff-only, make all-production                       # or only the web that changed
+```
+
+GitHub's merge buttons write new commits on `main` and leave `develop` behind: don't use them here.
 
 ## Tests
 
