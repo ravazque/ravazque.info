@@ -277,8 +277,9 @@ func EnqueueExtraction(s *Store, jobs *Jobs, uid int, lim *Limiter) Status {
 		msg = "status.budget"
 	}
 	s.SetStatus(uid, Status{State: "queued", Message: msg})
+	st := s.Status(uid)                    // read before it can run: the answer to this call is "queued", however fast the job is
 	jobs.Enqueue(JobID(uid), uid, deferBy) // false only means it is still waiting: "queued" stays true
-	return s.Status(uid)
+	return st
 }
 
 // RunExtraction is the extraction job: extract returns the report's JSON. It keeps the old report on failure, saves
