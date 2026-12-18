@@ -217,3 +217,21 @@ func TestBackStaysHere(t *testing.T) {
 		}
 	}
 }
+
+// The browser's tab never shouts: an all-capitals name goes with one capital a word there, the page keeps it as written
+// (owner, 2026-12-18).
+func TestTabName(t *testing.T) {
+	for in, want := range map[string]string{"ANTI - IZZYS": "Anti-Izzys", "LOS ÁNGELES": "Los Ángeles", "Los X": "Los X", "The Gala": "The Gala", "": ""} {
+		if got := tabName(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+	e := setup(t)
+	e.db.SetSetting("name_en", "ANTI - IZZYS")
+	if _, body := get(t, e.client(), e.ts.URL+"/"); !contains(body, "<title>Anti-Izzys</title>") || !contains(body, "<h1>ANTI - IZZYS</h1>") {
+		t.Fatal("landing", body)
+	}
+	if _, body := get(t, e.client(), e.ts.URL+"/privacy"); !contains(body, " · Anti-Izzys</title>") {
+		t.Fatal("privacy", body)
+	}
+}

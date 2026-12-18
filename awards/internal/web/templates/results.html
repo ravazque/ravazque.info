@@ -1,4 +1,4 @@
-{{define "title"}}{{.T "nav.results"}} · {{.Name}}{{end}}
+{{define "title"}}{{.T "nav.results"}} · {{.Tab}}{{end}}
 {{define "content"}}
 <h1>{{.T "res.title"}}</h1>
 {{$any := false}}{{range .D.Sections}}{{range .Cats}}{{if .Shown}}{{$any = true}}{{end}}{{end}}{{end}}

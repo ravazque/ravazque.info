@@ -118,6 +118,26 @@ func (s *Server) page(r *http.Request, wh who, d any) page {
 	return p
 }
 
+// Tab is the event's name in the browser's tab (tabName).
+func (p page) Tab() string { return tabName(p.Name) }
+
+// tabName: an all-capitals name with one capital a word and its hyphens closed up; any other, as written.
+func tabName(n string) string {
+	if n != strings.ToUpper(n) {
+		return n
+	}
+	prev := ' '
+	n = strings.Map(func(r rune) rune {
+		first := !unicode.IsLetter(prev)
+		prev = r
+		if first {
+			return r
+		}
+		return unicode.ToLower(r)
+	}, n)
+	return strings.ReplaceAll(n, " - ", "-")
+}
+
 // T is the text for key, formatted with args; a missing key shows itself (the i18n test keeps them in step).
 func (p page) T(key string, args ...any) string {
 	v, ok := p.texts[key]
