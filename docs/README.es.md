@@ -40,7 +40,7 @@ dirección, así que cualquier vista se puede guardar o compartir.
   y las cifras de 42 Madrid; zoom y desplazamiento; solo tus propios grafos (la Piscina si la hiciste, tu track).
 - **42 Madrid**: cada proyecto del Cursus de 42 Madrid a partir de un recuento semanal: hito a hito, cada proyecto
   como un donut (aprobado, aprobado con tres Outstandings, suspendido, sin días, congelado o cerrado; un intento
-  abierto en el Common Core está en ello, congelado o perdido por el black hole, y en el Outer Core en ello, en ello
+  abierto en el Common Core está en ello, congelado o perdido por el blackhole, y en el Outer Core en ello, en ello
   por un alumni que aún puede hacerlo, cerrado o perdido; su tooltip da primero los porcentajes, luego los intentos
   suspendidos por flag y luego cómo aprobaron), del track de C o del de Python; el Outer Core por grupos con buscador;
   por qué fallan los intentos (las flags negativas a un lado de un eje, el resto al otro). Las cifras de un proyecto
@@ -222,7 +222,8 @@ para `make test` y las herramientas de desarrollo.
 
 1. Registra una aplicación de 42 en https://profile.intra.42.fr/oauth/applications (scope `public`) con las dos
    redirect URI, `https://ravazque.info/auth/callback` y `https://localhost/auth/callback`: inicia sesión en las dos (memoriam
-   añade `https://memoriam.ravazque.info/auth/callback` y `http://localhost:8092/auth/callback`).
+   añade `https://memoriam.ravazque.info/auth/callback` y, para entrar con 42 en sus versiones locales, `http://localhost:8093/auth/callback` y
+   `http://localhost:8092/auth/callback`).
    Hasta dos más son opcionales y solo añaden presupuesto de peticiones.
 2. Ejecuta `make dev`: copia `ravazque/.env.example` a `ravazque/.env`. Rellénalo (abajo) y mantenlo privado (modo 600).
 3. `make certs`, después `make dev-build`: https://localhost se abre en Chrome.
@@ -339,7 +340,7 @@ no son secretos para el admin, que además puede comparar el estado de los votan
 no son borrador, los votantes se anonimizan y las cuentas se borran.
 
 Los admins de `AWARDS_ADMINS` también fijan, desde el panel, el nombre y el anuncio del evento en los dos idiomas, cuándo
-abre y termina (la portada cuenta atrás hasta uno u otro) y los colaboradores que aparecen en la portada; un colaborador
+abre y termina (la portada cuenta atrás hasta uno u otro y luego hacia arriba desde el final, y su botón lleva a los resultados cuando salen) y los colaboradores que aparecen en la portada; un colaborador
 con login puede ser co-admin, que lleva el panel salvo esas dos secciones. ravazque.info muestra un aviso de una línea con
 la cuenta atrás mientras el admin lo tenga activado: su servidor lee el `/announce.json` público de los premios cada 15
 minutos (`AWARDS_URL`).
@@ -350,10 +351,10 @@ Sus ajustes van en `awards/.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID
 
 ## Memoriam
 
-Los estudiantes de 42 Madrid que se llevó el black hole, como los créditos iniciales de una película, en
+Los estudiantes de 42 Madrid que se llevó el blackhole, como los créditos iniciales de una película, en
 https://memoriam.ravazque.info: una aplicación pequeña aparte en `memoriam/` (Go, sin base de datos). Se entra con la app
 de 42 de ravazque.info y su misma regla de acceso; de quien la visita no se guarda nada (una cookie firmada lleva el login).
-Una vez al día lee el Cursus de 42 Madrid (~30 peticiones) y guarda a quién se llevó el black hole según sus estados (el
+Una vez al día lee el Cursus de 42 Madrid (~30 peticiones) y guarda a quién se llevó el blackhole según sus estados (el
 Cursus terminado y la cuenta cerrada, ni Alumni ni Transcender; nunca `blackholed_at`), con su nombre y primer apellido,
 login, día de kickoff y de fin; las fotos se leen de la intra tras cada lectura, una cada dos segundos, y se guardan
 mientras su dueño esté en la lista. `OPTOUT_LOGINS` deja gente fuera (foto incluida, al reiniciar memoriam). Su propia

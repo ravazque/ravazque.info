@@ -210,7 +210,8 @@ for `make test` and the dev tools.
 
 1. Register a 42 application at https://profile.intra.42.fr/oauth/applications (scope `public`) with both redirect
    URIs, `https://ravazque.info/auth/callback` and `https://localhost/auth/callback`: it signs users in on both (memoriam
-   adds `https://memoriam.ravazque.info/auth/callback` and `http://localhost:8092/auth/callback`). Up to
+   adds `https://memoriam.ravazque.info/auth/callback` and, to sign in with 42 on its local versions, `http://localhost:8093/auth/callback` and
+   `http://localhost:8092/auth/callback`). Up to
    two more are optional and only add request budget.
 2. Run `make dev`: it copies `ravazque/.env.example` to `ravazque/.env`. Fill it (below) and keep it private (mode 600).
 3. `make certs`, then `make dev-build`: https://localhost opens in Chrome.
@@ -321,7 +322,7 @@ through the 42 API (counts only). `AWARDS_RETENTION_DAYS` (90) days after the la
 draft has been released, voters are made anonymous and accounts deleted.
 
 The admins in `AWARDS_ADMINS` also set, from the panel, the event's name and announcement in both languages, when it
-opens and ends (the landing counts down to either), and the collaborators credited on the landing; a collaborator with a
+opens and ends (the landing counts down to either, then up from the end, and its button leads to the results once they are out), and the collaborators credited on the landing; a collaborator with a
 login can be a co-admin, who runs the panel but not those two sections. ravazque.info shows a one-line notice with the
 countdown while the admin has it on: its server reads the awards' public `/announce.json` every 15 minutes (`AWARDS_URL`).
 
