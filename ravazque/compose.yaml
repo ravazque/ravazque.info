@@ -7,7 +7,7 @@ name: ravazque-info
 # consent volume, and each user's analysed report, encrypted, for a week from its last use, to the reports volume.
 services:
   caddy:
-    image: caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    image: caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     volumes:
       - ./web/Caddyfile.local:/etc/caddy/Caddyfile:ro
       - ./web/certs:/certs:ro
@@ -33,7 +33,7 @@ services:
   # make production: the named Cloudflare tunnel that serves ravazque.info; its public hostname (ravazque.info ->
   # http://caddy:8080) is set in Cloudflare's dashboard. Only with the profile, so make dev never starts it.
   tunnel:
-    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     profiles: [tunnel]
     command: ["tunnel", "--no-autoupdate", "run"]
     environment:

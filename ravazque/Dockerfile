@@ -1,6 +1,6 @@
 # The web app in one binary: the browser app (web/) built first, then embedded in the Go server (server/). Built from the
 # repository root, as the other apps' images.
-FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS web
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web
 WORKDIR /src
 COPY ravazque/web/package.json ravazque/web/package-lock.json web/
 RUN cd web && npm ci --no-audit --no-fund
@@ -8,7 +8,7 @@ COPY ravazque/web web
 COPY ravazque/server/core/data server/core/data
 RUN mkdir -p server/internal/web/dist && cd web && npm run build
 
-FROM golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS server
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS server
 WORKDIR /src/server
 COPY ravazque/server/go.mod ./
 COPY ravazque/server .
