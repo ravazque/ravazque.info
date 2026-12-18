@@ -1225,7 +1225,7 @@
  "holy.t.median": "Median: {days} {days:day|days}, passing mark {mark}",
  "holy.o_rest": "Every other project",
  "holy.o_single": "Single projects",
- "holy.dn_nobody": "nobody has tried it yet",
+ "holy.dn_nobody": "Nobody has tried it yet",
  "holy.dn_few_key": "1 to 4 people: not shown",
  "holy.sum": "In total",
  "holy.side_flag": "Negative flag",
