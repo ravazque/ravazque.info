@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The runner on the maintenance notice: Space, ↑, W or a tap jumps (and starts); it speeds up as it goes, from the speed
-// picked; it stops when the tab is hidden. Colors from ui.json (read off the page), the best score for this visit only.
+// picked; it stops when the tab is hidden. Colours from ui.json (read off the page), the best score for this visit only.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { fmt } from "../state";
 import { H, PACES, SIZE, X, jump, pace as paceOf, start, step, type Pace } from "../lib/runner";

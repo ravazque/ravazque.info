@@ -60,5 +60,5 @@
 </body>
 </html>{{end}}
 
-{{/* a nominee on stage: their 42 photo, else the figure on their color; login, then the name when it says more */}}
+{{/* a nominee on stage: their 42 photo, else the figure on their colour; login, then the name when it says more */}}
 {{define "gface"}}{{$p := .P}}{{with .D}}{{with and $p.D.Photos (index $p.D.Photos (print "user:" .Login))}}<img class="gpic" src="/media/user/{{$.D.Login}}?v={{.}}" width="200" height="200" alt="">{{else}}<span class="gpic mono av h{{hue .Login}}" aria-hidden="true">{{template "av"}}</span>{{end}}<b class="login">{{.Login}}</b>{{if ne .Name .Login}}<span class="name">{{.Name}}</span>{{end}}{{end}}{{end}}

@@ -88,7 +88,7 @@ export function people(pg: Page): Section[] {
   const tip = (p: any) => [isOuter(p) ? `${p.login} (${outerGroup})` : p.login,
     f.t("who.tip_cross", { you: p.evaluated_by_me, team: p.teammate }), ...(inOuter ? [outerTip(f, D.received, p.login, outerProjects)].filter(Boolean) : [])].join(" · ");
   const order = (g?: string) => (g && GROUPS.includes(g) ? GROUPS.indexOf(g) : 99);
-  // each corrector's evaluations by flag, in the flags' colors everywhere: OK, Outstanding, a negative one (only if any)
+  // each corrector's evaluations by flag, in the flags' colours everywhere: OK, Outstanding, a negative one (only if any)
   const negTo = new Map<string, number>();
   for (const e of D.received || []) if (e.negative_flag && e.corrector?.login) negTo.set(e.corrector.login, (negTo.get(e.corrector.login) || 0) + 1);
   const neg = (p: any) => negTo.get(p.login) || 0;

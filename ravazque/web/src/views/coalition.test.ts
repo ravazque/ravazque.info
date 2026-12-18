@@ -69,7 +69,7 @@ test("Points by source reads from its title, with every source, also for someone
   for (const k of ["evaluations", "projects", "exams", "logtime_50", "logtime_80", "wallet", "other", "tigs"]) expect(html).toContain(f.t(`coal.src.${k}`));
 });
 
-test("Points by source lists every source, the ones at nothing too, in three colors: the page's accent, a tone of it for the hours, red for TIGs", () => {
+test("Points by source lists every source, the ones at nothing too, in three colours: the page's accent, a tone of it for the hours, red for TIGs", () => {
   const P = { total: 600, count: 3, sources: [{ key: "evaluations", points: 500, count: 1 }, { key: "logtime_50", points: 400, count: 1 }, { key: "tigs", points: -300, count: 1 }],
     months: [], awards: [], bonuses: [] };
   const pg = new Page(new Fmt("en"), { report: { profile: { coalition: { name: "Ignisaria", color: "#ff6950" } }, coalition_points: P, given: [], projects: [] }, all_projects: [] } as any, "coalition", {});
@@ -77,9 +77,9 @@ test("Points by source lists every source, the ones at nothing too, in three col
   const list = html.slice(html.indexOf('class="src-list"'));
   expect(list.match(/<li/g)?.length).toBe(8);
   expect(html).not.toContain("none_from");
-  const colors = new Set([...list.matchAll(/class="sw" style="background:([^"]+)"/g)].map((m) => m[1]));
-  expect(colors.size).toBe(3);
-  expect(colors).toContain("var(--accent-data)"); // the 42 blue, or the coalition's color when that accent is chosen
+  const colours = new Set([...list.matchAll(/class="sw" style="background:([^"]+)"/g)].map((m) => m[1]));
+  expect(colours.size).toBe(3);
+  expect(colours).toContain("var(--accent-data)"); // the 42 blue, or the coalition's colour when that accent is chosen
   expect(list.match(/<li class="zero"[^>]*><i class="sw"><\/i>/g)?.length).toBe(5); // the ones at nothing: an empty square
 });
 

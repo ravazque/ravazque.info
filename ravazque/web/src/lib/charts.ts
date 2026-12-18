@@ -1,17 +1,17 @@
-// Charts as markup: HTML/CSS bars and timelines, SVG lines. Colors are CSS variables, sizes come from ui.json; every
+// Charts as markup: HTML/CSS bars and timelines, SVG lines. Colours are CSS variables, sizes come from ui.json; every
 // mark carries a data-tip and every chart an aria-label summary.
 import type { Fmt } from "../fmt";
 import { esc, pct, tipAttr } from "./h";
 
 export const S1 = "var(--accent-data)", S2 = "var(--slate)";
-// the color rule (owner, 2026-12-01): yours in the accent, others in slate, a second series of either in its soft shade;
+// the colour rule (owner, 2026-12-01): yours in the accent, others in slate, a second series of either in its soft shade;
 // marks and flags alone in green, deep green and red
 export const S1_SOFT = "var(--accent-soft)" /* v2.css: lighter than the accent in both themes */, S2_SOFT = "color-mix(in oklab, var(--slate) 45%, var(--ground))";
 // outcomes never follow the theme (owner, 2026-11-25): passed in 42 blue, Outstanding a deeper one, failed red, in progress a pale
 // passed; the theme only paints series that only count (S1)
-export const GOOD = "var(--ok)", BAD = "var(--critical)", NEUTRAL = "color-mix(in oklab, var(--control) 45%, var(--ground))" /* in progress: a gray, green is only OK and passed */, OUTSTANDING = "var(--ok-deep)";
+export const GOOD = "var(--ok)", BAD = "var(--critical)", NEUTRAL = "color-mix(in oklab, var(--control) 45%, var(--ground))" /* in progress: a grey, green is only OK and passed */, OUTSTANDING = "var(--ok-deep)";
 
-export type Series = [name: string, values: (number | null)[], color: string];
+export type Series = [name: string, values: (number | null)[], colour: string];
 export type Point = { x: number; y: number };
 
 /** The next round value at or above v for an axis: 1, 2, 2.5, 5 × 10ⁿ. */
@@ -217,7 +217,7 @@ export function lines(f: Fmt, series: [string, Point[], string][], o: { label: s
     + `<div class="ch-months" aria-hidden="true">${monthTicks(f, lo, hi, end)}</div></figure>`;
 }
 
-export type GanttItem = { name: string; tip: string; spans: [start: number, end: number, color: string, tip: string][] };
+export type GanttItem = { name: string; tip: string; spans: [start: number, end: number, colour: string, tip: string][] };
 
 /** Projects on as few rows as their names allow: each keeps every attempt on one row with its name beside it (after its
  * last attempt; before its first when that would pass the end; in the gap after its first when neither end has room and

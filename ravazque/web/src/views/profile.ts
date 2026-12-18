@@ -33,9 +33,9 @@ function card(pg: Page): string {
   const kinds = ([coal ? [coal.name, "coal"] : null, rank?.startsWith("rank-") ? [f.t(`groups.${rank}`), "milestone"] : rank ? null : [f.t("home.no_cursus"), "milestone"],
     main?.grade ? [main.grade, "grade"] : null, track ? [f.t(`profile.track_${track}`), "track"] : null, ...(P.groups || []).map((g: string) => [g, "group"])]
     .filter(Boolean)) as [string, string][];
-  // each tag framed in its kind's color (owner's pick 2026-11-22: the coalition its own, milestone and grade the accent,
+  // each tag framed in its kind's colour (owner's pick 2026-11-22: the coalition its own, milestone and grade the accent,
   // track slate, groups violet), on one line: the ones that don't fit open from "+N" at its end (Dashboard fitTags)
-  // grade and milestone in their state's color (owner, 2026-11-25), as in Connections: Common Core, Outer Core, Alumni, Piscine
+  // grade and milestone in their state's colour (owner, 2026-11-25), as in Connections: Common Core, Outer Core, Alumni, Piscine
   const state = rank === "alumni" ? "alumni" : rank === "outer-core" ? "outer" : rank?.startsWith("rank-") ? "cc" : "piscine";
   const tag = ([t, k]: [string, string]) => `<span class="badge tag k-${k}${k === "grade" || k === "milestone" ? ` g-${state}` : ""}"${k === "coal" ? ` style="--tag:${safeColor(coal?.color)}"` : ""}>${esc(t)}</span>`;
   const tags = kinds.map(tag).join("") + `<details class="pop tag-more" data-float hidden><summary class="badge tag">+</summary>`
@@ -80,7 +80,7 @@ function card(pg: Page): string {
 
 /** The path so far, one stop per moment by date: the Piscine, the 42cursus start, every campus moved to (and back home
  * from), Transcender (the Common Core Rank 06 quest validated), alumni, today and the estimated alumni date; solid up to
- * today, dashed after, each stretch in its color (Piscine, Common Core, Outer Core). */
+ * today, dashed after, each stretch in its colour (Piscine, Common Core, Outer Core). */
 function path(pg: Page): string {
   const f = pg.f, D = pg.D, P = D.profile, dv = pg.v.derive || {};
   const cursus = new Map<string, any>((pg.v.all_cursus || D.extras.cursus || []).map((c: any) => [c.name, c]));
@@ -219,7 +219,7 @@ export function widgets(pg: Page, chosen: { page: string; id: string; wide?: boo
   return cells.length ? [{ id: "widget-grid", nav: f.t("widgets.title"), html: `<div class="widgets">${cells.join("")}</div>` }] : [];
 }
 
-/** The picker for the sections not added yet: centered, under a thin line (spacing.css, --picker-*), always last. */
+/** The picker for the sections not added yet: centred, under a thin line (spacing.css, --picker-*), always last. */
 export function widgetPicker(pg: Page, chosen: { page: string; id: string }[]): Section[] {
   const f = pg.f;
   const left = WIDGETS.filter(([p, i]) => !chosen.some((c) => c.page === p && c.id === i)).map(([p, i, k]) => [`${p}:${i}`, `${f.t(`pages.${p}`)} · ${f.t(k)}`]);

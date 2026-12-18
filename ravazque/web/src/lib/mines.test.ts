@@ -9,7 +9,7 @@ test("the first open is never a mine nor next to one, and the board holds the le
     expect(b.mines.size).toBe(LEVELS.easy.mines);
     expect(b.over).toBe(false);
     expect(b.open[40]).toBe(true);
-    expect(b.count[40]).toBe(0); // its neighbors are clear too, so it floods
+    expect(b.count[40]).toBe(0); // its neighbours are clear too, so it floods
   }
 });
 

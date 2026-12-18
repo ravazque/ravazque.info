@@ -14,8 +14,8 @@
   --zoom-height-laptop: fit-content;
   --zoom-edge: 12px;                  /* the least room between the panel and the window's edges */
   --zoom-edge-laptop: 32px;
-  --zoom-top: auto;                   /* where it sits: auto centers it up and down; a value puts its top that far from the window's top */
-  --zoom-left: auto;                  /* the same across: auto centers it; a value puts its left side that far from the window's left */
+  --zoom-top: auto;                   /* where it sits: auto centres it up and down; a value puts its top that far from the window's top */
+  --zoom-left: auto;                  /* the same across: auto centres it; a value puts its left side that far from the window's left */
   --zoom-pad: 16px;                   /* the space inside the panel, around the title and the chart */
   --zoom-pad-laptop: 32px;
   --zoom-line: 2px;                   /* the panel's frame (0: none) */

@@ -260,7 +260,7 @@ func ProjectIDs(d Raw) []int {
 
 // DropHiddenEvaluations: the API can hide who takes part in an upcoming evaluation ("invisible" instead of a user).
 // Such evaluations have no mark and nobody to count yet: drop them (and hidden correcteds) before any analysis. Their
-// ids stay (hidden_received_ids), so that a booking for one is not taken for a canceled one.
+// ids stay (hidden_received_ids), so that a booking for one is not taken for a cancelled one.
 func DropHiddenEvaluations(d Raw) Raw {
 	var kept []any
 	hidden := []any{}

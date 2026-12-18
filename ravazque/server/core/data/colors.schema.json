@@ -1,7 +1,7 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
- "title": "The site's colors (colors.json)",
- "description": "Editors that read JSON schemas (VS Code) show a swatch and a color picker beside every light/dark value.",
+ "title": "The site's colours (colors.json)",
+ "description": "Editors that read JSON schemas (VS Code) show a swatch and a colour picker beside every light/dark value.",
  "type": "object",
  "required": [
   "main",
@@ -36,13 +36,13 @@
       "type": "string",
       "format": "color-hex",
       "pattern": "^#[0-9a-fA-F]{6}$",
-      "description": "Its color on the light theme"
+      "description": "Its colour on the light theme"
      },
      "dark": {
       "type": "string",
       "format": "color-hex",
       "pattern": "^#[0-9a-fA-F]{6}$",
-      "description": "Its color on the dark theme"
+      "description": "Its colour on the dark theme"
      },
      "token": {
       "type": "string",

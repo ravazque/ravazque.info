@@ -107,7 +107,7 @@
 {{/* a category's countdown (page.Next): ticks in app.js from data-until */}}
 {{define "cdline"}}<p class="cd-line{{with .Big}} big{{end}}" data-until="{{.N.At}}" role="timer" aria-live="off"><span class="cd-l">{{.N.Label}}</span> <span class="cd-u"><b data-u="d">{{index .N.L 0}}</b><i>d</i> <b data-u="h">{{printf "%02d" (index .N.L 1)}}</b><i>h</i> <b data-u="m">{{printf "%02d" (index .N.L 2)}}</b><i>m</i> <b data-u="s">{{printf "%02d" (index .N.L 3)}}</b><i>s</i></span></p>{{end}}
 
-{{/* someone without a photo: a figure on their own color (hue), never their initials */}}
+{{/* someone without a photo: a figure on their own colour (hue), never their initials */}}
 {{define "av"}}<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="18.5" r="8.5"/><ellipse cx="24" cy="48" rx="16" ry="15"/></svg>{{end}}
 
 {{define "navlinks"}}

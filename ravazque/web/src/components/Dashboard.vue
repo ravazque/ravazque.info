@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The six app pages. Asks for the status first (consent, a report, an extraction running), then the period's view,
-// builds the sections as markup and lets the browser behaviors take it from there.
+// builds the sections as markup and lets the browser behaviours take it from there.
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { HttpError, api, fmt, hasPin, loadPins, loadSession, moveWidget, pins, relabelStars, setWidget, settings, state, togglePin, untilQuarter, type Status } from "../state";
@@ -760,7 +760,7 @@ const locked = computed(() => pagePeriod(key.value, "") !== "" && !view.value?.r
 const pressedPeriod = computed(() => (key.value === "coalition" && !locked.value ? params.value.period || "all" : view.value?.period));
 // the period the settings' dot shows is the one this page is drawn for (Coalition: the student one); the chosen one waits in
 // the address and comes back on the next page
-// the dot's color for the student period: where you are, as on Profile's tags (owner, 2026-12-10)
+// the dot's colour for the student period: where you are, as on Profile's tags (owner, 2026-12-10)
 const who = computed(() => { const r = view.value?.report?.extras ? myRank(view.value.report.extras) : null; return r === "alumni" ? "alumni" : r === "outer-core" ? "outer" : "cc"; });
 const shownPeriod = computed(() => key.value === "coalition"
   ? coalitionMode(params.value.period || "all", !!view.value?.report?.piscine_coalition, params.value.coal || "student")
@@ -803,7 +803,7 @@ const shownPeriod = computed(() => key.value === "coalition"
       </form>
     </div>
   </main>
-  <!-- loading, a copy coming back from this browser or the first extraction: on Profile your card, the rest in gray -->
+  <!-- loading, a copy coming back from this browser or the first extraction: on Profile your card, the rest in grey -->
   <main v-else id="main" class="skel" :data-page="`web-${key}`" :aria-busy="screen !== 'boot' || state.status?.state !== 'failed'">
     <header class="page-head"><h1>{{ title }}</h1>
       <p v-if="screen !== 'boot'" class="visually-hidden" role="status">{{ f.t("boot.title") }}</p>

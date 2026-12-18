@@ -1,6 +1,6 @@
 {
  "$schema": "../../data/colors.schema.json",
- "_notes": "The site's colors for the owner to edit (2026-11-26). \"main\": the ones changed one or two at a time, each by a plain name, its light and dark value, the token pages use and who or what it marks; below, the rest by token name (\"_what\" says what each is). core.LoadUI adds every one to ui.json's tokens, so every page, the .io's ui.css and the evaluation report take them. Hex #rrggbb. In VS Code every value has a swatch: click it for a color picker (colors.schema.json). After a change: make dev-build, then cd server && go run ./cmd/uicss > core/testdata/golden/ui.css (the golden test). One color means one thing everywhere: green OK or passed, deep green Outstanding, red failed; the one exception is your Holy graph's passed projects, in the intra's blue (done).",
+ "_notes": "The site's colours for the owner to edit (2026-11-26). \"main\": the ones changed one or two at a time, each by a plain name, its light and dark value, the token pages use and who or what it marks; below, the rest by token name (\"_what\" says what each is). core.LoadUI adds every one to ui.json's tokens, so every page, the .io's ui.css and the evaluation report take them. Hex #rrggbb. In VS Code every value has a swatch: click it for a colour picker (colors.schema.json). After a change: make dev-build, then cd server && go run ./cmd/uicss > core/testdata/golden/ui.css (the golden test). One colour means one thing everywhere: green OK or passed, deep green Outstanding, red failed; the one exception is your Holy graph's passed projects, in the intra's blue (done).",
  "main": {
   "piscine": {
    "light": "#4893d8",
@@ -64,9 +64,9 @@
   }
  },
  "_what": {
-  "accent": "The band, buttons and what is live (the 42 blue; a coalition color replaces it when chosen).",
+  "accent": "The band, buttons and what is live (the 42 blue; a coalition colour replaces it when chosen).",
   "accent-data": "Series that only count (heatmaps, data bars): the accent a step darker in light mode.",
-  "accent-ink": "Text and focus rings in the accent's color, readable on the ground.",
+  "accent-ink": "Text and focus rings in the accent's colour, readable on the ground.",
   "on-accent": "Text on the accent (the band).",
   "on-ok": "Text on ok.",
   "done": "A passed project on your Holy graph (nodes, lit lines, the rings of milestones done).",
@@ -75,10 +75,10 @@
   "why-cheat": "Why attempts fail: cheat or a forbidden function (the darkest red).",
   "why-norme": "Why attempts fail: the Norm flag.",
   "why-other": "Why attempts fail: other negative flags (the lightest red).",
-  "why-marks": "Why attempts fail, no flag: evaluation marks under 50 (the darkest gray).",
+  "why-marks": "Why attempts fail, no flag: evaluation marks under 50 (the darkest grey).",
   "why-exam": "Why attempts fail, no flag: an exam under the pass mark.",
   "why-auto": "Why attempts fail, no flag: the automatic grading (inferred).",
-  "why-none": "Why attempts fail, no flag: closed without an evaluation (the lightest gray).",
+  "why-none": "Why attempts fail, no flag: closed without an evaluation (the lightest grey).",
   "group": "Profile group tags (Mentor, Tutor…)."
  },
  "light": {

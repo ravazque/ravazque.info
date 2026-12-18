@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Fmt } from "../fmt";
-import { absence, autoFeedback, binLabels, longOnes, staffApart, canceledSection, pointsSection, deletedApart, evaluations, lateText, logSection, milestoneOf, seatMatch, seatOptions, teamCell, shownLate, workExperience } from "./evaluations";
+import { absence, autoFeedback, binLabels, longOnes, staffApart, cancelledSection, pointsSection, deletedApart, evaluations, lateText, logSection, milestoneOf, seatMatch, seatOptions, teamCell, shownLate, workExperience } from "./evaluations";
 import { Page, shownLogin } from "./page";
 
 test("the log's seat filter: the evaluated side only, you received with no session open, or the students you evaluated not logged where it was looked up", () => {
@@ -186,9 +186,9 @@ const unesc = (t: string) => t.replace(/&#39;/g, "'").replace(/&quot;/g, '"').re
 const cardTips = (html: string) => [...html.matchAll(/class="cancel-card[^"]*"[^>]*data-tip="([^"]*)"/g)].map((m) => unesc(m[1]));
 const cardFigures = (html: string) => [...html.matchAll(/<p class="v">([^<]*)<\/p>/g)].map((m) => m[1]);
 
-test("canceled evaluations: four cards, each with its dates in its tip; only yours canceled by you carries a project estimate", () => {
+test("cancelled evaluations: four cards, each with its dates in its tip; only yours cancelled by you carries a project estimate", () => {
   const f = new Fmt("en");
-  const html = canceledSection(cancelPage({ cancels: [
+  const html = cancelledSection(cancelPage({ cancels: [
     { kind: "self", at: "2026-02-17 16:16", at_ms: Date.parse("2026-02-17T15:16:00Z") },
     { kind: "corrector", at: "2026-02-17 16:18", at_ms: Date.parse("2026-02-17T15:18:00Z") },
     { kind: "you", at: "2026-04-20 15:43", at_ms: Date.parse("2026-04-20T13:43:00Z") },
@@ -210,13 +210,13 @@ test("canceled evaluations: four cards, each with its dates in its tip; only you
 
 test("a report saved before the dates were kept counts what the reasons tell and asks for a refresh", () => {
   const f = new Fmt("en");
-  const html = canceledSection(cancelPage({ reasons: { "Evaluator cancelled a defense": { count: 20, sum: -8 }, "Refund for evaluator missing": { count: 1, sum: 1 } } }))!.html;
+  const html = cancelledSection(cancelPage({ reasons: { "Evaluator cancelled a defense": { count: 20, sum: -8 }, "Refund for evaluator missing": { count: 1, sum: 1 } } }))!.html;
   expect(cardFigures(html)).toEqual(["–", "6", "14", "1"]);
   expect(html).toContain(f.t("cancel.refresh"));
-  expect(canceledSection(cancelPage({ reasons: {} }))).toBeNull();
+  expect(cancelledSection(cancelPage({ reasons: {} }))).toBeNull();
 });
 
-test("the page goes: what you give back, by milestone, the log, what was canceled, correction points, feedback, over time and when", async () => {
+test("the page goes: what you give back, by milestone, the log, what was cancelled, correction points, feedback, over time and when", async () => {
   const { readFileSync } = await import("node:fs");
   const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), all = doc.periods.all;
   const derive = JSON.parse(readFileSync("../server/core/testdata/golden/mid.derive.json", "utf8")).all;
@@ -224,7 +224,7 @@ test("the page goes: what you give back, by milestone, the log, what was cancele
   expect(evaluations(pg).map((s) => s.id).filter((id) => id !== "cancelled")).toEqual(["community", "by-group", "log", "points", "feedback", "over-time", "when"]);
 });
 
-test("By milestone always lists every group, in order, the ones with nothing grayed, as Points by source does", async () => {
+test("By milestone always lists every group, in order, the ones with nothing greyed, as Points by source does", async () => {
   const { readFileSync } = await import("node:fs");
   const { GROUPS } = await import("../lib/graphs");
   const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), all = doc.periods.all;
@@ -232,11 +232,11 @@ test("By milestone always lists every group, in order, the ones with nothing gra
   const pg = new Page(f, { period: "all", report: all, layout: doc.layout, all_projects: all.projects, all_cursus: all.extras.cursus } as any, "evaluations", {});
   const html = evaluations(pg).find((s) => s.id === "by-group")!.html;
   const table = html.slice(html.indexOf('data-panel="by-group"'), html.indexOf('data-panel="depth-projects"'));
-  const names = [...table.matchAll(/<tr( class="zero")?><td class="nowrap" data-v="\d+">(?:<i class="gdot [^"]*" aria-hidden="true"><\/i>)?([^<]+)<\/td>/g)]; // after its color dot
+  const names = [...table.matchAll(/<tr( class="zero")?><td class="nowrap" data-v="\d+">(?:<i class="gdot [^"]*" aria-hidden="true"><\/i>)?([^<]+)<\/td>/g)]; // after its colour dot
   // staff and deleted accounts only when there is something to show (owner, 2026-11-12)
   const shown = GROUPS.filter((g) => !["staff", "deleted", "no-cursus"].includes(g) || all.stats.by_group[g]);
   expect(names.map((m) => m[2])).toEqual(shown.map((g) => f.t(`groups.${g}`)));
-  expect(names.filter((m) => m[1]).length).toBeGreaterThan(0); // groups with nothing, grayed
+  expect(names.filter((m) => m[1]).length).toBeGreaterThan(0); // groups with nothing, greyed
   expect(names.filter((m) => !m[1]).length).toBe(Object.keys(all.stats.by_group).length);
 });
 
@@ -279,7 +279,7 @@ test("Correction points: the balance at the end of each week, day by day when en
   expect(html).toMatch(/<div class="table-wrap fit"><table[^]*<\/table><div class="fill-rows" aria-hidden="true">(<i><\/i>)+<\/div><\/div>/);
 });
 
-test("Correction points from a report saved before the months were kept: the balance at the end of each month from its own line, the last month labeled", () => {
+test("Correction points from a report saved before the months were kept: the balance at the end of each month from its own line, the last month labelled", () => {
   const f = new Fmt("en");
   const series = [{ x: Date.parse("2026-01-10T10:00:00Z"), y: 3 }, { x: Date.parse("2026-01-20T10:00:00Z"), y: 5 }, { x: Date.parse("2026-03-02T10:00:00Z"), y: 4 }];
   const pg = new Page(f, { period: "student", report: { generated: "2026-04-15 10:00", profile: { login: "me" }, correction_points: { earned: 2, spent: 1, max: 5, series, reasons: {} },
@@ -433,12 +433,12 @@ test("Over time's description names negative flags only when there are some, and
   expect(lede({ given_negative: 0 }, { role: "given" })).toMatch(/^Average mark [\d.]+$/);
 });
 
-test("yours you canceled: the only project handed in and waiting then, even before any evaluation of it, never a company's work experience part", () => {
-  const html = canceledSection(cancelPage({ cancels: [{ kind: "self", at: "2026-02-16 16:16", at_ms: Date.parse("2026-02-16T15:16:00Z") }] }))!.html;
+test("yours you cancelled: the only project handed in and waiting then, even before any evaluation of it, never a company's work experience part", () => {
+  const html = cancelledSection(cancelPage({ cancels: [{ kind: "self", at: "2026-02-16 16:16", at_ms: Date.parse("2026-02-16T15:16:00Z") }] }))!.html;
   expect(cardTips(html)[0]).toContain("16 Feb 2026 16:16 · Inception"); // CPP Module 05 was not handed in yet
 });
 
-test("yours you canceled with several projects waiting: not one with every evaluation already booked; the one booked again within two hours; else none", () => {
+test("yours you cancelled with several projects waiting: not one with every evaluation already booked; the one booked again within two hours; else none", () => {
   const at = (s: string) => Date.parse(s.replace(" ", "T") + ":00Z");
   const done = (team: number, closed: string, end: string) => [{ team_id: team, closed, status: "finished", end_ms: at(end) }];
   const ev = (team: number, project: string, booked: string, begin: string) => ({ team_id: team, project, booked, begin, begin_ms: at(begin) });
@@ -448,7 +448,7 @@ test("yours you canceled with several projects waiting: not one with every evalu
       { name: "CPP Module 08", exam: false, attempts: done(8, "2026-02-26 17:18", "2026-02-26 20:00") },
       { name: "Work Experience I - Duration", exam: false, attempts: [{ team_id: 9, closed: "2026-01-01 10:00", status: "waiting_for_correction" }] }],
     received, given: [] }, all_projects: [] } as any, "evaluations", {});
-  const tip = (received: any[]) => cardTips(canceledSection(pg(received))!.html)[0];
+  const tip = (received: any[]) => cardTips(cancelledSection(pg(received))!.html)[0];
   const six = [ev(6, "CPP Module 06", "2026-02-26 15:49", "2026-02-26 17:30"), ev(6, "CPP Module 06", "2026-02-26 15:49", "2026-02-26 18:00")];
   // CPP Module 06 had both its evaluations booked already, though it was evaluated first
   expect(tip([...six, ev(8, "CPP Module 08", "2026-02-27 10:00", "2026-02-27 19:00"), ev(8, "CPP Module 08", "2026-02-27 10:01", "2026-02-27 19:30")])).toContain("26 Feb 2026 17:18 · CPP Module 08");
@@ -484,7 +484,7 @@ test("a flag's badge: OK in green, Outstanding in deep green, a negative one in 
   expect(flagBadge(f, { flag: "Norme", negative_flag: true })).toBe('<span class="badge bad">Norme</span>');
 });
 
-test("evaluations you received and gave are both yours: the accent and its soft shade, never slate (owner's color rule)", async () => {
+test("evaluations you received and gave are both yours: the accent and its soft shade, never slate (owner's colour rule)", async () => {
   const { readFileSync } = await import("node:fs");
   const doc = JSON.parse(readFileSync("../server/core/testdata/golden/mid.report.json", "utf8")), all = doc.periods.all;
   const derive = JSON.parse(readFileSync("../server/core/testdata/golden/mid.derive.json", "utf8")).all;

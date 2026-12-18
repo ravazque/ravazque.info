@@ -26,7 +26,7 @@ type Settings struct {
 	CampusWait                  bool     // CAMPUS_WAIT: with no count kept, wait for Monday's rather than count at start-up (make production asks)
 	CursusOnly                  bool     // main: the campus count covers the Cursus alone (no Piscine, no pool), no campus headcount read
 	HolyGraph                   string   // the holy graph the owner drew in the editor (empty file: the one built in)
-	ReportsDir                  string   // the analyzed reports, encrypted, a week from their last use (empty: memory only)
+	ReportsDir                  string   // the analysed reports, encrypted, a week from their last use (empty: memory only)
 	VisitorsLog                 string   // who signed in, first and last time, for the owner's Server stats (empty: memory only)
 	VisitorsSeed                []string // logins that came before that record existed: taken once, while it has no file
 	DevProfiles                 string   // make dev only: globs of saved reports served at once, /dev/login as their owners

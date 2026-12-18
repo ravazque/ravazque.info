@@ -140,7 +140,7 @@ func (s *Server) session(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, out)
 }
 
-// madridCoalitions: 42 Madrid's four coalitions in their usual order, for the color picker (slug, name, plain-hex color).
+// madridCoalitions: 42 Madrid's four coalitions in their usual order, for the colour picker (slug, name, plain-hex colour).
 func madridCoalitions(bloc core.Raw) []map[string]string {
 	out := []map[string]string{}
 	for _, slug := range core.MainCoalitions {

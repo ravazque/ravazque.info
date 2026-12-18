@@ -91,7 +91,7 @@ test("the hucha during a sale: when it should run dry at its pace, from what the
   expect(html).toContain("761 to 853 points (800 as a rule)");
 });
 
-test("42 Madrid's charts are about others: slate, never the accent (owner's color rule, 2026-12-01)", () => {
+test("42 Madrid's charts are about others: slate, never the accent (owner's colour rule, 2026-12-01)", () => {
   const weeks = Array.from({ length: 12 }, (_, i) => ({ from: `2026-09-${String(i + 1).padStart(2, "0")}`, evaluations: 100 + i, passed: 20, failed: 5 }));
   const pool = { state: "filling", net: 400, capacity: { median: 800 }, week: [], weeks: weeks.map((w) => ({ from: w.from, donated: 50, refunded: 10 })), sales: [] };
   const html = summaryPage(pageOf("madrid"), { ...base, weeks, pool }).map((s) => s.html).join("");

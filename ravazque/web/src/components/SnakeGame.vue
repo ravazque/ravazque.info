@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A snake to pass the time on the maintenance notice: arrows or WASD, or a swipe; Space or a tap on the board pauses, the
-// one button on it starts and resumes; the speed is picked before a game. Colors from ui.json (read off the page), the
+// one button on it starts and resumes; the speed is picked before a game. Colours from ui.json (read off the page), the
 // best score kept for this visit only.
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { fmt } from "../state";

@@ -22,7 +22,7 @@ const f = computed(() => fmt.value);
 const user = computed(() => state.session?.user);
 const status = computed(() => state.status);
 const theme = ref<Theme>(applyTheme(settings.get("theme")));
-// the accent: 42's blue, one of 42 Madrid's four coalitions (their colors from the API) or a color of your own
+// the accent: 42's blue, one of 42 Madrid's four coalitions (their colours from the API) or a colour of your own
 const coalitions = computed(() => state.session?.coalitions || []);
 const custom = ref(settings.get("accent_custom") || "#7a5cff");
 const accentNow = (choice = settings.get("accent")) => applyAccentChoice(choice, user.value?.coalition_color, coalitions.value, custom.value);

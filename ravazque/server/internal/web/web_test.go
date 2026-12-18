@@ -1077,8 +1077,8 @@ func TestPoolKeptInTheCount(t *testing.T) {
 	}
 }
 
-// The color picker's four themes: 42 Madrid's coalitions as the bloc names them (slug, name, plain-hex color only).
-func TestSessionCarriesTheMadridCoalitionsColors(t *testing.T) {
+// The colour picker's four themes: 42 Madrid's coalitions as the bloc names them (slug, name, plain-hex colour only).
+func TestSessionCarriesTheMadridCoalitionsColours(t *testing.T) {
 	e := newEnv(t, nil)
 	e.f.bloc.Store([]any{map[string]any{"coalitions": []any{
 		map[string]any{"id": 8, "slug": "marventis", "name": "Marventis", "color": "#1E88E5", "score": 1},

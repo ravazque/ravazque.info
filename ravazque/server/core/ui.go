@@ -9,9 +9,9 @@ import (
 	"strings"
 )
 
-// ui.json → CSS. ui.json decides colors, sizes and placement of every page.
+// ui.json → CSS. ui.json decides colours, sizes and placement of every page.
 //
-//	tokens.light / tokens.dark          --<name>          colors; dark ones under prefers-color-scheme and [data-theme=dark]
+//	tokens.light / tokens.dark          --<name>          colours; dark ones under prefers-color-scheme and [data-theme=dark]
 //	tokens.<group>.<name>               --<group>-<name>  type, space, radius, motion
 //	components.<c>[.<variant>].<name>   --c-<c>[-<variant>]-<name>
 //
@@ -21,7 +21,7 @@ import (
 var (
 	reLength   = regexp.MustCompile(`^-?(\d+(\.\d+)?|\.\d+)(px|rem|em|vh|vw|%|ch|fr)$|^0$`)
 	reNumber   = regexp.MustCompile(`^-?(\d+(\.\d+)?|\.\d+)$`)
-	reColor    = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|transparent|currentColor)$`)
+	reColour   = regexp.MustCompile(`^(#[0-9a-fA-F]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%deg]+\)|transparent|currentColor)$`)
 	reDuration = regexp.MustCompile(`^(\d+(\.\d+)?|\.\d+)(ms|s)$`)
 	reEasing   = regexp.MustCompile(`^(cubic-bezier\([\d\s.,-]+\)|ease|ease-in|ease-out|ease-in-out|linear)$`)
 	reVarDecl  = regexp.MustCompile(`(--[\w-]+):`)
@@ -31,7 +31,7 @@ var (
 	freeText = []string{"shadow", "font"} // keys whose values are CSS shorthands or font stacks
 )
 
-// LoadUI reads ui.json with the colors of colors.json (the owner's to edit: "main" by plain names, then the rest) added to
+// LoadUI reads ui.json with the colours of colors.json (the owner's to edit: "main" by plain names, then the rest) added to
 // its tokens, theme by theme.
 func LoadUI() (*OMap, error) {
 	colors, err := Data.ReadFile("data/colors.json")
@@ -41,7 +41,7 @@ func LoadUI() (*OMap, error) {
 	return LoadUIWith(colors)
 }
 
-// LoadUIWith reads ui.json with the given colors (colors.json's shape) added to its tokens: the golden test's frozen ones,
+// LoadUIWith reads ui.json with the given colours (colors.json's shape) added to its tokens: the golden test's frozen ones,
 // or another file through uicss -colors.
 func LoadUIWith(colorsRaw []byte) (*OMap, error) {
 	raw, err := Data.ReadFile("data/ui.json")
@@ -270,7 +270,7 @@ func checkValue(path, key string, value any, defined map[string]bool, errs *[]st
 			return
 		}
 	}
-	if !(reLength.MatchString(s) || reNumber.MatchString(s) || reColor.MatchString(s) || reDuration.MatchString(s) ||
+	if !(reLength.MatchString(s) || reNumber.MatchString(s) || reColour.MatchString(s) || reDuration.MatchString(s) ||
 		reEasing.MatchString(s) || keywords[s]) {
 		*errs = append(*errs, fmt.Sprintf("%s: invalid value %q", path, s))
 	}

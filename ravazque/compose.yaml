@@ -4,7 +4,7 @@ name: ravazque-info
 # signs in with FT_UID); with compose.dev.yaml it is make dev, a separate project on https://localhost that signs in with
 # the same app. Both can run at once. Settings: .env beside this file.
 # No database: sessions and limits live in the api's memory; it writes the consent log and the visitors list to the
-# consent volume, and each user's analyzed report, encrypted, for a week from its last use, to the reports volume.
+# consent volume, and each user's analysed report, encrypted, for a week from its last use, to the reports volume.
 services:
   caddy:
     image: caddy:2.11@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
@@ -25,7 +25,7 @@ services:
       CAMPUS_STATS: /data/campus.json  # campus statistics: totals only, weekly (privacy policy v6)
       CAMPUS_WAIT: ${CAMPUS_WAIT:-}  # make production: no count kept and told not to count now (tools/campus-check.sh)
       HOLYGRAPH_FILE: /data/holygraph.json  # the holy graph the owner drew in the editor (none: the built-in one)
-      REPORTS_DIR: /reports  # analyzed reports, AES-GCM, 7 days from the last use (privacy policy v6)
+      REPORTS_DIR: /reports  # analysed reports, AES-GCM, 7 days from the last use (privacy policy v6)
       BASE_URL: https://ravazque.info
       TUNNEL_TOKEN: ""  # only the tunnel needs it
     volumes: ["consent:/data", "reports:/reports"]

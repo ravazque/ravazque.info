@@ -10,7 +10,7 @@ import (
 )
 
 // Jobs runs extractions inside the web process, one at a time. A job id is never queued twice; a queued job can be
-// canceled, and canceling the running one cancels its context; a job past its timeout is canceled too.
+// cancelled, and cancelling the running one cancels its context; a job past its timeout is cancelled too.
 type Jobs struct {
 	mu        sync.Mutex
 	run       func(ctx context.Context, uid int) error

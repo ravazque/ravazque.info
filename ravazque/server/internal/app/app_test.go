@@ -390,7 +390,7 @@ func TestDeleteCancelsQueuedAndRunning(t *testing.T) {
 	<-started
 	EnqueueExtraction(f.s, f.jobs, 8, f.lim)
 	DeleteEverything(f.s, f.jobs, 8) // queued: never runs
-	DeleteEverything(f.s, f.jobs, 7) // running: canceled
+	DeleteEverything(f.s, f.jobs, 7) // running: cancelled
 	f.jobs.Drain()
 	if ran[8] {
 		t.Fatal("a deleted queued job ran")

@@ -357,7 +357,7 @@ func (s *Server) Run(ctx context.Context) {
 		if ran, err := s.DB.Purge(s.C.RetentionDays, s.now()); err != nil {
 			slog.Error("purge", "err", err)
 		} else if ran {
-			slog.Info("purge: voters anonymized, users deleted")
+			slog.Info("purge: voters anonymised, users deleted")
 		}
 		select {
 		case <-ctx.Done():

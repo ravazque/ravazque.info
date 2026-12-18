@@ -1,5 +1,5 @@
 // Command uicss prints the CSS made from ui.json and colors.json (make site-sync writes it into the site's repository; make
-// dev-live's Vite serves it as /ui.css). -colors FILE takes the colors from FILE instead (the golden test's frozen ones).
+// dev-live's Vite serves it as /ui.css). -colors FILE takes the colours from FILE instead (the golden test's frozen ones).
 package main
 
 import (

@@ -9,7 +9,7 @@ const out = fileURLToPath(new URL("../server/internal/web/dist", import.meta.url
 // where the dev server sends API calls: a local go run, or the running make dev (API=https://localhost, make dev-live)
 const go = process.env.API || "http://localhost:8000";
 
-// make dev-live: /ui.css made here from ui.json and colors.json (the Go server embeds them, so a color changed there would
+// make dev-live: /ui.css made here from ui.json and colors.json (the Go server embeds them, so a colour changed there would
 // wait for make dev-build), made again whenever either is saved; the open page swaps its stylesheet at once (main.ts)
 function liveUiCss(): Plugin {
   const server = fileURLToPath(new URL("../server", import.meta.url)), data = `${server}/core/data`;

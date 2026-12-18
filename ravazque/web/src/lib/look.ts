@@ -1,5 +1,5 @@
 // The look the reader picks: theme (system, light, dark) and accent (42's blue, one of 42 Madrid's four coalitions or a
-// color of their own; owner 2026-11-29). accent.js makes every token from it pass contrast, bars and slices included.
+// colour of their own; owner 2026-11-29). accent.js makes every token from it pass contrast, bars and slices included.
 import { INTRA, applyAccent } from "../legacy/accent.js";
 import { settings } from "../state";
 
@@ -21,8 +21,8 @@ export function setTheme(t: Theme) {
 export type Coalition = { slug: string; name: string; color: string };
 const HEX = /^#(?:[0-9a-f]{3}){1,2}$/i;
 
-/** Which accent applies, and its color: 42's blue unless a coalition of 42 Madrid ("coalition": yours, as chosen before
- * 2026-11-29) or a color of your own is chosen and known; plain hex only, it reaches CSS. */
+/** Which accent applies, and its colour: 42's blue unless a coalition of 42 Madrid ("coalition": yours, as chosen before
+ * 2026-11-29) or a colour of your own is chosen and known; plain hex only, it reaches CSS. */
 export function accentOf(choice: string | null, mine: string | null | undefined, coalitions: Coalition[] = [], custom: string | null = null) {
   const c = choice === "coalition" ? mine : choice === "custom" ? custom : coalitions.find((x) => x.slug === choice)?.color;
   return c && HEX.test(c) ? { pick: choice as string, color: c } : { pick: "intra", color: INTRA };
@@ -35,7 +35,7 @@ export function applyAccentChoice(choice: string | null, mine: string | null | u
   return pick;
 }
 
-/** The custom color's strips: hue 0–360, saturation and lightness 0–100, to lowercase #rrggbb and back. */
+/** The custom colour's strips: hue 0–360, saturation and lightness 0–100, to lowercase #rrggbb and back. */
 export function hslHex(h: number, s: number, l: number): string {
   const S = s / 100, L = l / 100, k = (n: number) => (n + h / 30) % 12, a = S * Math.min(L, 1 - L);
   const f = (n: number) => Math.round(255 * (L - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
@@ -50,7 +50,7 @@ export function hexHsl(hex: string): { h: number; s: number; l: number } {
   return { h: Math.round(h * 60), s: Math.round(s * 100), l: Math.round(l * 100) };
 }
 
-/** A typed color: #rgb or #rrggbb, with or without #; anything else is null. */
+/** A typed colour: #rgb or #rrggbb, with or without #; anything else is null. */
 export function parseHex(text: string): string | null {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text.trim());
   if (!m) return null;
@@ -61,14 +61,14 @@ export function parseHex(text: string): string | null {
 /** Where a pointer at x falls on a strip (left edge, width), as 0..max. */
 export const stripValue = (x: number, left: number, width: number, max: number) => Math.round(Math.max(0, Math.min(1, (x - left) / width)) * max);
 
-/** A color being dragged: one recoloring per frame, no favicon, nothing stored (commitAccent on release). */
+/** A colour being dragged: one recolouring per frame, no favicon, nothing stored (commitAccent on release). */
 let pending: string | null = null;
 export function previewAccent(color: string) {
   if (pending === null) requestAnimationFrame(() => { if (pending !== null && HEX.test(pending)) applyAccent(pending); pending = null; });
   pending = color;
 }
 
-/** The color let go of: the page and the favicon take it (the caller stores the choice). */
+/** The colour let go of: the page and the favicon take it (the caller stores the choice). */
 export function commitAccent(color: string) {
   pending = null;
   if (!HEX.test(color)) return;
@@ -83,7 +83,7 @@ export function mixHex(a: string, b: string, w: number): string {
   return "#" + x.map((v, i) => Math.round(v * w + y[i] * (1 - w)).toString(16).padStart(2, "0")).join("");
 }
 
-/** The favicon's tile, seats and lit seat in the given colors (ids in public/favicon.svg). */
+/** The favicon's tile, seats and lit seat in the given colours (ids in public/favicon.svg). */
 export function faviconSvg(svg: string, tile: string, seats: string, lit: string): string {
   const paint = (s: string, id: string, c: string) => s.replace(new RegExp(`(id="${id}"[^>]*fill=")#[0-9a-f]+`, "i"), `$1${c}`);
   return paint(paint(paint(svg, "tile", tile), "seats", seats), "lit", lit);
