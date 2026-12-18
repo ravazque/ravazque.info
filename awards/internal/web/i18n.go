@@ -307,10 +307,15 @@ func (s *Server) setMode(w http.ResponseWriter, r *http.Request) {
 
 // goBack returns to ?back= when it is a path of this site, else to the landing.
 func goBack(w http.ResponseWriter, r *http.Request) {
-	back := r.URL.Query().Get("back")
-	// browsers read \ as / and drop control characters: "/<tab>/evil.test" would leave the site
-	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") || strings.ContainsFunc(back, unicode.IsControl) {
-		back = "/"
+	if back := r.URL.Query().Get("back"); isLocalURL(back) {
+		http.Redirect(w, r, back, http.StatusSeeOther)
+		return
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// isLocalURL: a path of this site (CodeQL knows a check by this name). Browsers read \ as / and drop control characters:
+// "/<tab>/evil.test" would leave the site.
+func isLocalURL(u string) bool {
+	return strings.HasPrefix(u, "/") && !strings.HasPrefix(u, "//") && !strings.HasPrefix(u, "/\\") && !strings.ContainsFunc(u, unicode.IsControl)
 }
