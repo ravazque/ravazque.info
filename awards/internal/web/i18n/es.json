@@ -435,5 +435,9 @@
  "gala.nominees": "Los nominados son",
  "gala.winner": "Y el premio es para",
  "gala.bye_t": "Eso es todo",
- "gala.bye": "Enhorabuena a los premiados, o nuestro más sentido pésame. Hasta el año que viene."
+ "gala.bye": "Enhorabuena a los premiados, o nuestro más sentido pésame. Hasta el año que viene.",
+ "pol.basis.t": "Base legal",
+ "pol.basis.b": "Tu consentimiento (art. 6.1.a RGPD), que das al marcar la casilla y entrar. Para el staff añadido como candidato en sus propias categorías sin haber entrado, el interés legítimo (art. 6.1.f RGPD) en unos premios de escuela entre personas que se conocen, con datos que la intra ya muestra; puede pedir que se le quite en cualquier momento, sin dar motivos. También puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).",
+ "pol.host.t": "Por dónde pasa",
+ "pol.host.b": "El servidor está en Amazon Web Services, en la UE (Estocolmo), y se llega a él a través de Cloudflare, donde termina el cifrado HTTPS: tu dirección IP y lo que pides y recibes pasan por su red, posiblemente fuera de la UE. Nada se vende ni se comparte."
 }

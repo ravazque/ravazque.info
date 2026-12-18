@@ -435,5 +435,9 @@
  "gala.nominees": "The nominees are",
  "gala.winner": "And the award goes to",
  "gala.bye_t": "That's all",
- "gala.bye": "Congratulations to the winners, or our condolences. See you next year."
+ "gala.bye": "Congratulations to the winners, or our condolences. See you next year.",
+ "pol.basis.t": "Legal basis",
+ "pol.basis.b": "Your consent (Art. 6.1.a GDPR), given when you tick the box and sign in. For the staff added as nominees in their own categories without signing in, the legitimate interest (Art. 6.1.f GDPR) in a school award among people who know each other, with data the intra already shows; they can ask to be taken off at any time, with no reasons given. You can also lodge a complaint with the Spanish data protection authority (www.aepd.es).",
+ "pol.host.t": "Where it goes through",
+ "pol.host.b": "The server runs on Amazon Web Services in the EU (Stockholm) and is reached through Cloudflare, where the HTTPS encryption ends: your IP address and what you request and receive pass through its network, possibly outside the EU. Nothing is sold or shared."
 }

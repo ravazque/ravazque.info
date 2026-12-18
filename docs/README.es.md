@@ -16,7 +16,7 @@ publicado desde la aplicación (https://ravazque.github.io/ravazque/) están en 
 
 ## Qué ves
 
-Ocho páginas en la barra: Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime, Holy graph y 42 Madrid. Cada elección (periodo, filtros, vistas) queda en la
+Siete páginas en la barra: Perfil, Proyectos, Evaluaciones, Coalición, Personas, Logtime y 42 Madrid; tu holy graph se abre desde Perfil. Cada elección (periodo, filtros, vistas) queda en la
 dirección, así que cualquier vista se puede guardar o compartir.
 
 - **Perfil**, la página de inicio. El primer inicio de sesión lee todo tu historial (unas 120 peticiones, menos de un
@@ -42,7 +42,7 @@ dirección, así que cualquier vista se puede guardar o compartir.
   por un alumni que aún puede hacerlo, cerrado o perdido; su tooltip da primero los porcentajes, luego los intentos
   suspendidos por flag y luego cómo aprobaron), del track de C o del de Python; el Outer Core por grupos con buscador;
   por qué fallan los intentos (las flags negativas a un lado de un eje, el resto al otro). Las cifras de un proyecto
-  son exactas, con los logins de las 1 a 4 personas que cubran.
+  son exactas; uno que entregaron solo de 1 a 4 personas las nombra como quién lo ha hecho, nunca cómo le fue a cada una.
 - **Evaluaciones**: lo que devuelves (horas, personas, valoración, cuántas acabaron por debajo de 50, Outstanding en
   los dos sentidos, según el milestone de la otra persona), recibidas y hechas a lo largo del tiempo, cuándo ocurren
   (día × hora, duración, con cuánta antelación se reservaron), tu feedback (como estudiante solo
@@ -130,11 +130,13 @@ blackhole o congeladas ven una página con el motivo. El acceso se comprueba de 
 - *Borrar mis datos* elimina tu informe (memoria y disco), cancela una actualización pendiente y borra lo que guarda
   este navegador.
 - **Estadísticas del campus** (42 Madrid, solo con sesión iniciada): una vez a la semana (lunes, 04:00 de Madrid) el
-  servidor lee los estudiantes del Cursus de 42 Madrid y guarda totales por proyecto y semana. Todas las cifras de un proyecto son exactas, y la que compartan de 1 a 4 personas, en un
-  proyecto de cualquier tamaño (un resultado o un motivo de suspenso, incluida una flag negativa), muestra sus logins al
-  lado, así que a menudo se puede saber cómo le fue a cada una, como ya lo muestra la intra; cualquier otra cifra de
-  menos de 5 personas sale como "< 5". Mientras cuenta, el sitio se cierra para todos menos el
+  servidor lee los estudiantes del Cursus de 42 Madrid y guarda totales por proyecto y semana. Todas las cifras de un proyecto son exactas, y un proyecto
+  en el que solo entregaron de 1 a 4 personas muestra sus logins como quién lo ha hecho, nunca cómo le fue a cada una
+  (aunque con tan pocas personas las cifras a veces pueden dejarlo ver); cualquier otra cifra de menos de 5 personas sale
+  como "< 5". Mientras cuenta, el sitio se cierra para todos menos el
   responsable. Los estudiantes de `OPTOUT_LOGINS` quedan fuera.
+- **In memoriam** (memoriam.ravazque.info) muestra a los estudiantes cuyo Cursus terminó sin acabarlo, solo a quien puede
+  entrar en este sitio: ver [Memoriam](#memoriam).
 - Quien pide no aparecer sale como "Hidden N", sin nombre, foto ni asiento, en los informes de los demás (`OPTOUT_LOGINS`):
   el número solo distingue a unas personas de otras dentro de ese informe, y su login desaparece también de los nombres
   de equipo y los comentarios.
@@ -197,8 +199,8 @@ make fclean          # clean, la imagen, volúmenes e informes guardados de dev,
 make re              # fclean y dev-build
 ```
 
-`clean`, `fclean`, `re` y `test` nunca tocan producción: solo lo hacen `make production`, `make production-down` y
-`make logs`.
+`clean`, `fclean`, `re` y `test` nunca tocan producción: solo lo hacen `make production`,
+`make production-recount`, `make production-down` y `make logs`.
 
 Requisitos: Docker con el plugin de Compose, `make`, y `mkcert` u `openssl`. Go 1.27, Node 26 y Python 3.12 solo
 para `make test` y las herramientas de desarrollo.
@@ -206,7 +208,8 @@ para `make test` y las herramientas de desarrollo.
 ### Primera vez
 
 1. Registra una aplicación de 42 en https://profile.intra.42.fr/oauth/applications (scope `public`) con las dos
-   redirect URI, `https://ravazque.info/auth/callback` y `https://localhost/auth/callback`: inicia sesión en las dos.
+   redirect URI, `https://ravazque.info/auth/callback` y `https://localhost/auth/callback`: inicia sesión en las dos (memoriam
+   añade `https://memoriam.ravazque.info/auth/callback` y `http://localhost:8092/auth/callback`).
    Hasta dos más son opcionales y solo añaden presupuesto de peticiones.
 2. Ejecuta `make dev`: copia `ravazque/.env.example` a `ravazque/.env`. Rellénalo (abajo) y mantenlo privado (modo 600).
 3. `make certs`, después `make dev-build`: https://localhost se abre en Chrome.
@@ -312,10 +315,10 @@ Puesta en marcha:
 
 Premios votados entre compañeros de 42 Madrid: una aplicación pequeña aparte en `awards/` (Go, SQLite, páginas
 generadas en el servidor) en https://awards.ravazque.info, con su propio proyecto de Compose, túnel de Cloudflare y
-política de privacidad (su página Privacidad). Entran con 42 estudiantes, transcenders y alumni; entrar acepta esa
-política y te hace candidato (el staff nunca). El admin crea secciones y categorías, cada una con su ventana de voto,
+política de privacidad (su página Privacidad). Entran con 42 estudiantes, transcenders, alumni y staff; entrar acepta
+esa política y te hace candidato. El admin crea secciones y categorías, cada una con su ventana de voto,
 todos o unos candidatos elegidos, y personas fuera; un voto por categoría (cambiable mientras está abierta si la
-categoría lo permite), nunca a ti mismo; el staff puede mirar pero no votar. El admin publica los resultados por
+categoría lo permite), nunca a ti mismo. El admin publica los resultados por
 categoría o sección, el ganador, el podio o todo el ranking, con
 porcentajes, recuentos de votos y nombres si se elige, y solo cuando la votación de esa categoría ha cerrado. Los votos
 no son secretos para el admin, que además puede comparar el estado de los votantes entonces y ahora con la API de 42
@@ -342,6 +345,27 @@ Sus ajustes van en `awards/.env`: `AWARDS_NAME`, `AWARDS_ADMINS`, `AWARDS_FT_UID
 `AWARDS_FT_SECRET_NEXT`), `AWARDS_TUNNEL_TOKEN`, `AWARDS_RETENTION_DAYS`, `AWARDS_STAFF_VOTES_KEY`,
 `CONTROLLER_NAME` y `CONTACT_EMAIL`; `awards/.env.example` explica cada uno. El `AWARDS_URL` de ravazque.info está en `ravazque/.env`.
 
+## Memoriam
+
+Los estudiantes de 42 Madrid que se llevó el black hole, como los créditos iniciales de una película, en
+https://memoriam.ravazque.info: una aplicación pequeña aparte en `memoriam/` (Go, sin base de datos). Se entra con la app
+de 42 de ravazque.info y su misma regla de acceso; de quien la visita no se guarda nada (una cookie firmada lleva el login).
+Una vez al día lee el Cursus de 42 Madrid (~30 peticiones) y guarda a quién se llevó el black hole según sus estados (el
+Cursus terminado y la cuenta cerrada, ni Alumni ni Transcender; nunca `blackholed_at`), con su nombre y primer apellido,
+login, día de kickoff y de fin; las fotos se leen de la intra tras cada lectura, una cada dos segundos, y se guardan
+mientras su dueño esté en la lista. `OPTOUT_LOGINS` deja gente fuera (foto incluida, al reiniciar memoriam). Su propia
+página de Privacidad y la de ravazque.info lo cuentan. Por defecto salen los últimos 12 meses; también todos, un kickoff o
+una búsqueda. En español por defecto, en inglés si se elige. La sirve el túnel de ravazque.info (hostname público
+`memoriam.ravazque.info` -> `http://memoriam:8000`).
+
+```
+make memoriam-dev-live   # http://localhost:8092, lista real, "dev: entrar sin 42"; se rehace con cada cambio guardado
+make memoriam-test       # go vet y go test -race de memoriam/
+make memoriam-production # https://memoriam.ravazque.info (la producción de ravazque.info tiene que estar en marcha)
+make memoriam-down       # la para (la lista y las fotos se quedan en el volumen memoriam)
+make memoriam-logs       # sigue sus logs
+```
+
 ## CI/CD
 
 Cada pull request y cada push a `main` ejecutan `.github/workflows/ci.yml`:
@@ -366,7 +390,7 @@ ramas cortas (`web/…`, `awards/…`, `memoriam/…`, `repo/…`) que llegan a 
 
 `make test` lo ejecuta todo:
 
-- los tests de Go junto a su código en `ravazque/server/`. El análisis se compara con ficheros golden guardados, incluido el
+- los tests de Go junto a su código en `ravazque/server/`, `awards/` y `memoriam/`. El análisis se compara con ficheros golden guardados, incluido el
   orden de las claves;
 - los tests de la aplicación del navegador en `ravazque/web/src/` (Vitest), que también comprueban que cada texto existe en
   los dos idiomas;

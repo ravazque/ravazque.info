@@ -12,7 +12,7 @@ import (
 
 func testServer(t *testing.T, dev bool) *Server {
 	t.Helper()
-	s, err := New(Config{BaseURL: "https://memoriam.test", ClientID: "u", Key: []byte("k"), DataDir: t.TempDir(), Dev: dev, Contact: "c@example.invalid"}, nil)
+	s, err := New(Config{BaseURL: "https://memoriam.test", ClientID: "u", Key: []byte("k"), DataDir: t.TempDir(), Dev: dev, Contact: "c@example.invalid", Controller: "Test Controller"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,5 +107,42 @@ func TestPhotosDue(t *testing.T) {
 	os.WriteFile(filepath.Join(s.C.DataDir, "photos", "b.none"), nil, 0o600)
 	if got := s.photosDue(); len(got) != 1 || got[0].Login != "c" {
 		t.Fatalf("only c: %+v", got)
+	}
+}
+
+// The policy says who answers for the data, on what basis, for how long and where to complain, in both languages.
+func TestPrivacyPage(t *testing.T) {
+	s := testServer(t, false)
+	for l, want := range map[string][]string{"es": {"responsable", "interés legítimo", "aepd.es", "Cloudflare"}, "en": {"controller", "legitimate interest", "aepd.es", "Cloudflare"}} {
+		r := httptest.NewRequest("GET", "/privacy", nil)
+		r.AddCookie(&http.Cookie{Name: langCookie, Value: l})
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		for _, x := range append(want, "Test Controller", "mailto:c@example.invalid") {
+			if !strings.Contains(w.Body.String(), x) {
+				t.Errorf("%s: %q missing", l, x)
+			}
+		}
+		if strings.Contains(w.Body.String(), "%s") {
+			t.Errorf("%s: a placeholder left", l)
+		}
+	}
+}
+
+// A photo is kept only while its owner is on the list.
+func TestPhotosLeaveWithTheList(t *testing.T) {
+	s := testServer(t, false)
+	for _, n := range []string{"gone", "back", "back.none"} {
+		os.WriteFile(s.photoPath(n), []byte("x"), 0o600)
+	}
+	s.dropPhotos()
+	left, _ := os.ReadDir(filepath.Join(s.C.DataDir, "photos"))
+	if len(left) != 1 || left[0].Name() != "gone" {
+		t.Fatal("only the listed keep theirs", left)
+	}
+	s.set(nil, now)
+	s.dropPhotos() // an empty list is a failed read, not everyone leaving
+	if _, err := os.Stat(s.photoPath("gone")); err != nil {
+		t.Fatal("an empty list dropped every photo")
 	}
 }

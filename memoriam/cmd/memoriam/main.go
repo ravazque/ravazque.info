@@ -1,5 +1,5 @@
 // memoriam: 42 Madrid's students taken by the black hole, as an opening crawl, at memoriam.ravazque.info. Signs in with
-// ravazque.info's 42 app (FT_UID) under its access rule; settings come from the environment (the root .env).
+// ravazque.info's 42 app (FT_UID) under its access rule; settings come from the environment (ravazque/.env).
 package main
 
 import (
@@ -62,14 +62,14 @@ func (l *limiter) BudgetOK() bool          { return true }
 func run() error {
 	base := strings.TrimRight(env("MEMORIAM_BASE_URL"), "/")
 	for k, v := range map[string]string{"MEMORIAM_BASE_URL": base, "FT_UID": env("FT_UID"), "FT_SECRET": env("FT_SECRET"),
-		"SESSION_SECRET": env("SESSION_SECRET"), "CONTACT_EMAIL": env("CONTACT_EMAIL")} {
+		"SESSION_SECRET": env("SESSION_SECRET"), "CONTACT_EMAIL": env("CONTACT_EMAIL"), "CONTROLLER_NAME": env("CONTROLLER_NAME")} {
 		if v == "" {
 			return fmt.Errorf("%s must be set", k)
 		}
 	}
 	key := hmac.New(sha256.New, []byte(env("SESSION_SECRET")))
 	key.Write([]byte("memoriam session"))
-	c := site.Config{BaseURL: base, ClientID: env("FT_UID"), Key: key.Sum(nil), DataDir: env("MEMORIAM_DATA"), Contact: env("CONTACT_EMAIL"),
+	c := site.Config{BaseURL: base, ClientID: env("FT_UID"), Key: key.Sum(nil), DataDir: env("MEMORIAM_DATA"), Contact: env("CONTACT_EMAIL"), Controller: env("CONTROLLER_NAME"),
 		OptOut: map[string]bool{}}
 	if c.DataDir == "" {
 		c.DataDir = "/data"
