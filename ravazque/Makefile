@@ -1,38 +1,36 @@
-# ravazque.info: every command here also runs from the repository root (make dev-build, make production…).
-COMPOSE     := docker compose
-COMPOSE_DEV := $(COMPOSE) -p ravazque-info-dev -f compose.yaml -f compose.dev.yaml
-# nothing but production's own targets (production, production-down, logs) ever touches production's containers, image or volumes
+# ravazque.info: make here, or the same commands from the repository root.
+DEV         := ravazque-info-dev
+COMPOSE     := docker compose -f compose.yaml
+COMPOSE_DEV  = $(COMPOSE) -p $(DEV) -f compose.dev.yaml
+GENERATED   := server/internal/web/dist/* web/dist-offline
+DEV_VOLUMES  = $(DEV)_caddy_data $(DEV)_reports
+WIPE        := web/preview/test-*.json web/preview/real-*.json web/preview/data.json web/node_modules
+UP          := dev-build
+include ../tools/app.mk
 # the dev tools run here (Go); fetch reads the 42 apps from .env itself, without printing them
 DEVTOOLS := cd server && go run ./cmd/devtools
-CHROME := google-chrome-stable
-OPEN_DEV := nohup $(CHROME) https://localhost >/dev/null 2>&1 &
 TEST_PROFILES := /preview/test-*.json
 REAL_PROFILES := /preview/real-*.json
-.DEFAULT_GOAL := help
-.PHONY: test help dev dev-build dev-real dev-live dev-vite profiles-test profiles-real dev-up dev-down dev-fclean dev-logs production production-recount production-down logs down ps preview holygraph snapshot site-sync certs clean fclean re
-
-help: ## Show this help
-	@echo "ravazque.info — dev at https://localhost, production at https://ravazque.info (both sign in with FT_UID)"
-	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  make %-15s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+.PHONY: dev-build dev-real dev-vite profiles-test profiles-real dev-up dev-forget production-recount preview holygraph snapshot site-sync certs
 
 # each level serves what the one before serves, plus its own; a single build and start, not one per level
-dev: dev-up ## Build, start and open https://localhost in Chrome with no saved profiles: real 42 sign-in only (FT_UID)
-	@$(OPEN_DEV)
+dev: dev-up # no saved profiles: real 42 sign-in only (FT_UID)
+	@$(call OPEN,https://localhost)
 	@echo "Up at https://localhost — sign in with 42 (the FT_UID app needs the redirect URI https://localhost/auth/callback)"
 
 dev-build: SERVE := $(TEST_PROFILES)
 dev-build: profiles-test dev-up ## dev + the synthetic test profiles (made again, 0 requests)
-	@$(OPEN_DEV)
+	@$(call OPEN,https://localhost)
 	@echo "Up at https://localhost — 'Test · …' on the landing enters as a synthetic profile"
 	@echo "Real sign-in: the FT_UID app needs the redirect URI https://localhost/auth/callback"
 
 dev-real: SERVE := $(TEST_PROFILES) $(REAL_PROFILES)
 dev-real: profiles-real dev-up ## dev-build + the real profiles of DEV_REAL_LOGINS (fetched only when missing, ~120 requests each)
-	@$(OPEN_DEV)
+	@$(call OPEN,https://localhost)
 	@echo "Up at https://localhost — 'Test · …' and 'Real · …' on the landing (delete web/preview/real-<login>.json to fetch it again)"
 
 dev-live: SERVE := $(TEST_PROFILES) $(REAL_PROFILES)
-dev-live: profiles-real dev-up dev-vite ## dev-real + edit live: opens http://localhost:5173 in Chrome, a saved change in web/src shows at once (Ctrl+C stops Vite)
+dev-live: profiles-real dev-up dev-vite # dev-real + Vite at http://localhost:5173
 
 dev-vite:
 	@if curl -s -o /dev/null -m 2 http://localhost:5173/; then \
@@ -58,7 +56,7 @@ profiles-real: profiles-test
 dev-up: .env web/Caddyfile.local
 	@(timeout 60 bash ../tools/update.sh check >/dev/null 2>&1 &)
 	@mkdir -p web/preview
-	@set -f; api=ravazque-info-dev-api-1; state() { docker inspect -f "$$1" $$api 2>/dev/null; }; \
+	@set -f; api=$(DEV)-api-1; state() { docker inspect -f "$$1" $$api 2>/dev/null; }; \
 	 before=$$(state '{{.State.StartedAt}}'); serve='$(SERVE)'; force=; \
 	 if [ "$$(state '{{.State.Running}}')" = true ]; then \
 	   running=$$(state '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's/^DEV_PROFILES=//p'); covers=yes; \
@@ -72,77 +70,52 @@ dev-up: .env web/Caddyfile.local
 	 [ "$$before" != "$$(state '{{.State.StartedAt}}')" ] || echo "Nothing to update: attached to the running dev"
 	@[ ! -s ../.update-check ] || sed 's/^/  /' ../.update-check
 
-dev-down: ## Stop dev and remove its containers (its sessions and server copies go; browsers keep theirs)
-	@$(COMPOSE_DEV) down --remove-orphans
-
-dev-fclean: ## dev-down + delete dev's image, volumes and saved reports (web/preview): dev-build starts from scratch
-	@$(COMPOSE_DEV) down --volumes --rmi local --remove-orphans
-	@rm -rf web/preview
-
-dev-logs: ## Follow dev's logs
-	@$(COMPOSE_DEV) logs -f --tail=100
-
-production: .env web/Caddyfile.local ## Build and start production at https://ravazque.info through the Cloudflare tunnel
+production: .env web/Caddyfile.local
 	@grep -q '^TUNNEL_TOKEN=.' .env || { echo "TUNNEL_TOKEN is empty in ravazque/.env: create the tunnel in Cloudflare first (README)"; exit 1; }
 	@wait=$$(bash ../tools/campus-check.sh) || exit 1; CAMPUS_WAIT=$$wait $(COMPOSE) --profile tunnel up -d --build
 	@echo "Public: https://ravazque.info (the FT_UID app needs the redirect URI https://ravazque.info/auth/callback)"
 
-production-recount: .env ## Production: count 42 Madrid again now (~1,800 requests to 42, the site closed to all but you up to an hour); the old count kept as campus.json.bak
+production-recount: on-main .env ## Production: count 42 Madrid again now (~1,800 requests; site closed up to an hour)
 	@$(COMPOSE) ps -q --status running api | grep -q . || { echo "Production is not running: make production first"; exit 1; }
 	@read -r -p "Count 42 Madrid again now in production (about 1,800 requests, the site closed to all but you up to an hour)? [y/N] " a; case "$$a" in [yY]*) ;; *) echo "Nothing done."; exit 1 ;; esac
 	@docker run --rm -v ravazque-info_consent:/d alpine sh -c 'if [ -f /d/campus.json ]; then mv -f /d/campus.json /d/campus.json.bak; fi'
 	@CAMPUS_WAIT= $(COMPOSE) up -d --no-deps --force-recreate api
-	@echo "The api counts 42 Madrid a minute after it starts: follow it with make logs (Server stats shows it too). To go back: put campus.json.bak back as campus.json in the volume and recreate the api."
+	@echo "The api counts 42 Madrid a minute after it starts: follow it with make production-logs (Server stats shows it too). To go back: put campus.json.bak back as campus.json in the volume and recreate the api."
 
-production-down: ## Stop production and its tunnel (its volumes, the consent log among them, stay)
-	@$(COMPOSE) --profile tunnel down
-
-logs: ## Follow production's logs
-	@$(COMPOSE) --profile tunnel logs -f --tail=100
-
-down: dev-down production-down ## Stop dev and production
-
-ps: ## Show the services of both
-	@$(COMPOSE) --profile tunnel ps; $(COMPOSE_DEV) ps
-
-test: ## The server's Go tests, the browser app's type check and its tests
+test: # the server's Go tests, the browser app's type check and its tests
 	@cd server && go vet ./... && go test ./...
 	@cd web && npm ci --no-audit --no-fund --silent && npx vue-tsc --noEmit && npx vitest run
 
-preview: .env ## Save a real extraction to web/preview/data.json for make snapshot (UID=<42 user id>, about 120 requests)
+preview: .env ## A real extraction for make snapshot (UID=<42 user id>, ~120 requests)
 	@mkdir -p web/preview && $(DEVTOOLS) fetch $(UID) $(CURDIR)/web/preview/data.json
 
-holygraph: .env ## Rebuild server/core/data/holygraph.json from the API's project catalog (14 requests; the structure lives in tools/holygraph/build.py)
+holygraph: .env ## The built-in holy graph from 42's project catalog (14 requests; structure: tools/holygraph/build.py)
 	@$(DEVTOOLS) catalog $(CURDIR)/.holygraph-raw.json && python3 -I ../tools/holygraph/build.py $(CURDIR)/.holygraph-raw.json server/core/data/holygraph.json > server/core/data/holygraph.json.tmp \
 		&& mv server/core/data/holygraph.json.tmp server/core/data/holygraph.json && rm -f $(CURDIR)/.holygraph-raw.json && echo "server/core/data/holygraph.json rebuilt"
 
 # the CV site lives in its own repository (ravazque/ravazque.github.io), checked out beside this one
 SITE_DIR ?= ../../ravazque.github.io
-snapshot: ## Write the site's data/42.json from web/preview/data.json (what the publish button would send; SITE_DIR=../ravazque.github.io)
+snapshot: ## The .io's data/42.json from that extraction (what the publish button sends)
 	@test -d $(SITE_DIR) || { echo "No site checkout at $(SITE_DIR): git clone git@github.com:ravazque/ravazque.github.io.git $(SITE_DIR)"; exit 1; }
 	@$(DEVTOOLS) snapshot $(CURDIR)/web/preview/data.json $(abspath $(SITE_DIR))/data/42.json
 
-site-sync: ## Write the site's ui.css and fonts.css from this app's look (SITE_DIR=../ravazque.github.io), then commit there
+site-sync: ## The .io's ui.css and fonts.css from this app's look; commit them there
 	@test -d $(SITE_DIR) || { echo "No site checkout at $(SITE_DIR): git clone git@github.com:ravazque/ravazque.github.io.git $(SITE_DIR)"; exit 1; }
 	@cd server && go run ./cmd/uicss > $(abspath $(SITE_DIR))/ui.css
 	@cp web/src/styles/fonts.css $(SITE_DIR)/shared/fonts.css
 	@git -C $(SITE_DIR) status --short -- ui.css shared/fonts.css; echo "accent.js and the controls are kept in step by hand (web/src/legacy ↔ shared/)"
 
-certs: ## Create the HTTPS certificates for https://localhost in web/certs/
+certs: ## HTTPS certificates for https://localhost
 	@sh web/scripts/certs.sh
 
 web/Caddyfile.local: web/Caddyfile.tmpl $(wildcard web/certs/localhost.pem)
 	@if [ -f web/certs/localhost.pem ]; then line='tls /certs/localhost.pem /certs/localhost-key.pem'; else line='tls internal'; fi; \
 	 sed "s|TLS_LINE|$$line|" web/Caddyfile.tmpl > $@
 
-# clean and fclean never touch production: its containers, image, volumes (the consent log), Caddyfile.local and certs
-clean: dev-down ## dev-down + delete generated files (the app's build); production keeps running
-	@find server/internal/web/dist -mindepth 1 ! -name .gitkeep -exec rm -rf {} +
-
-fclean: clean dev-fclean ## clean + dev-fclean + web/node_modules: everything but production and web/certs
-	@rm -rf web/node_modules
-
-re: fclean dev-build ## fclean + dev-build
+# dev's volume also holds what cannot be made again for free: the holy graph drawn in the editor and 42 Madrid's count
+fclean: dev-forget
+dev-forget: clean
+	@! docker volume inspect $(DEV)_consent >/dev/null 2>&1 || docker run --rm -v $(DEV)_consent:/d alpine find /d -type f ! -name holygraph.json ! -name 'campus.json*' -delete
 
 .env:
 	@cp .env.example .env && chmod 600 .env

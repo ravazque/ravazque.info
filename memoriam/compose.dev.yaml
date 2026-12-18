@@ -1,0 +1,10 @@
+# make memoriam-dev: a separate project on http://localhost:8093, in dev mode ("dev: entrar sin 42"), with the list and
+# photos of memoriam/.live, shared with make memoriam-dev-live. It needs no ravazque.info running: its own network.
+services:
+  memoriam:
+    environment:
+      MEMORIAM_DEV: "1"
+      MEMORIAM_BASE_URL: http://localhost:8093
+    ports: ["127.0.0.1:8093:8000"]
+    volumes: !override ["./.live:/data"]
+    networks: !override [default]
