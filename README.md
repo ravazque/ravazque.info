@@ -1,7 +1,5 @@
 # ravazque.info
 
-[![CI](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml)
-
 Statistics for **42 Madrid Fundación Telefónica** students, built on the 42 API. Sign in with your 42 account and see your own history in
 one place: the hours you logged and where you sat, every project and retry, your exams, every evaluation you gave and
 received, the people you crossed paths with, your promo and your coalition. English and Spanish, light and dark, in

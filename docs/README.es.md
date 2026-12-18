@@ -1,7 +1,5 @@
 # ravazque.info
 
-[![CI](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml)
-
 Estadísticas para estudiantes de **42 Madrid Fundación Telefónica**, construidas sobre la API de 42. Inicia sesión con tu cuenta de 42 y
 ve tu historia en un solo sitio: las horas que has logueado y dónde te sentaste, cada proyecto y cada reintento, tus
 exámenes, cada evaluación que hiciste y recibiste, la gente con la que coincidiste, tu promo y tu coalición. En
