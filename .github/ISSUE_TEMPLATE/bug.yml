@@ -10,7 +10,7 @@ body:
     id: page
     attributes:
       label: Page
-      options: [Sign-in / landing, Home, Corrections, Campus, About / Privacy, Other]
+      options: [Sign-in / landing, Profile, Projects, Evaluations, Coalition, People, Logtime, 42 Madrid, Holy graph, About / Privacy, Awards, Memoriam, Other]
     validations:
       required: true
   - type: textarea
