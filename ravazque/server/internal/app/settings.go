@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Settings come from the environment (the root .env through docker compose).
+// Settings come from the environment (ravazque/.env through docker compose).
 type Settings struct {
 	BaseURL                     string
 	FTUID, FTSecret             string // the one 42 app that signs users in, in production and in dev

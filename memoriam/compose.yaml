@@ -21,6 +21,7 @@ services:
       FT_SECRET_3_NEXT: ${FT_SECRET_3_NEXT:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      CONTROLLER_NAME: ${CONTROLLER_NAME:-}
       OPTOUT_LOGINS: ${OPTOUT_LOGINS:-}
     volumes: ["memoriam:/data"]
     networks:

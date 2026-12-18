@@ -15,7 +15,7 @@ The owner's public CV page (https://ravazque.github.io) and a page with a small 
 
 ## What you see
 
-Eight pages in the band: Profile, Projects, Evaluations, Coalition, People, Logtime, Holy graph and 42 Madrid. Every choice (period, filters, views) lives in the
+Seven pages in the band: Profile, Projects, Evaluations, Coalition, People, Logtime and 42 Madrid; your holy graph opens from Profile. Every choice (period, filters, views) lives in the
 address, so any view can be bookmarked or shared.
 
 - **Profile**, the home page. The first sign-in reads your whole history (about 120 requests, under a minute); then
@@ -39,7 +39,8 @@ address, so any view can be bookmarked or shared.
   Core is on it, frozen or lost to the black hole, on the Outer Core on it, on it by an Alumni who can still do it,
   closed or lost; its tip gives the shares first, then the failed attempts by flag, then how they passed), for the C
   or the Python track; the Outer Core by groups with a search; why attempts fail (negative flags left of one axis, the
-  rest right of it). A project's figures are exact, with the logins of any 1 to 4 people they cover.
+  rest right of it). A project's figures are exact; one only 1 to 4 people handed in names them as who did it,
+  never how each did.
 - **Evaluations**: what you give back (hours, people, rating, how many ended below 50, Outstanding both ways, by the
   other person's milestone), received and given over time, when they happen (weekday × hour, duration, how far
   ahead they were booked), your feedback (as a student, only the Cursus counts; Discovery
@@ -122,10 +123,12 @@ a page with the reason. Access is checked again on every refresh.
   sign-in, gone with *Delete my data* or two years after your last sign-in), and the campus count.
 - *Delete my data* removes your report (memory and disk), cancels a pending refresh and clears what this browser keeps.
 - **Campus statistics** (42 Madrid, signed-in users only): once a week (Monday, 04:00 Madrid) the server reads the Cursus
-  students of 42 Madrid and keeps totals per project and week. Every figure of a project is exact, and one that 1 to 4 people share, in a project of any
-  size (an outcome, or a reason attempts failed for, a negative flag included), shows their logins beside it, so how each
-  did can often be told, as the intra shows it; any other figure under 5 people reads "< 5". The site is closed to everyone but the owner while it
+  students of 42 Madrid and keeps totals per project and week. Every figure of a project is exact, and a project only
+  1 to 4 people handed in an attempt of shows their logins as who did it, never how each did (though with so few people the
+  figures can sometimes tell it); any other figure under 5 people reads "< 5". The site is closed to everyone but the owner while it
   counts. Students in `OPTOUT_LOGINS` are left out of it.
+- **In memoriam** (memoriam.ravazque.info) lists the students whose Cursus ended unfinished, for those this site lets in: see
+  [Memoriam](#memoriam).
 - Students who ask to be left out appear as "Hidden N", with no name, photo or seat, in everyone's reports (`OPTOUT_LOGINS`):
   the number only tells people apart within that report, and their login goes from team names and comments too.
 - For your place in Madrid, the server reads every Madrid Cursus student's level once an hour and keeps only the numbers, in memory: no login, name or id.
@@ -184,8 +187,8 @@ make fclean          # clean, dev's image, volumes and saved reports, and web/no
 make re              # fclean and dev-build
 ```
 
-`clean`, `fclean`, `re` and `test` never touch production: only `make production`, `make production-down` and
-`make logs` do.
+`clean`, `fclean`, `re` and `test` never touch production: only `make production`, `make production-recount`,
+`make production-down` and `make logs` do.
 
 Requirements: Docker with the Compose plugin, `make`, and `mkcert` or `openssl`. Go 1.27, Node 26 and Python 3.12 only
 for `make test` and the dev tools.
@@ -193,7 +196,8 @@ for `make test` and the dev tools.
 ### First run
 
 1. Register a 42 application at https://profile.intra.42.fr/oauth/applications (scope `public`) with both redirect
-   URIs, `https://ravazque.info/auth/callback` and `https://localhost/auth/callback`: it signs users in on both. Up to
+   URIs, `https://ravazque.info/auth/callback` and `https://localhost/auth/callback`: it signs users in on both (memoriam
+   adds `https://memoriam.ravazque.info/auth/callback` and `http://localhost:8092/auth/callback`). Up to
    two more are optional and only add request budget.
 2. Run `make dev`: it copies `ravazque/.env.example` to `ravazque/.env`. Fill it (below) and keep it private (mode 600).
 3. `make certs`, then `make dev-build`: https://localhost opens in Chrome.
@@ -329,7 +333,8 @@ in `memoriam/` (Go, no database). Signing in uses ravazque.info's 42 app and its
 stored (a signed cookie holds the login). Once a day it reads 42 Madrid's Cursus (~30 requests) and keeps who fell in
 the black hole by states (the Cursus ended and the account closed, neither Alumni nor Transcender; never
 `blackholed_at`), with their name and first surname, login, kickoff and end day; photos are read from the intra after
-every read, one every two seconds, and kept. `OPTOUT_LOGINS` leaves people out. The last 12 months by default, everyone,
+every read, one every two seconds, and kept while their owner is on the list. `OPTOUT_LOGINS` leaves people out (photo
+included, once memoriam restarts). Its own Privacy page and ravazque.info's say all this. The last 12 months by default, everyone,
 one kickoff or a search, in columns; a speed control, drag and wheel that glide; Spanish by default, English on request.
 It is served by ravazque.info's own tunnel (public hostname `memoriam.ravazque.info` -> `http://memoriam:8000`).
 
@@ -365,7 +370,7 @@ short branches (`web/…`, `awards/…`, `memoriam/…`, `repo/…`) that reach 
 
 `make test` runs everything:
 
-- the Go tests next to their code in `ravazque/server/`. The analysis is checked against saved golden files, key order
+- the Go tests next to their code in `ravazque/server/`, `awards/` and `memoriam/`. The analysis is checked against saved golden files, key order
   included;
 - the browser app's tests in `ravazque/web/src/` (Vitest), which also check that every text key exists in both languages;
 - `tools/update.sh selftest`, the update script's own checks.

@@ -58,6 +58,7 @@ type Config struct {
 	Key               []byte // signs the session cookie
 	DataDir           string // people.json and photos/
 	OptOut            map[string]bool
+	Controller        string // who answers for the data (the privacy page)
 	Contact           string
 	Dev               bool // /dev/login signs in without 42 (localhost only: main checks)
 }
@@ -207,6 +208,7 @@ func (s *Server) Refresh(ctx context.Context) error {
 	now := s.now()
 	list := Fold(rows, now, s.C.OptOut)
 	s.set(list, now)
+	s.dropPhotos()
 	slog.Info("memoriam: read", "students", len(rows), "black_hole", len(list), "requests", s.API.Requests()-n, "took", now.Sub(start).Round(time.Second))
 	return s.save(list, now)
 }
@@ -302,6 +304,22 @@ func (s *Server) devLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---- photos: read with the list (Prefetch), else on the first view
+
+// dropPhotos deletes the stored photos of whoever is no longer on the list. An empty list is a bad read: nothing goes.
+func (s *Server) dropPhotos() {
+	s.mu.RLock()
+	by := s.by
+	s.mu.RUnlock()
+	files, err := os.ReadDir(filepath.Join(s.C.DataDir, "photos"))
+	if err != nil || len(by) == 0 {
+		return
+	}
+	for _, f := range files {
+		if _, on := by[strings.TrimSuffix(f.Name(), ".none")]; !on {
+			os.Remove(s.photoPath(f.Name()))
+		}
+	}
+}
 
 func (s *Server) photoPath(login string) string { return filepath.Join(s.C.DataDir, "photos", login) }
 
@@ -400,8 +418,12 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) privacy(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, "privacy.html", map[string]any{"Pol": template.HTML(strings.ReplaceAll(template.HTMLEscapeString(texts[lang(r)]["pol_out"]), "%s",
-		`<a href="mailto:`+template.HTMLEscapeString(s.C.Contact)+`">`+template.HTMLEscapeString(s.C.Contact)+`</a>`))})
+	mail := template.HTMLEscapeString(s.C.Contact)
+	fill := func(k string) template.HTML {
+		return template.HTML(strings.NewReplacer("{controller}", template.HTMLEscapeString(s.C.Controller), "{email}", `<a href="mailto:`+mail+`">`+mail+`</a>`).
+			Replace(template.HTMLEscapeString(texts[lang(r)][k])))
+	}
+	s.render(w, r, "privacy.html", map[string]any{"Ctl": fill("pol_ctl"), "Out": fill("pol_out"), "Rights": fill("pol_rights")})
 }
 
 // photo serves a listed person's 42 photo to whoever is signed in: read from the intra CDN once (the API's limiter),
