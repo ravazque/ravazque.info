@@ -34,16 +34,29 @@ func (s *Server) landing(w http.ResponseWriter, r *http.Request) {
 	collab = shown
 	// the countdown: to the opening, then to the end of voting, then up from it with a minus
 	var until time.Time
-	if ev.HideCountdown {
-	} else if !ev.Open.IsZero() && now.Before(ev.Open) {
+	if !ev.Open.IsZero() && now.Before(ev.Open) {
 		until = ev.Open
 	} else if !ev.Open.IsZero() && !ev.Close.IsZero() {
 		until = ev.Close
 	}
 	past := !until.IsZero() && !now.Before(until)
+	toResults := false // the signed in's button: the results once voting is over and any are out, else the categories
+	if past {
+		secs, err := s.DB.Sections()
+		if err != nil {
+			s.oops(w, r, who{}, err)
+			return
+		}
+		for _, x := range secs {
+			toResults = toResults || slices.ContainsFunc(x.Categories, func(c store.Category) bool { return !c.Draft && c.Visible(now) })
+		}
+	}
+	if ev.HideCountdown {
+		until = time.Time{}
+	}
 	s.render(w, r, s.whoIs(r), "landing", http.StatusOK, map[string]any{
 		"Open": ev.Open, "Opened": !ev.Open.IsZero() && !now.Before(ev.Open), "Error": q.Get("error"), "Deleted": q.Has("deleted"),
-		"Event": ev, "Until": until, "Past": past, "Left": left(until.Sub(now).Abs()), "Collaborators": collab,
+		"Event": ev, "Until": until, "Past": past, "ToResults": toResults, "Left": left(until.Sub(now).Abs()), "Collaborators": collab,
 	})
 }
 
@@ -138,7 +151,11 @@ func (s *Server) event() event {
 // shown: the event as visitors see it: once the last category has closed, its After* texts replace the usual ones.
 func (s *Server) shown() event {
 	e := s.event()
-	if last := s.DB.LastVoteTo(); last.IsZero() || s.now().Before(last) {
+	last := s.DB.LastVoteTo()
+	if last.After(e.Close) {
+		e.Close = last // a category opened after the event's own end: the landing and ravazque.info's notice follow it
+	}
+	if last.IsZero() || s.now().Before(last) {
 		return e
 	}
 	for _, f := range [][2]*string{{&e.AnnounceEN, &e.AfterAnnounceEN}, {&e.AnnounceES, &e.AfterAnnounceES}, {&e.LeadEN, &e.AfterLeadEN},

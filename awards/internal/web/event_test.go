@@ -1163,3 +1163,41 @@ func TestCountdownGoesBelowZero(t *testing.T) {
 		t.Fatal("hidden by the admin")
 	}
 }
+
+// The signed in's button leads to the results once voting has ended and any are out; with a category still to vote in, or
+// a new one opened after the event's own end, to the categories, its countdown to that close (owner, 2026-12-18).
+func TestLandingButtonAfterTheEnd(t *testing.T) {
+	e := setup(t)
+	e.db.SetSetting("open_at", t0.Add(-24*time.Hour).Format(time.RFC3339))
+	e.db.SetSetting("close_at", t0.Add(time.Hour).Format(time.RFC3339))
+	e.db.SetSetting("cta_en", "Categories")
+	e.db.SaveSection(&store.Section{TitleEN: "S"})
+	c := &store.Category{SectionID: 1, TitleEN: "A", From: t0.Add(-time.Hour), To: t0.Add(time.Hour)}
+	e.db.SaveCategory(c)
+	ana, _ := e.signIn(t, "ana")
+	const vote, results = `<a class="btn" href="/vote">Categories<`, `<a class="btn" href="/results">See the results<`
+	want := func(when, s string) string {
+		t.Helper()
+		_, body := get(t, ana, e.ts.URL+"/")
+		if !contains(body, s) {
+			t.Fatal(when, body)
+		}
+		return body
+	}
+	want("voting open", vote)
+	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
+	want("closed, nothing out yet", vote)
+	if _, err := e.db.Release(c.ID, 0, true, store.Reveal{}, t0.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	want("results out", results)
+	e.db.SetSetting("hide_countdown", "1")
+	want("results out, the countdown hidden", results)
+	e.db.SetSetting("hide_countdown", "")
+	e.db.SaveCategory(&store.Category{SectionID: 1, TitleEN: "B", From: t0.Add(time.Hour), To: t0.Add(5 * time.Hour)})
+	if body := want("a new category open", vote); contains(body, "data-past") || !contains(body, `data-countdown="`+t0.Add(5*time.Hour).UTC().Format(time.RFC3339)) {
+		t.Fatal("the countdown to the new category's close", body)
+	}
+	e.clock.Store(t0.Add(6 * time.Hour).UnixNano())
+	want("the new one closed too", results)
+}

@@ -17,7 +17,7 @@
   </div>{{end}}{{end}}
   <div class="hero-foot">
     {{if .User}}
-    <p class="cta"><a class="btn" href="/vote">{{or (.Pick $ev.CTAEN $ev.CTAES) (.T "landing.go_vote")}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
+    <p class="cta">{{if .D.ToResults}}<a class="btn" href="/results">{{.T "cat.see_results"}}{{else}}<a class="btn" href="/vote">{{or (.Pick $ev.CTAEN $ev.CTAES) (.T "landing.go_vote")}}{{end}}<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></p>
     {{else}}
     <form class="signin" method="get" action="/auth/login">
       <label class="check"><input type="checkbox" name="accept" value="1" required> <span>{{.T "landing.accept"}} <a href="/privacy">{{.T "landing.policy_link"}}</a>{{.T "landing.accept_after"}}.</span></label>
