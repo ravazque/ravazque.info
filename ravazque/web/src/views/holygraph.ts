@@ -430,7 +430,8 @@ function campusSections(pg: Page, kind: "c" | "python", stats: any, glance = tru
       }).join("")}</ol></div>`).join("")
       : `<p class="note">${esc(f.t("holy.o_none"))}</p>`);
   const donutKey = `<ul class="sb-key">${(["out", "pass", "retry", "failed", "lost", "open", "rest"] as const).map((k) => `<li><i class="dn-${k === "rest" ? "none" : k}"></i>${esc(f.t(`holy.dn_${k}`))}</li>`).join("")}`
-    + `<li><i class="dn-few"></i>${esc(f.t("holy.dn_few_key"))}</li><li><i class="dn-nobody"></i>${esc(f.t("holy.dn_nobody"))}</li></ul>`;
+    + ([["few", "dn_few_key", 'class="dn-few"'], ["nobody", "dn_nobody", "donut empty"]] as const) // only when a ring of theirs is drawn
+      .map(([c, t, mark]) => ((strips + outerHtml).includes(mark) ? `<li><i class="dn-${c}"></i>${esc(f.t(`holy.${t}`))}</li>` : "")).join("") + "</ul>";
   // why attempts failed, per milestone and for the Outer Core
   const reasonBars = whyBars(pg, [...G.common_core[kind].map((items, k): [string, (Row | undefined)[]] => [f.t(`groups.${RANKS[k]}`), items.flatMap(slugsOf).map(row)]), [f.t("groups.outer-core"), outer]]);
   // main (owner, 2026-12-03): no At a glance; its C/Python switch and the count's date go to By milestone

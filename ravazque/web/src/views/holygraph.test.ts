@@ -104,6 +104,8 @@ const statsWith = (projects: any[]) => ({ generated_at: "2026-11-25T17:00:00Z", 
 const BARE = (() => { const g = JSON.parse(JSON.stringify(BUILT_IN)); delete g.nodes; delete g.links; delete g.layout; delete g.outer.groups; return g; })();
 const outerOf = (projects: any[], params: Record<string, string> = {}, graph: any = BARE) =>
   campusProjectsPage(pageOf([], { quests: quests(0) }, params), statsWith(projects), graph).find((s) => s.id === "outer-core")!.html;
+const byMilestone = (projects: any[]) =>
+  campusProjectsPage(pageOf([], { quests: quests(0) }, {}), statsWith(projects), BARE).find((s) => s.id === "by-milestone")!.html;
 const donutOf = (html: string, name: string) => html.match(new RegExp(`<li class="donut[^"]*"[^>]*>(?:(?!</li>)[\\s\\S])*<b>${name}</b>`))![0];
 
 test("a project with 1 to 4 people signed up shows its ring and \"< 5\"; one nobody tried, only the ring's outline", () => {
@@ -114,6 +116,14 @@ test("a project with 1 to 4 people signed up shows its ring and \"< 5\"; one nob
   expect(cc1).toContain("donut empty");
   expect(cc1).toContain('class="dn-edge"');
   expect(cc1).not.toContain("dn-few");
+});
+
+test("By milestone's key names only what is drawn: \"under 5\" for an old count alone, \"nobody\" when a project has nobody (owner, 2026-12-18)", () => {
+  const f = new Fmt("en"), few = f.t("holy.dn_few_key"), nobody = f.t("holy.dn_nobody");
+  const key = (projects: any[]) => /<ul class="sb-key">.*?<\/ul>/s.exec(byMilestone(projects))![0];
+  expect(key([{ slug: "cc1", name: "cc1", milestone: "outer-core", registered: 2, passed: 2, logins: ["peer01", "peer02"] }])).not.toContain(few);
+  expect(key([{ slug: "b", name: "B", milestone: "outer-core", registered: null, passed: 0 }])).toContain(few);
+  expect(key([{ slug: "cc1", name: "cc1", milestone: "outer-core", registered: 0 }])).toContain(nobody);
 });
 
 test("a donut's tip in sections: the shares first (passed, failed, out of days, on it, unfinished), a rule, the failed attempts by flag, a rule, how they passed", () => {
