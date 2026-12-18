@@ -32,7 +32,7 @@ import (
 const (
 	PolicyVersion  = 11 // v7: staff vote and, once they accept it, are nominees (store.StaffConsent); v8: staff added by hand
 	PolicySessions = 3
-	PolicyUpdated  = "2026-12-17"
+	PolicyUpdated  = "2026-12-18"
 )
 
 const (
