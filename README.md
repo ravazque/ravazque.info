@@ -1,5 +1,7 @@
 # ravazque.info
 
+[![CI](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml)
+
 Statistics for **42 Madrid Fundación Telefónica** students, built on the 42 API. Sign in with your 42 account and see your own history in
 one place: the hours you logged and where you sat, every project and retry, your exams, every evaluation you gave and
 received, the people you crossed paths with, your promo and your coalition. English and Spanish, light and dark, in
@@ -98,7 +100,7 @@ student you were to evaluate cancels, nothing is written on your side and it can
 </p>
 
 <p align="center">
-  <a href="docs/images/campus-en.png"><img src="docs/images/campus-en.png" width="49%" alt="Campus: days and hours"></a>
+  <a href="docs/images/campus-en.png"><img src="docs/images/campus-en.png" width="49%" alt="Logtime: days and hours"></a>
   <a href="docs/images/evaluations-en.png"><img src="docs/images/evaluations-en.png" width="49%" alt="Evaluations over time"></a>
 </p>
 
@@ -399,6 +401,10 @@ Fixtures are anonymized or synthetic.
 - `ravazque/server/core/data/skills.json` (skill order) and `rncp.json` (the projects behind each RNCP tag).
 - `ravazque/server/core/data/holygraph.json`: the holy graph's structure, built by `tools/holygraph/build.py` (`make holygraph`);
   the owner's editor in dev draws over it.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

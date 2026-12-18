@@ -1,5 +1,7 @@
 # ravazque.info
 
+[![CI](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ravazque/ravazque.info/actions/workflows/ci.yml)
+
 Estadísticas para estudiantes de **42 Madrid Fundación Telefónica**, construidas sobre la API de 42. Inicia sesión con tu cuenta de 42 y
 ve tu historia en un solo sitio: las horas que has logueado y dónde te sentaste, cada proyecto y cada reintento, tus
 exámenes, cada evaluación que hiciste y recibiste, la gente con la que coincidiste, tu promo y tu coalición. En
@@ -103,7 +105,7 @@ cuando cancela el estudiante al que ibas a evaluar no se escribe nada en tu lado
 </p>
 
 <p align="center">
-  <a href="images/campus-es.png"><img src="images/campus-es.png" width="49%" alt="Campus: días y horas"></a>
+  <a href="images/campus-es.png"><img src="images/campus-es.png" width="49%" alt="Logtime: días y horas"></a>
   <a href="images/evaluations-es.png"><img src="images/evaluations-es.png" width="49%" alt="Evaluaciones en el tiempo"></a>
 </p>
 
@@ -420,6 +422,10 @@ Los datos de prueba están anonimizados o son sintéticos.
 - `ravazque/server/core/data/skills.json` (orden de las skills) y `rncp.json` (los proyectos detrás de cada etiqueta RNCP).
 - `ravazque/server/core/data/holygraph.json`: la estructura del holy graph, que construye `tools/holygraph/build.py` (`make
   holygraph`); el editor del responsable en dev dibuja encima.
+
+## Contribuir
+
+Consulta [CONTRIBUTING.md](../CONTRIBUTING.md) y el [código de conducta](../CODE_OF_CONDUCT.md), en inglés.
 
 ## Licencia
 
