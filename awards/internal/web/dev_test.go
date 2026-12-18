@@ -127,7 +127,7 @@ func TestDevScenarios(t *testing.T) {
 			t.Fatal(name, "rankings shown", shown)
 		}
 		if name == "results" {
-			for _, s := range []string{"1 vote · 100.0 %", "Nobody voted in this category.", "1 vote in total.", "class=\"first\""} {
+			for _, s := range []string{"1 vote · 100.0%", "Nobody voted in this category.", "1 vote in total.", "class=\"first\""} {
 				if !contains(res, s) {
 					t.Fatal("results lack", s)
 				}

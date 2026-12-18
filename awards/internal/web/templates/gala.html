@@ -40,7 +40,7 @@
   <h2>{{$.Pick .TitleEN .TitleES}}</h2>
   <div class="steps">{{range .Steps}}
     <div class="step r{{.Rank}}">
-      <ul>{{range .Rows}}<li>{{template "gface" (withPage $ .)}}{{if or $c.Reveal.Votes $c.Reveal.Pct}}<span class="fig">{{if $c.Reveal.Votes}}{{if eq .Votes 1}}{{$.T "res.vote1"}}{{else}}{{$.T "res.votes" .Votes}}{{end}}{{end}}{{if and $c.Reveal.Votes $c.Reveal.Pct}} · {{end}}{{if $c.Reveal.Pct}}{{$.Pct .Votes $c.Total}} %{{end}}</span>{{end}}</li>{{end}}</ul>
+      <ul>{{range .Rows}}<li>{{template "gface" (withPage $ .)}}{{if or $c.Reveal.Votes $c.Reveal.Pct}}<span class="fig">{{if $c.Reveal.Votes}}{{if eq .Votes 1}}{{$.T "res.vote1"}}{{else}}{{$.T "res.votes" .Votes}}{{end}}{{end}}{{if and $c.Reveal.Votes $c.Reveal.Pct}} · {{end}}{{if $c.Reveal.Pct}}{{$.Pct .Votes $c.Total}}%{{end}}</span>{{end}}</li>{{end}}</ul>
       <div class="block"><span>{{.Rank}}</span></div>
     </div>{{end}}
   </div>

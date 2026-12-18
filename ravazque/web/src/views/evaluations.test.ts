@@ -479,7 +479,7 @@ test("a mark is red with a negative flag, a 0 or anything under 80; green from 8
 test("a flag's badge: OK in green, Outstanding in deep green, a negative one in red", async () => {
   const { flagBadge } = await import("./page");
   const f = new Fmt("en");
-  expect(flagBadge(f, { flag: "Ok" })).toBe('<span class="badge ok">Ok</span>');
+  expect(flagBadge(f, { flag: "Ok" })).toBe('<span class="badge ok">OK</span>');
   expect(flagBadge(f, { flag: "Outstanding project", outstanding: true })).toContain('class="badge out"');
   expect(flagBadge(f, { flag: "Norme", negative_flag: true })).toBe('<span class="badge bad">Norme</span>');
 });

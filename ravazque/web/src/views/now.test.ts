@@ -92,7 +92,7 @@ test("you and 42 Madrid: your figures beside the count's last week and the hourl
   expect(row(ym.html, "Evaluations given")).toMatch(/>3<.*>2\.4<.*per student/s);
   expect(row(ym.html, "Projects passed")).toMatch(/>1<.*>480<.*in all/s); // push_swap; the exam apart
   expect(row(ym.html, "Exams passed")).toMatch(/>1<.*&lt; 5/s);
-  expect(row(ym.html, "Outstanding")).toMatch(/>·<.*>210</s);
+  expect(row(ym.html, "Outstandings")).toMatch(/>·<.*>210</s);
   expect(row(ym.html, "On campus now")).toMatch(/>Yes<.*>214<.*people/s);
   expect(row(ym.html, "Evaluation points")).toMatch(/>7<.*sale on/s);
   expect(row(ym.html, "Zefiria")).toContain("2 of 4");

@@ -38,14 +38,14 @@ func TestGala(t *testing.T) {
 	if !contains(body, `<b class="login">bob</b>`) || !contains(body, "bob Name") || !contains(body, `class="step r1"`) || !contains(body, `class="step r2"`) {
 		t.Fatal("the podium with logins and names", body)
 	}
-	if contains(body, "2 votes") || contains(body, "50.0 %") {
+	if contains(body, "2 votes") || contains(body, "50.0%") {
 		t.Fatal("no figure the category's release doesn't allow", body)
 	}
 	if !contains(body, "Nobody voted in this category.") || contains(body, "<script>") {
 		t.Fatal("an empty category; the script is a file (CSP)", body)
 	}
 	e.db.Release(c.ID, 0, true, store.Reveal{Votes: true, Pct: true}, t0)
-	if _, body = get(t, boss, e.ts.URL+"/admin/gala"); !contains(body, "2 votes") || !contains(body, "50.0 %") {
+	if _, body = get(t, boss, e.ts.URL+"/admin/gala"); !contains(body, "2 votes") || !contains(body, "50.0%") {
 		t.Fatal("the figures its release allows", body)
 	}
 }

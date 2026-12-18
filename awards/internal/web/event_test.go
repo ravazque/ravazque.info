@@ -660,7 +660,7 @@ func TestWinnerVotesAndShare(t *testing.T) {
 	}
 	e.clock.Store(t0.Add(2 * time.Hour).UnixNano())
 	_, body := get(t, ana, e.ts.URL+"/results?lang=en")
-	for _, want := range []string{"<b>bob</b>", "2 votes · 66.7 %", "3 votes in total.", "1 vote · 100.0 %", "1 vote in total."} {
+	for _, want := range []string{"<b>bob</b>", "2 votes · 66.7%", "3 votes in total.", "1 vote · 100.0%", "1 vote in total."} {
 		if !contains(body, want) {
 			t.Fatal("missing", want, body)
 		}

@@ -209,7 +209,7 @@ export function noMark(f: Fmt, e: any) {
 export function flagBadge(f: Fmt, e: any) {
   if (e.outstanding) return badge(f.t("flag.outstanding"), "out");
   if (e.negative_flag) return badge(e.flag || "", "bad");
-  return e.flag ? badge(e.flag, "ok") : ""; // OK (or any other flag that is not negative) in green
+  return e.flag ? badge(e.flag === "Ok" ? f.t("flag.ok") : e.flag, "ok") : ""; // OK (or any other flag that is not negative) in green
 }
 
 /** The negative flags of some evaluations by month (YYYY-MM), each named with how many times, most first. */

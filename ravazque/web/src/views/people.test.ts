@@ -56,7 +56,7 @@ test("the tip counts what a person gave you in Outer Core projects, nothing when
   const received = [ev("ft_transcendence", { outstanding: true }), ev("webserv", {}), ev("webserv", { negative_flag: true }), ev("webserv", { mark: null }), ev("libft", {}),
     { corrector: { login: "peer02" }, project: "webserv", mark: 100 }];
   const f = new Fmt("en"), outer = new Set(["ft_transcendence", "webserv"]);
-  expect(outerTip(f, received, "peer01", outer)).toBe("Outer projects: 1 OK, 1 outstanding");
+  expect(outerTip(f, received, "peer01", outer)).toBe("Outer projects · OK: 1 · Outstandings: 1");
   expect(outerTip(f, received, "nobody", outer)).toBe("");
 });
 
@@ -70,7 +70,7 @@ const whoPage = (extras: any) => new Page(new Fmt("en"), { all_projects: [{ name
 test("Top 25: the tip tells Outer Core and what they gave you there, with no mark, no rating and no square", () => {
   const html = people(whoPage({ cursus: [{ name: "42cursus", grade: "Transcender" }], quests: [] }))[0].html;
   expect(html).toContain("peer01 (Outer Core) · you evaluated them");
-  expect(html).toContain("Outer projects: 0 OK, 1 outstanding");
+  expect(html).toContain("Outer projects · OK: 0 · Outstandings: 1");
   expect(html).not.toContain("hb-mark");
   expect(html).not.toContain("average mark");
   expect(html).not.toContain("your rating");
@@ -140,5 +140,5 @@ test("who evaluated you: OK in light green, Outstandings in deep green, negative
   expect(clean).toContain("var(--ok-deep)");
   expect(clean).not.toContain("var(--critical)");
   expect(flagged).toContain("var(--critical)");
-  expect(flagged).toMatch(/<\/i>Ok</); // the rest named for what it is, OK
+  expect(flagged).toMatch(/<\/i>OK</); // the rest named for what it is, OK
 });
