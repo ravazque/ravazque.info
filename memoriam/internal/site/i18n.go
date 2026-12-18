@@ -22,7 +22,7 @@ func (s *Server) setLang(w http.ResponseWriter, r *http.Request) {
 	}
 	to := "/"
 	if ref := r.Header.Get("Referer"); strings.HasPrefix(ref, s.C.BaseURL+"/") {
-		to = strings.TrimPrefix(ref, s.C.BaseURL)
+		to = "/" + strings.TrimLeft(strings.TrimPrefix(ref, s.C.BaseURL), "/") // "//other.site" is another site
 	}
 	http.Redirect(w, r, to, http.StatusSeeOther)
 }

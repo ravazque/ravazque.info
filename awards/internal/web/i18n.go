@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"ravazque.info/server/core"
 
@@ -307,7 +308,8 @@ func (s *Server) setMode(w http.ResponseWriter, r *http.Request) {
 // goBack returns to ?back= when it is a path of this site, else to the landing.
 func goBack(w http.ResponseWriter, r *http.Request) {
 	back := r.URL.Query().Get("back")
-	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.HasPrefix(back, "/\\") {
+	// browsers read \ as / and drop control characters: "/<tab>/evil.test" would leave the site
+	if !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.ContainsFunc(back, func(c rune) bool { return c == '\\' || unicode.IsControl(c) }) {
 		back = "/"
 	}
 	http.Redirect(w, r, back, http.StatusSeeOther)

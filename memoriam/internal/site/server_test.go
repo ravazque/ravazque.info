@@ -146,3 +146,17 @@ func TestPhotosLeaveWithTheList(t *testing.T) {
 		t.Fatal("an empty list dropped every photo")
 	}
 }
+
+// Changing the language returns to the page it was asked from, and only to this site.
+func TestLangStaysHere(t *testing.T) {
+	s := testServer(t, false)
+	for ref, want := range map[string]string{s.C.BaseURL + "/privacy": "/privacy", s.C.BaseURL + "//evil.test/x": "/evil.test/x", "https://evil.test/": "/", "": "/"} {
+		r := httptest.NewRequest("GET", "/lang/en", nil)
+		r.Header.Set("Referer", ref)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if got := w.Header().Get("Location"); got != want {
+			t.Errorf("from %q to %q, not %q", ref, got, want)
+		}
+	}
+}

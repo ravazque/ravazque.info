@@ -204,3 +204,16 @@ func TestLangDefaultsToSpanish(t *testing.T) {
 		t.Fatal("the switch's cookie wins, got", l)
 	}
 }
+
+// ?back= only ever leads to a page of this site. Browsers drop tabs and newlines in an address and read \ as /, so
+// "/<tab>/evil.test" would leave it.
+func TestBackStaysHere(t *testing.T) {
+	for back, want := range map[string]string{"/privacy": "/privacy", "/vote/3?ok=1": "/vote/3?ok=1", "": "/", "//evil.test": "/", "/\\evil.test": "/",
+		"/\t/evil.test": "/", "/\n/evil.test": "/", "/\r\\evil.test": "/", "https://evil.test": "/"} {
+		w := httptest.NewRecorder()
+		goBack(w, httptest.NewRequest("GET", "/lang/en?back="+url.QueryEscape(back), nil))
+		if got := w.Header().Get("Location"); got != want {
+			t.Errorf("back=%q goes to %q, not %q", back, got, want)
+		}
+	}
+}
