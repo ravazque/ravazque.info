@@ -2,26 +2,30 @@ package main
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 )
 
-// Requests free to take any app spread over all of them; a pinned one waits for its own app's slot.
-func TestLimiterSpreadsApps(t *testing.T) {
-	l := &limiter{next: make([]time.Time, 3)}
-	seen := map[int]bool{}
+// One request a second for the whole site, the apps in turn; a pinned one (the sign-in app) takes the next second too.
+func TestLimiterOneASecondAppsInTurn(t *testing.T) {
+	l := &limiter{apps: 3}
 	start := time.Now()
-	for range 3 {
+	var got []int
+	for range 4 {
 		a, err := l.Acquire(context.Background(), -1)
 		if err != nil {
 			t.Fatal(err)
 		}
-		seen[a] = true
+		got = append(got, a)
 	}
-	if len(seen) != 3 || time.Since(start) > 200*time.Millisecond {
-		t.Fatal("three apps at once", seen, time.Since(start))
+	if !slices.Equal(got, []int{0, 1, 2, 0}) {
+		t.Fatal("not in turn", got)
 	}
-	if a, _ := l.Acquire(context.Background(), 0); a != 0 || time.Since(start) < 400*time.Millisecond {
-		t.Fatal("app 0 again waits its half second", a, time.Since(start))
+	if d := time.Since(start); d < 2900*time.Millisecond || d > 3500*time.Millisecond {
+		t.Fatal("four requests take three seconds", d)
+	}
+	if a, _ := l.Acquire(context.Background(), 2); a != 2 || time.Since(start) < 3900*time.Millisecond {
+		t.Fatal("a pinned app waits its second too", a, time.Since(start))
 	}
 }

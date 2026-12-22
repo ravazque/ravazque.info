@@ -23,27 +23,25 @@ import (
 
 func env(k string) string { return strings.TrimSpace(os.Getenv(k)) }
 
-// limiter keeps each app's calls to 2 per second (the 42 API's rule per application); app < 0 takes the app free soonest.
+// limiter: one request a second for this whole site, its apps in turn (1, 2, 3, 1…); ravazque.info takes 1 a second per
+// app, so with memoriam's and the awards' third each no app goes past the 2 a second 42 allows.
 type limiter struct {
 	mu   sync.Mutex
-	next []time.Time // per app
+	apps int
+	turn int
+	next time.Time
 }
 
 func (l *limiter) Acquire(ctx context.Context, app int) (int, error) {
 	l.mu.Lock()
 	if app < 0 {
-		app = 0
-		for i, t := range l.next {
-			if t.Before(l.next[app]) {
-				app = i
-			}
-		}
+		app, l.turn = l.turn, (l.turn+1)%max(l.apps, 1)
 	}
-	at := l.next[app]
+	at := l.next
 	if now := time.Now(); at.Before(now) {
 		at = now
 	}
-	l.next[app] = at.Add(500 * time.Millisecond)
+	l.next = at.Add(time.Second)
 	l.mu.Unlock()
 	t := time.NewTimer(time.Until(at))
 	defer t.Stop()
@@ -104,9 +102,15 @@ func run() error {
 		return err
 	}
 	defer db.Close()
-	// its own 42 app, never ravazque.info's: it signs people in and answers the app-token requests (photos, the voters' check)
+	// its own 42 app signs people in (apps[0]); the app-token requests (photos, the voters' check) are spread over it and
+	// the other two apps ravazque.info and memoriam use, when set (AWARDS_FT_UID_2/_3)
 	apps := []api42.App{{UID: c.ClientID, Secret: secret, Next: next}}
-	api := api42.New(apps, c.BaseURL+"/auth/callback", &limiter{next: make([]time.Time, len(apps))}, nil)
+	for _, k := range []string{"_2", "_3"} {
+		if a := (api42.App{UID: env("AWARDS_FT_UID" + k), Secret: env("AWARDS_FT_SECRET" + k), Next: env("AWARDS_FT_SECRET" + k + "_NEXT")}); a.UID != "" && a.Secret != "" {
+			apps = append(apps, a)
+		}
+	}
+	api := api42.New(apps, c.BaseURL+"/auth/callback", &limiter{apps: len(apps)}, nil)
 	srv, err := web.New(c, db, api)
 	if err != nil {
 		return err

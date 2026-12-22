@@ -118,12 +118,17 @@ func piscineDue(h piscineHead, print string, now time.Time, ended func(from, to 
 }
 
 // runCampus counts 42 Madrid's 42cursus (core.CampusCount) and keeps only the totals, in memory and on disk; the C
-// Piscine too when full (the owner's count) or piscineDue (Monday's), else the last one stays. It goes at one request per
-// second per app at most, half of what the apps allow, and waits for the next hour while no app has more than
+// Piscine too when full (the owner's count) or piscineDue (Monday's), else the last one stays. It takes this site's whole
+// share (Limiter: 1 request a second per app) while the site is closed, half of it while open (the owner's run, the
+// hucha), and waits for the next hour while no app has more than
 // campusReserve requests left, so people signing in always go first.
 // campusGate: the pace and reserve of the campus count and the hucha's (see runCampus); stop ends its ticker.
 func (s *Server) campusGate(now func() time.Time, requests *atomic.Int64) (func(context.Context) error, func()) {
-	tick := time.NewTicker(time.Second / time.Duration(max(s.Lim.Apps(), 1)))
+	every := time.Second / time.Duration(max(s.Lim.Apps(), 1))
+	if s.maint.Load() == nil { // open: half of it, the rest for people signing in
+		every *= 2
+	}
+	tick := time.NewTicker(every)
 	return func(ctx context.Context) error {
 		reserve := campusReserve
 		if s.maint.Load() != nil { // the site is closed: the count may take nearly the whole hour

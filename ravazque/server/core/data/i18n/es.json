@@ -1534,5 +1534,8 @@
  "standing.kick_tip": "Solo quienes siguen en tu kickoff (sin quienes terminaron el Cursus en blackhole)",
  "holy.p.passed_pct": "{n}% aprobados",
  "holy.p.intra": "Verlo en la intra",
- "standing.kick_refresh": "Pulsa Actualizar para ver solo quién sigue dentro; hasta entonces, todos."
+ "standing.kick_refresh": "Pulsa Actualizar para ver solo quién sigue dentro; hasta entonces, todos.",
+ "settings.sites": "Otros sitios",
+ "settings.memoriam": "In memoriam",
+ "settings.awards": "Premios"
 }

@@ -19,6 +19,7 @@ const pages = computed(() => bandPages(!!props.simple));
 const emit = defineEmits<{ refreshed: [] }>();
 const router = useRouter();
 const f = computed(() => fmt.value);
+const awards = computed(() => state.session?.awards || null); // the event's name and link while the notice is on
 const user = computed(() => state.session?.user);
 const status = computed(() => state.status);
 const theme = ref<Theme>(applyTheme(settings.get("theme")));
@@ -158,6 +159,13 @@ function toTop() { window.scrollTo({ top: 0, behavior: matchMedia("(prefers-redu
             <button type="button" :aria-pressed="f.lang === 'en'" @click="setLang('en')">EN</button><button type="button" :aria-pressed="f.lang === 'es'" @click="setLang('es')">ES</button>
           </div>
           <template v-if="!offline">
+          <p class="s-label">{{ f.t("settings.sites") }}</p>
+          <div class="row-links">
+            <a class="btn secondary" href="https://memoriam.ravazque.info" rel="noopener">{{ f.t("settings.memoriam") }}</a>
+          </div>
+          <div class="row-links">
+            <a class="btn secondary" :href="awards?.url || 'https://awards.ravazque.info'" rel="noopener">{{ awards ? (f.lang === "es" && awards.name_es) || awards.name_en : f.t("settings.awards") }}</a>
+          </div>
           <p class="s-label">{{ f.t("settings.account") }}</p>
           <div v-if="user?.can_publish" class="publish">
             <a class="btn secondary accented" href="/app/publish" :aria-disabled="!fresh || busy" :title="!fresh && !busy ? f.t('publish.stale') : undefined"

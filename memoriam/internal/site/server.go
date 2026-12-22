@@ -49,7 +49,6 @@ const (
 	sessionCookie = "__Host-memoriam"
 	stateCookie   = "__Host-memoriam_state"
 	sessionTTL    = 7 * 24 * time.Hour
-	refreshEvery  = 24 * time.Hour
 	csp           = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self' https://api.intra.42.fr; frame-ancestors 'none'; base-uri 'none'"
 )
 
@@ -213,11 +212,30 @@ func (s *Server) Refresh(ctx context.Context) error {
 	return s.save(list, now)
 }
 
-// Run refreshes the list once a day (and at start when it is missing or older).
+// refreshHour: the list is read every day at this hour, Madrid time (owner, 2026-12-22: midnight for now).
+const refreshHour = 0
+
+// lastRefresh: the latest refreshHour in Madrid at or before now.
+func lastRefresh(now time.Time) time.Time {
+	t := now.In(core.Madrid)
+	n := time.Date(t.Year(), t.Month(), t.Day(), refreshHour, 0, 0, 0, core.Madrid)
+	if t.Before(n) {
+		n = n.AddDate(0, 0, -1)
+	}
+	return n
+}
+
+// refreshDue: the last read is older than the last refreshHour (and at start when the list is missing).
+func refreshDue(last, now time.Time) bool { return last.IsZero() || last.Before(lastRefresh(now)) }
+
+// untilRefresh: how long until the next refreshHour in Madrid.
+func untilRefresh(now time.Time) time.Duration { return lastRefresh(now).AddDate(0, 0, 1).Sub(now) }
+
+// Run refreshes the list (refreshDue) and fetches missing photos every hour.
 func (s *Server) Run(ctx context.Context) {
 	for {
 		s.mu.RLock()
-		due := s.at.IsZero() || s.now().Sub(s.at) >= refreshEvery
+		due := refreshDue(s.at, s.now())
 		s.mu.RUnlock()
 		if due {
 			if err := s.Refresh(ctx); err != nil && ctx.Err() == nil {
@@ -230,7 +248,7 @@ func (s *Server) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(time.Hour):
+		case <-time.After(min(time.Hour, untilRefresh(s.now()))):
 		}
 	}
 }

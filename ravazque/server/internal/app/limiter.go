@@ -38,7 +38,8 @@ func sleepCtx(ctx context.Context, d time.Duration) error {
 
 func NewLimiter(apps int, now func() time.Time, sleep func(context.Context, time.Duration) error) *Limiter {
 	apps = max(apps, 1)
-	l := &Limiter{apps: apps, perSecond: 2, hourlyFloor: 50, now: now, sleep: sleep,
+	// 1 of the 2 a second 42 allows per app: memoriam and the awards take a third each (1 a second, the apps in turn)
+	l := &Limiter{apps: apps, perSecond: 1, hourlyFloor: 50, now: now, sleep: sleep,
 		second: make([]int64, apps), count: make([]int, apps), hourly: make([]int, apps), hourlyUntil: make([]time.Time, apps)}
 	for i := range l.hourly {
 		l.hourly[i] = -1

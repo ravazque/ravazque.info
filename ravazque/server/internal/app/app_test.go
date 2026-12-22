@@ -72,11 +72,11 @@ func TestMemoryExpiresAndCounts(t *testing.T) {
 	}
 }
 
-func TestLimiterCapsTwoPerSecond(t *testing.T) {
+// One a second per app: the rest of 42's 2 is memoriam's and the awards' (1 a second each, the apps in turn).
+func TestLimiterCapsOnePerSecond(t *testing.T) {
 	c := newClock()
 	l := NewLimiter(1, c.now, c.sleep)
 	ctx := context.Background()
-	l.Acquire(ctx, -1)
 	l.Acquire(ctx, -1)
 	if len(c.sleeps) != 0 {
 		t.Fatal("slept too early")
@@ -108,12 +108,12 @@ func TestLimiterTwoAppsShareTurns(t *testing.T) {
 	l := NewLimiter(2, c.now, c.sleep)
 	ctx := context.Background()
 	var got []int
-	for range 4 {
+	for range 2 {
 		a, _ := l.Acquire(ctx, -1)
 		got = append(got, a)
 	}
 	slices.Sort(got)
-	if len(c.sleeps) != 0 || !slices.Equal(got, []int{0, 0, 1, 1}) {
+	if len(c.sleeps) != 0 || !slices.Equal(got, []int{0, 1}) {
 		t.Fatalf("got %v sleeps %v", got, c.sleeps)
 	}
 	if a, _ := l.Acquire(ctx, 0); a != 0 || len(c.sleeps) == 0 {

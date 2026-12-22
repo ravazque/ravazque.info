@@ -1534,5 +1534,8 @@
  "standing.kick_tip": "Only who is still in your kickoff (without those whose Cursus ended: black hole)",
  "holy.p.passed_pct": "{n}% passed",
  "holy.p.intra": "See it on the intra",
- "standing.kick_refresh": "Press Refresh to see only who is still in; until then, everyone."
+ "standing.kick_refresh": "Press Refresh to see only who is still in; until then, everyone.",
+ "settings.sites": "Other sites",
+ "settings.memoriam": "In memoriam",
+ "settings.awards": "Awards"
 }

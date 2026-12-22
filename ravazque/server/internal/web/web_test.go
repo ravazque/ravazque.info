@@ -109,6 +109,7 @@ func newEnv(t *testing.T, mod func(*app.Settings)) *env {
 	}
 	static := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>spa</title>")}, "assets/app.js": {Data: []byte("1")}}
 	s := New(st, static, Options{APIBase: api.URL, CDN: "https://cdn.intra.42.fr/", Now: time.Now})
+	s.Lim.PerSecond(2) // the fake API: the pace these tests' waits were made for, not the share production keeps
 	t.Cleanup(s.Close)
 	srv := httptest.NewServer(s)
 	t.Cleanup(srv.Close)
